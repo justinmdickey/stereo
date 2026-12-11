@@ -1,5 +1,38 @@
 # Stereo
 
+> [!CAUTION]
+> ## ⚠️ This app was 100% vibe-coded ⚠️
+>
+> **AI wrote every line of this repo.** Not most of it. All of it: the Android app, the Linux app, the services,
+> the tests, the CI, the docs and this README. I did not write any of the code myself.
+>
+> **I have not looked at the code. At all.** No human has reviewed it. The only checks are the AI-written
+> tests and whether the app seems to work when I use it.
+>
+> Use it, fork it, have fun with it, but please don't treat it as a reference for how to write anything. Read the code
+> before you trust it with anything that matters.
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/android-home.png" width="200" alt="Android: Home"></td>
+    <td><img src="docs/screenshots/android-album.png" width="200" alt="Android: album page"></td>
+    <td><img src="docs/screenshots/android-nowplaying.png" width="200" alt="Android: Now Playing"></td>
+    <td><img src="docs/screenshots/android-lyrics.png" width="200" alt="Android: synced lyrics"></td>
+  </tr>
+</table>
+
+![Linux desktop: album page with the now-playing panel](docs/screenshots/linux-album.png)
+
+<details>
+<summary>More desktop screenshots</summary>
+
+![Linux desktop: Library, Artists](docs/screenshots/linux-library.png)
+![Linux desktop: synced lyrics in the side panel](docs/screenshots/linux-lyrics.png)
+
+</details>
+
+*Screenshots use a fake demo server (`linux/dev/mock_subsonic.py`) with placeholder covers.*
+
 A native music player for your own [Navidrome](https://www.navidrome.org/) server, on **Android** and the **Linux
 desktop**. Stereo is not a server: it talks to a Navidrome you already run, over the
 [OpenSubsonic](https://opensubsonic.netlify.app/docs/) API.
