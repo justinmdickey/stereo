@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/wordmark-dark.svg">
+    <img src="docs/logo/wordmark-light.svg" alt="Stereo" width="320">
+  </picture>
+</p>
+
 # Stereo
 
 > [!CAUTION]
