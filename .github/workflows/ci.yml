@@ -1,10 +1,19 @@
 # Tests on every push to main and every pull request. Releases are built by release.yml.
 name: build
 
+# Doc-only changes (Markdown, docs/, screenshots, LICENSE) skip the build.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
   pull_request:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
 
 permissions:
   contents: read
