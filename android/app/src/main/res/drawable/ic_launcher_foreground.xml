@@ -4,8 +4,9 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- "Mirror · Arch" mark: spans x 27.75..80.25, y 24..80 of 108, inside the 66dp safe zone (21..87) -->
-    <group android:translateX="24" android:translateY="24" android:scaleX="0.625" android:scaleY="0.625">
+    <!-- "Mirror · Arch" mark: the full ellipse its arch implies is centred on the icon (arch centre at 54,54), so the visual weight
+         sits in the middle; ink spans y ~26..66 of 108, inside the 66dp safe zone (21..87) -->
+    <group android:translateX="24" android:translateY="16.5" android:scaleX="0.625" android:scaleY="0.625">
         <group android:translateY="12">
             <path
                 android:pathData="M10,48H42A16,16 0,1 0,37.31 59.31"
