@@ -1,0 +1,12 @@
+# Example manifests for a Flux/kustomize cluster: copy this directory into your cluster repo and fill in the placeholders.
+# The two SOPS secrets (registry-pull, stereo-stats) are added beside these files; list them here once made.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - pvc.yaml
+  - deployment.yaml
+  - backup-cronjob.yaml
+  - service.yaml
+  - ingress.yaml
+  # - registry-secret.sops.yaml
+  # - secret.sops.yaml

@@ -1,0 +1,30 @@
+# stereo-radio. Put STATION_TOKEN and your server addresses in radio/.env (git-ignored), then:
+#   docker compose up -d --build
+# Machine-specific changes (extra networks, ports) go in compose.override.yaml, which compose merges in and git ignores.
+services:
+  stereo-radio:
+    build: .
+    image: stereo-radio:local
+    ports:
+      - "8410:8000"
+    env_file: .env
+    environment:
+      STATION_TOKEN: ${STATION_TOKEN:?set STATION_TOKEN in .env}
+      NAVIDROME_URL: ${NAVIDROME_URL:?set NAVIDROME_URL in .env}
+      AUDIOMUSE_URL: ${AUDIOMUSE_URL:-http://audiomuse-flask:8000}
+      LLM_URL: ${LLM_URL:-http://host.docker.internal:8080/v1}
+      LLM_MODEL: ${LLM_MODEL:-}
+      TTS_URL: ${TTS_URL:-http://kokoro:8880/v1}
+      TTS_VOICE: ${TTS_VOICE:-am_michael}
+      TTS_FORMAT: mp3
+      DJ_EVERY: "4"
+      STATS_URL: ${STATS_URL:-}
+      DATA_DIR: /data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - stereo-radio-data:/data
+    restart: unless-stopped
+
+volumes:
+  stereo-radio-data:

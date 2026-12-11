@@ -1,0 +1,70 @@
+# stereo-stats: the play log and stats service for Stereo (see stats/README.md).
+# SQLite single-writer: one replica, Recreate. Lives in the navidrome namespace, next to Navidrome.
+# Needs in this namespace: Secret `registry-pull` (registry pull credentials, if your registry is private; namespace
+# changed) and Secret `stereo-stats` with key STATS_TOKEN (see secret.sops.yaml.template).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stereo-stats
+  namespace: navidrome
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: stereo-stats
+  template:
+    metadata:
+      labels:
+        app: stereo-stats
+    spec:
+      imagePullSecrets:
+        - name: registry-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: stereo-stats
+          image: registry.example.com/owner/stereo-stats:main-20261207000000 # {"$imagepolicy": "flux-system:stereo-stats"}
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: NAVIDROME_URL
+              value: http://navidrome.navidrome.svc.cluster.local:4533
+            - name: DATA_DIR
+              value: /data
+            - name: STATS_TZ
+              value: America/New_York
+            - name: BASE_PATH
+              value: /stereo-stats
+            - name: STATS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: stereo-stats
+                  key: STATS_TOKEN
+          readinessProbe:
+            httpGet:
+              path: /stereo-stats/healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /stereo-stats/healthz
+              port: http
+            initialDelaySeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: stereo-stats-data

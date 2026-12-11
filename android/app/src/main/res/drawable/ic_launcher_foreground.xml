@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- "Mirror · Arch" mark: spans x 27.75..80.25, y 24..80 of 108, inside the 66dp safe zone (21..87) -->
+    <group android:translateX="24" android:translateY="24" android:scaleX="0.625" android:scaleY="0.625">
+        <group android:translateY="12">
+            <path
+                android:pathData="M10,48H42A16,16 0,1 0,37.31 59.31"
+                android:strokeColor="#0A0A0A"
+                android:strokeWidth="7.5"
+                android:strokeLineJoin="round" />
+            <group android:translateX="96" android:scaleX="-1">
+                <path
+                    android:pathData="M10,48H42A16,16 0,1 0,37.31 59.31"
+                    android:strokeColor="#0A0A0A"
+                    android:strokeWidth="7.5"
+                    android:strokeLineJoin="round" />
+            </group>
+            <path
+                android:pathData="M10,48A38,41 0,0 1,86 48"
+                android:strokeColor="#0A0A0A"
+                android:strokeWidth="7.5" />
+        </group>
+    </group>
+</vector>

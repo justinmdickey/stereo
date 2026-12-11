@@ -1,0 +1,169 @@
+# A `v*.*.*` tag builds the signed APK and the Arch package and publishes both on one GitHub release.
+# The Android in-app updater reads releases/latest and expects the assets stereo-<version>.apk and
+# stereo-<version>.apk.sha256, and a release that is not a prerelease.
+#
+# Needs four repository secrets (the SAME keystore as every earlier release, or installed copies refuse the update):
+# ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_PASSWORD, ANDROID_KEY_ALIAS.
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  # Build the Arch package for an existing tag without touching the APK (empty tag = build only, kept as an artifact).
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to attach the Linux package to (empty = build only)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    container: ghcr.io/cirruslabs/android-sdk:36@sha256:f9b3ea9ed2b5fc9522adae82c7b4622ab7aa54207ef532c8e615a347dca08f31
+    steps:
+      - name: Refuse to run without the signing key
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set +x
+          [ -n "$ANDROID_KEYSTORE_B64" ] || { echo "ANDROID_KEYSTORE_B64 is empty; refusing to ship an unsigned build"; exit 1; }
+          [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] \
+            || { echo "a signing secret is empty"; exit 1; }
+      - uses: actions/checkout@v4
+      - run: ci/setup.sh
+      - uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/gradle/libs.versions.toml', 'android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-
+      - run: ci/gradle-retry.sh testDebugUnitTest
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -eu
+          set +x
+          VERSION="${GITHUB_REF_NAME#v}"
+          CORE="${VERSION%%[-+]*}"
+          MAJOR="${CORE%%.*}"; REST="${CORE#*.}"
+          MINOR="${REST%%.*}"; PATCH="${REST#*.}"
+          # Same formula as every earlier release, so versionCode keeps increasing.
+          CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+          KS="$(mktemp -d)/release.p12"
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$KS"
+          echo "KS=$KS" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          ANDROID_KEYSTORE_FILE="$KS" ci/gradle-retry.sh assembleRelease -PversionName="$VERSION" -PversionCode="$CODE"
+      - name: Verify signature and package
+        run: |
+          set -eu
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          CERTS=$("$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$APK")
+          echo "$CERTS"
+          if echo "$CERTS" | grep -q "CN=Android Debug"; then echo "debug-signed APK, refusing"; exit 1; fi
+          mkdir -p dist
+          cp "$APK" "dist/stereo-$VERSION.apk"
+          (cd dist && sha256sum "stereo-$VERSION.apk" > "stereo-$VERSION.apk.sha256")
+          ls -l dist
+      - name: Remove keystore
+        if: always()
+        run: |
+          [ -z "${KS:-}" ] || rm -f "$KS"
+          true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: dist/stereo-*.apk*
+          if-no-files-found: error
+
+  # Arch package of the Linux app. Its failure never blocks the APK release.
+  linux-arch:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 40
+    container: archlinux:base-devel
+    env:
+      CARGO_HOME_DIR: ${{ github.workspace }}/.cargo-home
+    steps:
+      - name: Bootstrap (git for checkout)
+        run: for i in 1 2 3; do pacman -Syu --noconfirm --needed git && break; sleep 10; done
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' && inputs.tag || github.ref }}
+      - uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: |
+            .cargo-home/registry
+            .cargo-home/git
+            linux/target/makepkg
+          key: cargo-arch-${{ hashFiles('linux/Cargo.lock') }}
+          restore-keys: cargo-arch-
+      - name: Build the package
+        run: ci/arch-build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-pkg
+          path: dist/*.pkg.tar.zst*
+          if-no-files-found: error
+
+  publish:
+    needs: [apk, linux-arch]
+    # Runs when the APK built (tag push), or on a dispatch with a tag (Linux package only).
+    if: always() && (needs.apk.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.tag != ''))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create or update the release and upload assets
+        run: |
+          set -eu
+          ls -l dist || true
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            # Release notes = the annotated tag's message.
+            git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG" >/dev/null 2>&1 || true
+            git tag -l --format='%(contents)' "$TAG" | sed '/^-----BEGIN PGP/,$d' > notes.md
+            [ -s notes.md ] || echo "Stereo ${TAG#v}" > notes.md
+            APK="dist/stereo-${TAG#v}.apk"
+            [ -f "$APK" ] || { echo "missing $APK"; exit 1; }
+            printf '\n---\nAPK size: %s\nsha256: `%s`\n' "$(du -h "$APK" | cut -f1)" "$(cut -d' ' -f1 "$APK.sha256")" >> notes.md
+            # 0.x releases must not be prereleases: releases/latest and the in-app updater skip those.
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release edit "$TAG" --notes-file notes.md --prerelease=false
+            else
+              gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md
+            fi
+          else
+            gh release view "$TAG" >/dev/null || { echo "no release for tag $TAG"; exit 1; }
+          fi
+          shopt -s nullglob
+          FILES=(dist/*)
+          [ ${#FILES[@]} -gt 0 ] || { echo "nothing to upload"; exit 1; }
+          gh release upload "$TAG" "${FILES[@]}" --clobber
+          gh release view "$TAG" --json url --jq .url

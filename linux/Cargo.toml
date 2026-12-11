@@ -1,0 +1,40 @@
+[package]
+name = "stereo"
+version = "0.28.0"
+edition = "2021"
+description = "Native GTK4/libadwaita desktop client for the Stereo self-hosted music player"
+license = "MIT"
+rust-version = "1.85"
+
+[dependencies]
+gtk = { package = "gtk4", version = "0.11", features = ["v4_12"] }
+adw = { package = "libadwaita", version = "0.9", features = ["v1_8"] }
+gst = { package = "gstreamer", version = "0.25" }
+mpris-server = "0.11"
+oo7 = { version = "0.7", default-features = false, features = ["async-std", "native_crypto"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+md-5 = "0.10"
+rand = "0.9"
+url = "2"
+dirs = "6"
+sha2 = "0.10"
+futures-channel = "0.3"
+
+[dev-dependencies]
+pretty_assertions = "1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+
+# Local makepkg builds (PKGBUILD): release-speed code, but incremental and no LTO so a rebuild after
+# `git pull` takes seconds instead of a minute. Runtime difference is negligible for this app.
+[profile.pkg]
+inherits = "release"
+lto = false
+codegen-units = 256
+incremental = true

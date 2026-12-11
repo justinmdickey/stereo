@@ -1,0 +1,30 @@
+# Gradle
+.gradle/
+build/
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Android
+*.apk
+*.aab
+*.keystore
+!debug.keystore
+
+# Cargo
+linux/target/
+
+# Misc
+.DS_Store
+
+.qwen-brief.md
+
+# stats service
+__pycache__/
+.pytest_cache/
+stats/.venv/

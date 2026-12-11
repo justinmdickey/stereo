@@ -1,0 +1,75 @@
+# Tests on every push to main and every pull request. Releases are built by release.yml.
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    container: ghcr.io/cirruslabs/android-sdk:36@sha256:f9b3ea9ed2b5fc9522adae82c7b4622ab7aa54207ef532c8e615a347dca08f31
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/setup.sh
+      - uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/gradle/libs.versions.toml', 'android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-
+      - run: ci/gradle-retry.sh testDebugUnitTest assembleDebug
+
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # Arch: Ubuntu's libadwaita is older than the 1.8 the app needs.
+    container: archlinux:base-devel
+    steps:
+      - name: Dependencies
+        run: |
+          for i in 1 2 3; do
+            pacman -Syu --noconfirm --needed git rust pkgconf gtk4 libadwaita gstreamer gst-plugins-base \
+              gst-plugins-good gst-plugins-bad gst-libav libsecret && break
+            sleep 10
+          done
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            linux/target
+          key: cargo-test-${{ hashFiles('linux/Cargo.lock') }}
+          restore-keys: cargo-test-
+      - run: cd linux && cargo test --locked
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [radio, stats]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test ${{ matrix.service }}
+        run: |
+          cd ${{ matrix.service }}
+          if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; else pip install -r requirements.txt; fi
+          python -m pytest -q tests

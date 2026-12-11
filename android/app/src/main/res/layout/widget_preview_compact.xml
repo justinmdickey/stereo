@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_preview_bg" android:gravity="center_vertical"
+    android:orientation="horizontal" android:padding="8dp">
+    <FrameLayout android:layout_width="54dp" android:layout_height="54dp" android:background="@drawable/widget_preview_cover" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:layout_marginStart="10dp" android:orientation="vertical">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true"
+            android:text="Golden Hour" android:textColor="#F2F2F2" android:textSize="14sp" android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true"
+            android:text="Stereo Sessions" android:textColor="#A6A6A6" android:textSize="12sp" />
+    </LinearLayout>
+    <FrameLayout android:layout_width="24dp" android:layout_height="24dp" android:background="@drawable/ic_skip_previous" />
+    <FrameLayout android:layout_width="38dp" android:layout_height="38dp" android:background="@drawable/widget_preview_play" />
+    <FrameLayout android:layout_width="24dp" android:layout_height="24dp" android:background="@drawable/ic_skip_next" />
+</LinearLayout>

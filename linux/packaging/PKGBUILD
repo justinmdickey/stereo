@@ -1,0 +1,46 @@
+# Maintainer: Justin
+# Local build from a checkout:  cd linux/packaging && makepkg -si
+pkgname=stereo-linux
+pkgver=0.28.0
+pkgrel=1
+pkgdesc='Native GTK4/libadwaita client for Navidrome with radio'
+arch=('x86_64' 'aarch64')
+url='https://github.com/justinmdickey/stereo'
+license=('MIT')
+depends=('gtk4' 'libadwaita' 'gstreamer' 'gst-plugins-base' 'gst-plugins-good' 'gst-plugins-bad' 'gst-libav' 'libsecret')
+optdepends=('gnome-keyring: store the Navidrome password (or any Secret Service provider such as KeePassXC)')
+makedepends=('rust' 'cargo' 'pkgconf')
+options=('!lto' '!debug')  # aws-lc (via rustls) breaks under makepkg's default -flto
+# The source is the checkout this file lives in (linux/packaging/..).
+_src="$startdir/.."
+# Cargo output persists in linux/target/makepkg (git-ignored), so a rebuild after git pull is incremental
+# instead of starting from zero in makepkg's throwaway src/ dir.
+
+prepare() {
+  cd "$_src"
+  cargo fetch --locked --target "$CARCH-unknown-linux-gnu"
+}
+
+build() {
+  cd "$_src"
+  export CARGO_TARGET_DIR="$_src/target/makepkg"
+  cargo build --profile pkg --frozen
+}
+
+check() {
+  cd "$_src"
+  export CARGO_TARGET_DIR="$_src/target/makepkg"
+  cargo test --profile pkg --frozen
+}
+
+package() {
+  cd "$_src"
+  install -Dm755 "$_src/target/makepkg/pkg/stereo" "$pkgdir/usr/bin/stereo"
+  install -Dm644 data/dev.dickey.Stereo.desktop "$pkgdir/usr/share/applications/dev.dickey.Stereo.desktop"
+  install -Dm644 data/icons/hicolor/scalable/apps/dev.dickey.Stereo.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/dev.dickey.Stereo.svg"
+  install -Dm644 data/icons/hicolor/256x256/apps/dev.dickey.Stereo.png \
+    "$pkgdir/usr/share/icons/hicolor/256x256/apps/dev.dickey.Stereo.png"
+  install -Dm644 data/icons/hicolor/symbolic/apps/dev.dickey.Stereo-symbolic.svg \
+    "$pkgdir/usr/share/icons/hicolor/symbolic/apps/dev.dickey.Stereo-symbolic.svg"
+}

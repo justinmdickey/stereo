@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Stereo mark "Mirror · Arch": two mirrored e-shaped ear cups under one arch, on the GNOME tile -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F2C860"/>
+      <stop offset="1" stop-color="#E2AD36"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="16" width="104" height="102" rx="18" fill="#A1741A"/>
+  <rect x="12" y="10" width="104" height="102" rx="18" fill="url(#tile)"/>
+  <rect x="12.5" y="10.5" width="103" height="107" rx="17.5" fill="none" stroke="#F6D98C" stroke-opacity=".55"/>
+  <g transform="translate(20.8 17.8) scale(.9)">
+    <g transform="translate(0 12)" fill="none" stroke="#0A0A0A" stroke-width="7.5">
+      <path d="M10 48H42A16 16 0 1 0 37.31 59.31" stroke-linejoin="round"/>
+      <g transform="translate(96 0) scale(-1 1)"><path d="M10 48H42A16 16 0 1 0 37.31 59.31" stroke-linejoin="round"/></g>
+      <path d="M10 48A38 41 0 0 1 86 48"/>
+    </g>
+  </g>
+</svg>

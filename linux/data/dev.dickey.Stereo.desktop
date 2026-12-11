@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Stereo
+GenericName=Music Player
+Comment=Your Navidrome library, with radio
+Exec=stereo
+Icon=dev.dickey.Stereo
+Terminal=false
+Categories=AudioVideo;Audio;Player;Music;GTK;
+Keywords=music;navidrome;subsonic;radio;
+StartupNotify=true
+StartupWMClass=dev.dickey.Stereo
+X-GNOME-UsesNotifications=false

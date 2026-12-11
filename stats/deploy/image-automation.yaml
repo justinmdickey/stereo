@@ -1,0 +1,26 @@
+# Example Flux image automation for the stereo-stats image (goes in your cluster repo).
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: stereo-stats
+  namespace: flux-system
+spec:
+  image: registry.example.com/owner/stereo-stats
+  interval: 5m
+  secretRef:
+    name: registry-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: stereo-stats
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: stereo-stats
+  filterTags:
+    pattern: '^main-(?P<ts>[0-9]{14})$'
+    extract: '$ts'
+  policy:
+    numerical:
+      order: asc

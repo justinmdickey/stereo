@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Stereo</string>
+    <string name="widget_compact_name">Stereo strip</string>
+    <string name="widget_compact_description">Current song with play, previous and next in one slim row.</string>
+    <string name="widget_large_name">Stereo player</string>
+    <string name="widget_large_description">Big cover art for the current song, with play, previous and next.</string>
+</resources>

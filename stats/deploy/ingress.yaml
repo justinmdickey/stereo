@@ -1,0 +1,20 @@
+# Second Ingress on the Navidrome host: Traefik picks the longest prefix, so /stereo-stats goes here and
+# everything else still goes to Navidrome. The service serves under /stereo-stats itself (no path rewrite).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: stereo-stats
+  namespace: navidrome
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: music.example.com
+      http:
+        paths:
+          - path: /stereo-stats
+            pathType: Prefix
+            backend:
+              service:
+                name: stereo-stats
+                port:
+                  number: 8000

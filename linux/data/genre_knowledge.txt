@@ -1,0 +1,88 @@
+# Genre map knowledge: the single source for both apps. Edit this, then run `python3 tools/gen_genre_knowledge.py`
+# (writes linux/src/genre_knowledge.rs and android/.../data/GenreKnowledge.kt; both are committed).
+#
+#   alias <Canonical name> = <tag> | <tag> | ...     tags read as that genre before merging (compared by genre_key)
+#   parent <parent> = <child>, <child>, ...          children of a parent genre; a child may sit under two parents
+#                                                    (the first group that lists it is its primary parent)
+#   family <Family> = <genre>, <genre>, ...          a top-level family and the genres that start it: a genre belongs to the first
+#                                                    family reached by walking its parents (the genre itself counts). Families draw in
+#                                                    this order; genres that reach none are "Other" (implicit, always last)
+#   junk = <tag>, <tag>, ...                         tags that are not genres: dropped from the map entirely
+#   junkpart = <fragment>, ...                       a tag whose merge key contains one of these is junk
+# Names are matched by genre_key (case, spaces, hyphens, "&"/"and" and "alt" do not matter).
+
+# --- aliases and translations ---
+alias Alternative Rock = Alt. Rock | Alt Rock | Alt-Rock | Rock alternatif | Alternativer Rock | Rock alternativo | Альтернативный рок
+alias Alternative / indie = Alternatif et Indé | Alternatif & Indé | Alternative & Indie | Alternative and Indie | Alternativ und Indie | Alternativo e indie
+alias Alternative = Альтернативная музыка | Альтернатива | Alternatif | Alternativ | Alternativa | Alternative Music
+alias Electronic = Electronica | Electronic Music | Electronic/Dance | Dance & Electronic | Электронная музыка | Электроника | Électronique | Electronique | Electrónica | Elektronisch | Elektronik | Elektronische Musik
+alias Hip hop = Hip-Hop/Rap | Hip Hop/Rap | Rap/Hip-Hop | Hip-Hop & Rap | Rap | Rap français | Rap Francais | Хип-хоп | Хип-хоп и рэп | Rap & Hip-Hop
+alias Rock = Рок | Rock Music | Rock général
+alias Pop = Поп | Поп-музыка | Pop Music | Variété française | Variété internationale
+alias Jazz = Джаз | Jazz Music
+alias Classical = Классическая музыка | Musique classique | Música clásica | Klassik | Klassische Musik
+alias Metal = Металл | Heavy Metal Music
+alias Soundtrack = Саундтрек | Саундтреки | Soundtracks | OST | Bande originale de film | Banda sonora | Filmmusik | Original Soundtrack | Bandes originales
+alias Blues = Блюз
+alias Reggae = Регги
+alias Folk = Фолк | Folk Music | Musique folk
+alias World = World Music | Musique du monde | Weltmusik | Música del mundo | Музыка мира
+alias Latin = Música latina | Latin Music | Musique latine
+alias R&B = RnB | R and B | Rhythm and Blues | Rhythm & Blues | R&B/Soul | R&B & Soul
+alias Drum and bass = DnB | D&B | Drum n Bass | Drum'n'Bass | Drum & Bass
+alias Singer-songwriter = Singer/Songwriter | Singer Songwriter | Cantautor
+alias Audiobook = Audiobooks | Audio Book | Hörbuch | Livre audio
+alias Children's music = Kids | Children | Kinderlieder | Musique pour enfants
+alias Country = Country Music
+
+# --- junk: not genres ---
+junk = other, unknown, genre, genres, misc, miscellaneous, none, various, undefined, blank, untagged, unclassifiable, n/a, tbd, default, unsorted, no genre, not set, unspecified, other genre
+junkpart = publicdomain, shouldbepublic, shouldbe, downloadfrom, freedownload, free-mp3
+
+# --- families (the zoomed-out view of the genre map) ---
+family Rock = rock
+family Electronic = electronic, chill
+family Hip hop = hip hop
+family Jazz = jazz
+family Metal = metal
+family Punk = punk
+family Pop = pop
+family Folk = folk
+family Country = country
+family Blues = blues
+family Soul/R&B = soul, r&b, funk, gospel
+family Classical = classical
+family Soundtrack = soundtrack
+family Latin = latin
+family Reggae = reggae
+family World = world
+family Spoken word = talk, spoken word
+
+# --- parents ---
+parent electronic = techno, house, dubstep, electro, breakbeat, footwork, juke, drum and bass, jungle, trance, progressive trance, psytrance, goa trance, hardstyle, gabber, happy hardcore, eurodance, idm, downtempo, trip hop, chillwave, vaporwave, synthwave, dub techno, minimal techno, acid house, deep house, tech house, progressive house, uk garage, 2-step, grime, big beat, glitch, electroclash, industrial, ebm, future bass, chiptune, nightcore, electropop, edm, dance, club, bass music, breakcore, hard techno, acid, bit music, mashup, nu disco, italo disco, synthpop, chillout, moombahton, future garage, post-dubstep, hardcore techno, ambient, vocal trance, uplifting trance, electronica
+parent hip hop = rap, trap, drill, chicago drill, uk drill, boom bap, gangsta rap, conscious hip hop, cloud rap, emo rap, phonk, lo-fi hip hop, hardcore hip hop, east coast hip hop, west coast hip hop, southern hip hop, crunk, hyphy, mumble rap, alternative hip hop, abstract hip hop, instrumental hip hop, g-funk, horrorcore, trip hop, jazz rap, latin hip hop, lo-fi, study beats, french hip hop, old school hip hop, underground hip hop, turntablism
+parent rock = neo psychedelia, psychedelic, psychedelic pop, neue deutsche welle, ndw, krautpop, alternative rock, indie rock, hard rock, punk rock, garage rock, psychedelic rock, progressive rock, prog rock, classic rock, folk rock, blues rock, southern rock, glam rock, art rock, post-rock, math rock, shoegaze, grunge, britpop, new wave, post-punk, gothic rock, goth rock, darkwave, surf rock, rockabilly, rock and roll, oldies, mod, stoner rock, noise rock, space rock, krautrock, soft rock, pop rock, power pop, jangle pop, dream pop, noise pop, indie, alternative, alternative / indie, emo, deathrock, psychobilly, j-rock, christian rock, funk rock, country rock, lo-fi indie, yacht rock, heartland rock, rock opera, kosmische, slowcore, sadcore, madchester, soundtrack rock, protopunk, proto-punk, no wave, post-grunge, nu gaze, dad rock, americana rock, new romantic, 60s, 70s, 80s, 90s
+parent punk = pop punk, hardcore punk, hardcore, post-hardcore, skate punk, street punk, oi, oi!, ska punk, emo, screamo, crust punk, anarcho punk, melodic hardcore, easycore, midwest emo, horror punk, grindcore, metalcore, folk punk, cow punk, deathrock, psychobilly, riot grrrl, powerviolence, d-beat
+parent metal = heavy metal, thrash metal, thrash, death metal, black metal, doom metal, doom, sludge, stoner metal, power metal, speed metal, prog metal, progressive metal, nu metal, industrial metal, folk metal, symphonic metal, gothic metal, post-metal, metalcore, deathcore, groove metal, glam metal, hair metal, grindcore, djent, melodic death metal, viking metal, stoner rock, avant-garde metal
+parent pop = neue deutsche welle, ndw, psychedelic pop, synthpop, dance pop, electropop, art pop, bedroom pop, k-pop, j-pop, teen pop, indie pop, hyperpop, europop, baroque pop, chamber pop, sunshine pop, bubblegum, schlager, city pop, c-pop, pop rock, adult contemporary, easy listening, vocal pop, avant-garde pop, nightcore, mashup, folk pop, vocal, a cappella, exotica, muzak, chanson, french pop, cantopop, mandopop, enka, opm, doo-wop, boy band, girl group, soft pop, tropical pop, synth-pop
+parent r&b = neo soul, quiet storm, new jack swing, contemporary r&b, alternative r&b, urban, hip hop soul, soul blues, rhythm and blues, motown
+parent soul = r&b, blue-eyed soul, northern soul, southern soul, motown, neo soul, gospel, disco, philly soul, deep soul, soul blues, psychedelic soul, doo-wop
+parent funk = p.funk, p-funk, g-funk, funk rock, jazz funk, disco, boogie, go-go, funk metal, afrobeat, electro funk, nu funk, funk soul
+parent jazz = bebop, cool jazz, hard bop, smooth jazz, fusion, jazz fusion, swing, big band, dixieland, ragtime, gypsy jazz, acid jazz, latin jazz, free jazz, modal jazz, vocal jazz, nu jazz, bossa nova, trad jazz, jazz funk, avant-garde jazz, spiritual jazz, jazz rap, crossover jazz, jazz blues, vaudeville, lounge, trumpet, saxophone, contemporary jazz, post-bop, dark jazz
+parent blues = chicago blues, delta blues, electric blues, texas blues, country blues, blues rock, piedmont blues, jump blues, british blues, boogie-woogie, soul blues, acoustic blues, rhythm and blues, zydeco, memphis blues, hill country blues
+parent country = nashville sound, progressive country, outlaw country, alt country, americana, bluegrass, honky tonk, western swing, country rock, country pop, bro-country, western, cowboy, red dirt, country folk, newgrass, texas country, neotraditional country, contemporary country, hillbilly, traditional country, country gospel, yodel, singing cowboy, rockabilly, cajun, country blues
+parent folk = indie folk, folk rock, singer-songwriter, freak folk, celtic, appalachian folk, contemporary folk, anti-folk, neofolk, folk punk, folk pop, traditional folk, acoustic, irish folk, sea shanty, shanty, skiffle, polka, bagpipe, americana, old-time, bluegrass, nordic folk, british folk, scottish folk, folk metal, klezmer, barbershop, stomp and holler, protest song, ballad
+parent classical = baroque, piano, chamber music, neoclassical, opera, minimalism, choral, orchestral, symphony, contemporary classical, romantic, modern classical, early music, string quartet, concerto, sonata, gregorian chant, renaissance, classical crossover, solo piano, soundtrack, medieval, art song, lieder, vocal classical, harpsichord, organ, indian classical, piano trio
+parent soundtrack = film score, film scores, video game music, game soundtrack, anime, musical theatre, musical theater, musicals, original score, score, tv soundtrack, cast recording, musical, showtunes, show tunes, bollywood, library music, video game, vgm, trailer music, theme songs, movie soundtrack, motion picture
+parent latin = salsa, cumbia, reggaeton, bachata, tango, flamenco, bolero, mariachi, ranchera, regional mexican, norteño, banda, corrido, merengue, latin pop, latin rock, bossa nova, samba, forro, tropicalia, mpb, cumbia punk, bossa pop, latin jazz, salsa romantica, vallenato, tejano, latin hip hop, trova, nueva cancion, kuduro, zouk, rock en español, latin alternative, bachatón, mambo, rumba, son cubano, tropical, brazilian, mexican, musica mexicana, sertanejo, pagode, axé, bossa
+parent reggae = dub, ska, dancehall, rocksteady, roots reggae, lovers rock, ragga, reggae fusion, two tone, soca, calypso, reggae rock, dub poetry, ska punk, skinhead reggae, reggaeton
+parent world = afrobeat, afrobeats, highlife, celtic, flamenco, kuduro, zouk, calypso, soca, klezmer, polka, fado, rebetiko, gamelan, throat singing, chanson, enka, bollywood, indian classical, latin, reggae, balkan, gypsy, afropop, african, arabic, middle eastern, turkish, indian, bhangra, qawwali, raï, mbalax, soukous, ethio-jazz, highlife, bagpipe, tuvan, polynesian, hawaiian, tropical, folk
+parent ambient = new age, drone, dark ambient, space music, nature sounds, meditation, field recordings, sleep, relaxation, soundscape, ambient techno, isolationism, lowercase
+parent chill = lo-fi, chillout, lounge, downtempo, ambient, chillwave, study beats, easy listening, trip hop, relaxation
+parent experimental = noise, avant-garde, musique concrete, free improvisation, sound art, glitch, drone, field recordings, industrial, power electronics, sound collage, harsh noise, electroacoustic, avant-garde pop, avant-garde jazz, avant-garde metal
+parent industrial = ebm, darkwave, coldwave, industrial rock, industrial metal, aggrotech, dark electro, noise, neue deutsche härte, synth punk
+parent talk = spoken word, comedy, podcast, audiobook, sermons, poetry, stand-up comedy, stand-up, radio, speech, interview, lecture, storytelling, radio show, radio drama
+parent gospel = christian, worship, ccm, contemporary christian, christian rock, spiritual, hymns, praise & worship, southern gospel, black gospel, christian hip hop, sacred
+parent holiday = christmas, christmas music, xmas, easter, halloween, seasonal, winter
+parent children's music = nursery rhymes, lullaby, kids, children, kindie, family, bedtime
+parent novelty = comedy, mashup, parody, vaudeville, exotica, polka, bird song, rain on a roof, test tones, ring tones

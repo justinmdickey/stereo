@@ -1,0 +1,56 @@
+# App-aware nightly dump of the stats database → an NFS share. The play log (and the imported
+# Spotify history) cannot be rebuilt, so, like navidrome-backup, this uses `sqlite3 .backup` + integrity_check
+# instead of trusting the 03:45 local-path tar of a live WAL database.
+# 03:54 — after local-path (03:45), vaultwarden (03:50) and navidrome-backup (03:52).
+# Needs the directory /srv/backups/stereo-stats on the NFS server (mkdir once).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: stereo-stats-backup
+  namespace: navidrome
+spec:
+  schedule: "54 3 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: backup
+              image: alpine:3.24
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -e
+                  ts=$(date +%F)
+                  apk add --no-cache sqlite >/dev/null
+                  rm -rf /tmp/stage && mkdir -p /tmp/stage
+                  sqlite3 /data/stats.db ".backup /tmp/stage/stats.db"
+                  sqlite3 /tmp/stage/stats.db "PRAGMA integrity_check;" | grep -qx ok
+                  echo "plays: $(sqlite3 /tmp/stage/stats.db 'select count(*) from play;')"
+                  tar -czf "/backup/stereo-stats-$ts.tar.gz.tmp" -C /tmp/stage .
+                  mv "/backup/stereo-stats-$ts.tar.gz.tmp" "/backup/stereo-stats-$ts.tar.gz"
+                  # a few MB each; keep 30 days
+                  ls -1t /backup/stereo-stats-*.tar.gz | tail -n +31 | xargs -r rm -f
+                  ls -lh /backup/ | tail -5
+              volumeMounts:
+                # Read-write: opening a WAL database writes the -shm file.
+                - name: data
+                  mountPath: /data
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            # Same RWO local-path claim as the deployment; fine on a single-node cluster.
+            - name: data
+              persistentVolumeClaim:
+                claimName: stereo-stats-data
+            - name: backup
+              nfs:
+                server: nfs.example.lan
+                path: /srv/backups/stereo-stats
