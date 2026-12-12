@@ -120,11 +120,13 @@ pub fn mix_tile(app: &Rc<App>, info: &MixInfo) -> gtk::Widget {
     root.upcast()
 }
 
-/// Home's "Made for you": the shared section with "All mixes" in the header, up to six mix tiles.
+/// Home's "Made for you": the shared section with "All mixes" in the header, up to three Daily Mixes and three more.
 pub fn made_for_you(app: &Rc<App>, infos: &[MixInfo]) -> gtk::Box {
     let a = app.clone();
     let all: Rc<dyn Fn()> = Rc::new(move || a.go_mixes());
-    let tiles = infos.iter().take(6).map(|i| mix_tile(app, i)).collect();
+    // Three Daily Mixes and three from your history, as before; the Mixes page shows all six dailies.
+    let shown = infos.iter().filter(|i| i.number.is_some()).take(3).chain(infos.iter().filter(|i| i.number.is_none()).take(3));
+    let tiles = shown.map(|i| mix_tile(app, i)).collect();
     super::shelf::section("Made for you", None, Some(("All mixes", all)), tiles, 1)
 }
 
@@ -132,11 +134,12 @@ pub fn made_for_you(app: &Rc<App>, infos: &[MixInfo]) -> gtk::Box {
 
 pub fn mixes_page(app: &Rc<App>) -> adw::NavigationPage {
     let a = app.clone();
+    let store_app = app.clone();
     let view = loadable(
         app,
-        |c: Client| {
-            let day = today();
-            async move { mixes::catalog(&c, day).await }
+        move |c: Client| {
+            let (day, store) = (today(), super::genre_data::store(&store_app));
+            async move { mixes::catalog(&c, day, store).await }
         },
         move |infos| render_mixes(&a, infos),
     );
@@ -164,12 +167,18 @@ fn render_mixes(app: &Rc<App>, infos: Vec<MixInfo>) -> gtk::Widget {
     let (daily, smart): (Vec<MixInfo>, Vec<MixInfo>) = infos.into_iter().partition(|i| i.number.is_some());
     if !daily.is_empty() {
         col.append(&heading("Daily mixes"));
-        let row = hbox(10);
-        row.set_margin_bottom(22);
-        row.set_halign(gtk::Align::Start);
+        // Rows of three (up to six mixes), as on Android.
+        let grid = vbox(10);
+        grid.set_margin_bottom(12);
+        grid.set_halign(gtk::Align::Start);
+        let rows: Vec<gtk::Box> = daily.chunks(3).map(|_| hbox(10)).collect();
+        for r in &rows {
+            grid.append(r);
+        }
         let covers: Vec<Cover> = daily
             .iter()
-            .map(|info| {
+            .enumerate()
+            .map(|(i, info)| {
                 let tile = vbox(6);
                 let cover = Cover::new(info, 140, true);
                 tile.append(&cover.root);
@@ -183,7 +192,7 @@ fn render_mixes(app: &Rc<App>, infos: Vec<MixInfo>) -> gtk::Widget {
                 b.set_tooltip_text(Some(&info.name));
                 let (app, id) = (app.clone(), info.id.clone());
                 b.connect_clicked(move |_| app.go_mix(&id));
-                row.append(&b);
+                rows[i / 3].append(&b);
                 cover
             })
             .collect();
@@ -198,7 +207,7 @@ fn render_mixes(app: &Rc<App>, infos: Vec<MixInfo>) -> gtk::Widget {
             }
             true
         });
-        col.append(&row);
+        col.append(&grid);
     }
     if !smart.is_empty() {
         col.append(&heading("From your history"));
@@ -265,11 +274,12 @@ pub fn mix_page(app: &Rc<App>, id: &str) -> adw::NavigationPage {
     let c2 = cell.clone();
     let id2 = id.clone();
     let id3 = id.clone();
+    let store_app = app.clone();
     let view = loadable(
         app,
         move |c: Client| {
-            let (day, id) = (today(), id.clone());
-            async move { mixes::mix(&c, day, &id).await }
+            let (day, id, store) = (today(), id.clone(), super::genre_data::store(&store_app));
+            async move { mixes::mix(&c, day, &id, store).await }
         },
         move |mix| {
             if let Some(p) = c2.borrow().as_ref().and_then(|w| w.upgrade()) {

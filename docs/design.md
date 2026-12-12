@@ -514,6 +514,14 @@ controller (it toggles playback unless a text field has focus).
   desktop (SplitMix64), so the same day's mix shares its shape but not necessarily every song. The desktop mix
   page has no "Playing from" header (it does not track the source), and hides the save circle in Narrow/Phone
   (the "…" menu has it).
+- **Daily Mixes (both, up to six).** The Mixes page shows up to six Daily Mixes in rows of three (colours
+  cycle through six swatches); Home keeps three plus three from your history. Which genres (`DailyGenres.kt` / `daily_genres.rs`):
+  raw tags are merged first, then picked for variety. Merging: with the cleaned genres (stereo-radio `/v1/genres`, read from
+  the disk cache; Android also tries a quick refresh) a tag is its canonical genre; without them tags merge by words (case,
+  "&"/"and", hyphens) and a tag that contains another played tag as a whole word joins it ("punk rock" under "punk"). A mix
+  draws random songs from up to four of its member tags. Picking: up to four genres from your frequent albums (most albums
+  first, ties A-Z), at most two per family; then library genres you play less with at least 40 songs, always from the family
+  with the fewest mixes so far, chosen by the day's seed (stable for the day). Fewer than six is fine for a small library.
 - **Desktop vs Android sleep timer, remaining differences:** the desktop's submenu sits in the Now Playing "…"
   menu of both the panel and the Mobile view, also for radio DJ tracks; it does not show the time left. At the
   end of a song both pause with the next song loaded and not playing.

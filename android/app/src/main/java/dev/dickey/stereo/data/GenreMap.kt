@@ -116,7 +116,7 @@ object GenreMap {
     }
 
     /** The words of a genre tag: lower case, "&" read as "and", split on non-alphanumerics, "and" dropped, "alt" read as "alternative". */
-    private fun tokens(name: String): List<String> =
+    fun tokens(name: String): List<String> =
         name.lowercase().replace("&", " and ").split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() && it != "and" }.map { if (it == "alt") "alternative" else it }
 
     /**

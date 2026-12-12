@@ -66,9 +66,13 @@ fun MixesScreen(onBack: () -> Unit, onMix: (String) -> Unit) {
                 if (daily.isNotEmpty()) {
                     item { Heading("Daily mixes") }
                     item {
-                        Row(Modifier.fillMaxWidth().padding(bottom = 22.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            daily.forEach { DailyTile(it, { onMix(it.id) }, Modifier.weight(1f)) }
-                            repeat(3 - daily.size) { Box(Modifier.weight(1f)) {} }
+                        Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            daily.chunked(3).forEach { rowMixes ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    rowMixes.forEach { DailyTile(it, { onMix(it.id) }, Modifier.weight(1f)) }
+                                    repeat(3 - rowMixes.size) { Box(Modifier.weight(1f)) {} }
+                                }
+                            }
                         }
                     }
                 }

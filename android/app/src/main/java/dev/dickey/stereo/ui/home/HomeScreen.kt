@@ -124,7 +124,7 @@ fun HomeScreen(onAlbum: (String) -> Unit, onSettings: () -> Unit, onMix: (String
             }
             if (data.mixes.isNotEmpty()) {
                 item {
-                    Shelf("Made for you", data.mixes.take(6), action = "All mixes", onAction = onAllMixes) { MixTile(it, onClick = { onMix(it.id) }) }
+                    Shelf("Made for you", data.mixes.filter { it.number != null }.take(3) + data.mixes.filter { it.number == null }.take(3), action = "All mixes", onAction = onAllMixes) { MixTile(it, onClick = { onMix(it.id) }) }
                 }
             }
             if (radioConfigured) item { DiscoverRow(onDiscover) }
