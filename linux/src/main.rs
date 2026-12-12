@@ -2,6 +2,7 @@ mod ai_playlist;
 mod api;
 mod art;
 mod config;
+mod daily_genres;
 mod discover;
 mod genre_clean;
 mod genre_knowledge;

@@ -177,7 +177,7 @@ impl Lcg {
 
 /// The words of a genre tag: lower case, "&" read as "and", split on every non-alphanumeric, the word "and" dropped,
 /// "alt" read as "alternative".
-fn tokens(name: &str) -> Vec<String> {
+pub fn tokens(name: &str) -> Vec<String> {
     let lower = name.to_lowercase().replace('&', " and ");
     lower
         .split(|c: char| !c.is_alphanumeric())

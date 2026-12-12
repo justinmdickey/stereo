@@ -9,8 +9,12 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::api::{Album, Client, Error, Result, Song};
+use crate::daily_genres::{self, DailyPick};
+use crate::genre_clean::Store;
 
 pub const MAX: usize = 50;
+/// Most raw tags one genre mix asks Navidrome for.
+const MAX_TAGS: usize = 4;
 const DAY_MS: i64 = 86_400_000;
 /// "Not played in a while" for Rediscover.
 pub const STALE_DAYS: i64 = 183;
@@ -265,6 +269,7 @@ pub fn genre_mix(genre: &str, random: &[Song], frequent_in_genre: &[Song], seed:
 }
 
 /// The `n` genres of your most played albums, most albums first, ties A-Z.
+#[allow(dead_code)]
 pub fn top_genres(albums: &[Album], n: usize) -> Vec<String> {
     let mut counts: HashMap<String, (usize, String)> = HashMap::new();
     for g in albums.iter().filter_map(|a| a.genre.as_deref()).map(str::trim).filter(|g| !g.is_empty()) {
@@ -342,12 +347,15 @@ impl Mix {
     }
 }
 
+/// Six Daily Mix colours (indexes into `PALETTE`); the first three are the original ones.
+const DAILY_SWATCHES: [usize; 6] = [0, 6, 5, 4, 7, 8];
+
 pub fn daily_info(n: u32, genre: &str) -> MixInfo {
     MixInfo {
         id: format!("daily{n}"),
         name: format!("Daily Mix {n}"),
         description: format!("Built around {genre}, from your library and what you play."),
-        swatch: PALETTE[[0, 6, 5][((n - 1) % 3) as usize]],
+        swatch: PALETTE[DAILY_SWATCHES[((n - 1) as usize) % DAILY_SWATCHES.len()]],
         icon: None,
         number: Some(n),
         tag: Some(genre.to_string()),
@@ -407,6 +415,7 @@ struct State {
     album_songs: HashMap<String, Vec<Song>>,
     frequent: Option<Vec<Album>>,
     catalog: Option<Vec<MixInfo>>,
+    daily: Option<Vec<DailyPick>>,
 }
 
 /// Builds the mixes and keeps them for the day (and the account), so a mix does not reshuffle every time it is
@@ -480,33 +489,28 @@ async fn songs_of(c: &Client, albums: &[Album]) -> Vec<Song> {
     parts.into_iter().flat_map(|p| p.1).collect()
 }
 
-async fn daily_genres(c: &Client) -> Result<Vec<String>> {
-    let from_history = top_genres(&frequent(c).await?, 3);
-    if from_history.len() >= 3 {
-        return Ok(from_history);
+/// The day's Daily Mix genres, picked once (see `daily_genres`) so every mix and tile agrees.
+async fn daily_picks(c: &Client, store: Option<&Store>) -> Result<Vec<DailyPick>> {
+    if let Some(d) = state().lock().unwrap().daily.clone() {
+        return Ok(d);
     }
-    // Thin history: fill up with the library's biggest genres.
-    let mut extra = c.get_genres().await.unwrap_or_default();
-    extra.sort_by_key(|g| std::cmp::Reverse(g.song_count));
-    let mut out = from_history;
-    for g in extra {
-        if !out.iter().any(|h| h.eq_ignore_ascii_case(&g.value)) {
-            out.push(g.value);
-        }
-    }
-    out.truncate(3);
-    Ok(out)
+    let history: Vec<String> = frequent(c).await?.iter().map(|a| a.genre.clone().unwrap_or_default()).collect();
+    let library = c.get_genres().await.unwrap_or_default();
+    let day = state().lock().unwrap().day.unwrap_or(0);
+    let picks = daily_genres::pick(&history, &library, store, seed(day, "daily", 0), daily_genres::MAX);
+    state().lock().unwrap().daily = Some(picks.clone());
+    Ok(picks)
 }
 
 /// The tiles for Home and the Mixes page. Costs one album-list call (shared with building the mixes).
-pub async fn catalog(c: &Client, day: i64) -> Result<Vec<MixInfo>> {
+pub async fn catalog(c: &Client, day: i64, store: Option<Arc<Store>>) -> Result<Vec<MixInfo>> {
     check_fresh(day, &c.account_key());
     if let Some(l) = state().lock().unwrap().catalog.clone() {
         return Ok(l);
     }
-    let genres = daily_genres(c).await?;
+    let picks = daily_picks(c, store.as_deref()).await?;
     let year = pick_year(&frequent(c).await?, seed_for("time"));
-    let mut list: Vec<MixInfo> = genres.iter().enumerate().map(|(i, g)| daily_info(i as u32 + 1, g)).collect();
+    let mut list: Vec<MixInfo> = picks.iter().enumerate().map(|(i, p)| daily_info(i as u32 + 1, &p.label)).collect();
     list.extend(smart_infos(year));
     state().lock().unwrap().catalog = Some(list.clone());
     Ok(list)
@@ -517,12 +521,12 @@ pub fn built_count(id: &str) -> Option<usize> {
     state().lock().unwrap().mixes.get(id).map(|m| m.songs.len())
 }
 
-pub async fn mix(c: &Client, day: i64, id: &str) -> Result<Arc<Mix>> {
+pub async fn mix(c: &Client, day: i64, id: &str, store: Option<Arc<Store>>) -> Result<Arc<Mix>> {
     check_fresh(day, &c.account_key());
     if let Some(m) = state().lock().unwrap().mixes.get(id).cloned() {
         return Ok(m);
     }
-    let built = Arc::new(build(c, id).await?);
+    let built = Arc::new(build(c, id, store.as_deref()).await?);
     state().lock().unwrap().mixes.insert(id.to_string(), built.clone());
     Ok(built)
 }
@@ -539,7 +543,7 @@ fn smart_info(id: &str, year: Option<u32>) -> MixInfo {
     smart_infos(year).into_iter().find(|i| i.id == id).expect("known smart mix")
 }
 
-async fn build(c: &Client, id: &str) -> Result<Mix> {
+async fn build(c: &Client, id: &str, store: Option<&Store>) -> Result<Mix> {
     let seed = seed_for(id);
     let freq = frequent(c).await?;
     match id {
@@ -587,21 +591,37 @@ async fn build(c: &Client, id: &str) -> Result<Mix> {
         }
         _ if id.starts_with("daily") => {
             let n: u32 = id.trim_start_matches("daily").parse().map_err(|_| Error::Parse("Unknown mix".into()))?;
-            let genres = daily_genres(c).await?;
-            let genre = genres.get((n as usize).wrapping_sub(1)).cloned().ok_or_else(|| Error::Parse("Not enough genres yet".into()))?;
-            genre_mix_for(c, daily_info(n, &genre), &genre, &freq, seed).await
+            let picks = daily_picks(c, store).await?;
+            let p = picks.get((n as usize).wrapping_sub(1)).cloned().ok_or_else(|| Error::Parse("Not enough genres yet".into()))?;
+            genre_mix_for(c, daily_info(n, &p.label), &p.label, &p.tags, &freq, seed).await
         }
         _ if id.starts_with("genre:") => {
             let genre = id.trim_start_matches("genre:").to_string();
-            genre_mix_for(c, genre_info(&genre), &genre, &freq, seed).await
+            genre_mix_for(c, genre_info(&genre), &genre, &[genre.clone()], &freq, seed).await
         }
         _ => Err(Error::Parse("Unknown mix".into())),
     }
 }
 
-async fn genre_mix_for(c: &Client, info: MixInfo, genre: &str, freq: &[Album], seed: u64) -> Result<Mix> {
-    let random = c.get_random_songs(60, Some(genre)).await.unwrap_or_default();
-    let in_genre: Vec<Album> = freq.iter().filter(|a| a.genre.as_deref().map(|g| g.eq_ignore_ascii_case(genre)).unwrap_or(false)).cloned().collect();
+/// A mix over every raw tag of a genre (`tags`, biggest first; at most `MAX_TAGS` are asked for).
+async fn genre_mix_for(c: &Client, info: MixInfo, genre: &str, tags: &[String], freq: &[Album], seed: u64) -> Result<Mix> {
+    let asked: Vec<String> = if tags.is_empty() { vec![genre.to_string()] } else { tags.iter().take(MAX_TAGS).cloned().collect() };
+    let size = (60 / asked.len() as u32).max(20);
+    let mut set = tokio::task::JoinSet::new();
+    for (i, t) in asked.iter().enumerate() {
+        let (c, t) = (c.clone(), t.clone());
+        set.spawn(async move { (i, c.get_random_songs(size, Some(&t)).await.unwrap_or_default()) });
+    }
+    let mut parts: Vec<(usize, Vec<Song>)> = Vec::new();
+    while let Some(r) = set.join_next().await {
+        if let Ok(p) = r {
+            parts.push(p);
+        }
+    }
+    parts.sort_by_key(|p| p.0);
+    let random = distinct_by_id(&parts.into_iter().flat_map(|p| p.1).collect::<Vec<_>>());
+    let have: HashSet<String> = asked.iter().map(|t| t.to_lowercase()).collect();
+    let in_genre: Vec<Album> = freq.iter().filter(|a| a.genre.as_deref().map(|g| have.contains(&g.trim().to_lowercase())).unwrap_or(false)).cloned().collect();
     let own = songs_of(c, &pick(in_genre, 4, seed)).await;
     // A genre with no songs at all is a failure, not an empty mix.
     if own.is_empty() && random.is_empty() {

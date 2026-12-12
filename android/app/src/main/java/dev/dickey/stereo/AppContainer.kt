@@ -97,7 +97,10 @@ class AppContainer(val context: Context) {
     }
 
     /** Generated mixes (Rediscover, Daily Mixes...), cached for the day. */
-    val mixes: MixRepository by lazy { MixRepository(client = { client() }, account = { accountKey() }) }
+    val mixes: MixRepository by lazy { MixRepository(client = { client() }, account = { accountKey() }, genreStore = {
+        genres.load()
+        genres.store.value ?: kotlinx.coroutines.withTimeoutOrNull(4000) { genres.refreshIfStale(); genres.store.value }
+    }) }
 
     /** Offline downloads: Room index of what is on the phone, the pins, and the WorkManager sync. */
     val downloads: DownloadRepository by lazy {

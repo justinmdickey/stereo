@@ -32,17 +32,21 @@ fn glib_hour() -> i32 {
 
 pub fn page(app: &Rc<App>) -> adw::NavigationPage {
     let a = app.clone();
+    let store_app = app.clone();
     let view = loadable(
         app,
-        |c| async move {
+        move |c| {
+            let store = super::genre_data::store(&store_app);
+            async move {
             let day = mixes_ui::today();
             // Mixes are a bonus: if their lookup fails Home still shows the rest.
             let mixes = {
                 let c = c.clone();
-                tokio::spawn(async move { crate::mixes::catalog(&c, day).await.unwrap_or_default() })
+                tokio::spawn(async move { crate::mixes::catalog(&c, day, store).await.unwrap_or_default() })
             };
             let (recent, newest, random) = tokio_join(c).await;
             Ok(HomeData { recent: recent?, newest: newest?, random: random?, mixes: mixes.await.unwrap_or_default() })
+            }
         },
         move |d| render(&a, d),
     );

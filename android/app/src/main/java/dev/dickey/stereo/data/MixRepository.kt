@@ -42,6 +42,8 @@ class MixRepository(
     private val account: () -> String,
     private val today: () -> Long = { LocalDate.now().toEpochDay() },
     private val now: () -> Long = { System.currentTimeMillis() },
+    /** The server's cleaned genres (disk cache, else a quick refresh); null = merge tags locally instead. */
+    private val genreStore: suspend () -> GenreStore? = { null },
 ) {
     private var day = Long.MIN_VALUE
     private var owner = ""
@@ -50,6 +52,7 @@ class MixRepository(
     private val albumSongs = ConcurrentHashMap<String, List<Song>>()
     @Volatile private var frequentCache: List<Album>? = null
     @Volatile private var catalogCache: List<MixInfo>? = null
+    @Volatile private var dailyCache: List<DailyPick>? = null
     private val fetchPermits = Semaphore(6)
 
     private val _built = MutableStateFlow<Map<String, Mix>>(emptyMap())
@@ -61,7 +64,7 @@ class MixRepository(
         val d = today(); val a = account()
         if (d != day || a != owner) {
             day = d; owner = a
-            mixes.clear(); regen.clear(); albumSongs.clear(); frequentCache = null; catalogCache = null
+            mixes.clear(); regen.clear(); albumSongs.clear(); frequentCache = null; catalogCache = null; dailyCache = null
             _built.value = emptyMap()
         }
     }
@@ -88,21 +91,22 @@ class MixRepository(
         }.awaitAll().flatten()
     }
 
-    private suspend fun dailyGenres(): List<String> {
-        val fromHistory = MixRecipes.topGenres(frequent(), 3)
-        if (fromHistory.size >= 3) return fromHistory
-        // Thin history: fill up with the library's biggest genres.
-        val extra = runCatching { api().getGenres().sortedByDescending { it.songCount }.map { it.value } }.getOrDefault(emptyList())
-        return (fromHistory + extra.filter { g -> fromHistory.none { it.equals(g, true) } }).take(3)
+    /** The day's Daily Mix genres, picked once (see [DailyGenres]) so every mix and tile agrees. */
+    private suspend fun dailyPicks(): List<DailyPick> {
+        dailyCache?.let { return it }
+        val history = frequent().map { it.genre.orEmpty() }
+        val library = runCatching { api().getGenres() }.getOrDefault(emptyList())
+        val store = runCatching { genreStore() }.getOrNull()
+        return DailyGenres.pick(history, library, store, MixRecipes.seed(day, "daily", 0)).also { dailyCache = it }
     }
 
     /** The tiles for Home and the Mixes page. Costs one album-list call (shared with building the mixes). */
     suspend fun catalog(): List<MixInfo> {
         checkFresh()
         catalogCache?.let { return it }
-        val genres = dailyGenres()
+        val picks = dailyPicks()
         val year = MixRecipes.pickYear(frequent(), seedFor("time"))
-        val list = genres.mapIndexed { i, g -> dailyInfo(i + 1, g) } + smartInfos(year)
+        val list = picks.mapIndexed { i, p -> dailyInfo(i + 1, p.label) } + smartInfos(year)
         return list.also { catalogCache = it }
     }
 
@@ -161,21 +165,27 @@ class MixRepository(
             }
             id.startsWith("daily") -> {
                 val n = id.removePrefix("daily").toIntOrNull() ?: error("Unknown mix")
-                val genre = dailyGenres().getOrNull(n - 1) ?: error("Not enough genres yet")
-                genreMix(dailyInfo(n, genre), genre, freq, seed)
+                val pick = dailyPicks().getOrNull(n - 1) ?: error("Not enough genres yet")
+                genreMix(dailyInfo(n, pick.label), pick.label, pick.tags, freq, seed)
             }
             id.startsWith("genre:") -> {
                 val genre = id.removePrefix("genre:")
-                genreMix(genreInfo(genre), genre, freq, seed)
+                genreMix(genreInfo(genre), genre, listOf(genre), freq, seed)
             }
             else -> error("Unknown mix")
         }
     }
 
-    private suspend fun genreMix(info: MixInfo, genre: String, freq: List<Album>, seed: Long): Mix = coroutineScope {
-        val random = async { runCatching { api().getRandomSongs(60, genre = genre) }.getOrDefault(emptyList()) }
+    /** A mix over every raw tag of a genre ([tags], biggest first; at most [MAX_TAGS] are asked for). */
+    private suspend fun genreMix(info: MixInfo, genre: String, tags: List<String>, freq: List<Album>, seed: Long): Mix = coroutineScope {
+        val asked = tags.ifEmpty { listOf(genre) }.take(MAX_TAGS)
+        val random = async {
+            asked.map { t -> async { runCatching { api().getRandomSongs(maxOf(20, 60 / asked.size), genre = t) }.getOrDefault(emptyList()) } }
+                .awaitAll().flatten().distinctBy { it.id }
+        }
         val mine = async {
-            songsOf(freq.filter { it.genre.equals(genre, true) }.shuffled(kotlin.random.Random(seed)).take(4))
+            val have = asked.map { it.lowercase() }.toSet()
+            songsOf(freq.filter { it.genre?.trim()?.lowercase() in have }.shuffled(kotlin.random.Random(seed)).take(4))
         }
         val own = mine.await()
         val rnd = random.await()
@@ -185,9 +195,13 @@ class MixRepository(
     }
 
     companion object {
+        private const val MAX_TAGS = 4
+        /** Six Daily Mix colours; the first three are the original ones. */
+        private val dailySwatches = intArrayOf(0, 6, 5, 4, 7, 8)
+
         fun dailyInfo(n: Int, genre: String) = MixInfo(
             id = "daily$n", name = "Daily Mix $n", description = "Built around $genre, from your library and what you play.",
-            swatch = Swatches.palette[intArrayOf(0, 6, 5)[(n - 1) % 3]], number = n, tag = genre,
+            swatch = Swatches.palette[dailySwatches[(n - 1) % dailySwatches.size]], number = n, tag = genre,
         )
 
         fun genreInfo(genre: String) = MixInfo(
