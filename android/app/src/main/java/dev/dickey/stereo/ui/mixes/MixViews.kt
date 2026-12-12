@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import dev.dickey.stereo.data.MixIcon
 import dev.dickey.stereo.data.MixInfo
 import dev.dickey.stereo.data.Swatch
+import dev.dickey.stereo.data.genreTitle
 import dev.dickey.stereo.ui.theme.Accent
 import dev.dickey.stereo.ui.theme.StereoIcons
 import dev.dickey.stereo.ui.theme.TextMuted
@@ -63,13 +64,35 @@ fun MixCover(info: MixInfo, size: Dp, modifier: Modifier = Modifier) {
     }
 }
 
+/** What a screen reader says for a mix tile: "Daily Mix 1, Country" for a Daily Mix, else the name. */
+fun MixInfo.spokenName() = if (number != null && !tag.isNullOrBlank()) "$name, ${genreTitle(tag)}" else name
+
+/**
+ * The Daily Mix cover: the genre is the headline (white, bold, two lines then an ellipsis), the number a small gold
+ * accent above it. The tile is not told "Daily Mix N" on screen; screen readers still get it from [spokenName].
+ */
+@Composable
+fun DailyCover(info: MixInfo, size: Dp, modifier: Modifier = Modifier) {
+    val k = size.value / 100f
+    Box(modifier.size(size).clip(RoundedCornerShape(8.dp)).background(info.swatch.bgColor())) {
+        Box(Modifier.size(60.dp * k).offset(x = size - 30.dp * k, y = (-14).dp * k).clip(CircleShape).background(info.swatch.fgColor()))
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 8.dp * k, bottom = 8.dp * k, end = 6.dp * k)) {
+            info.number?.let { Text(it.toString(), color = Accent, fontSize = (12 * k).coerceIn(11f, 16f).sp, fontWeight = FontWeight.Bold) }
+            Text(
+                genreTitle(info.tag), color = TextPrimary, fontSize = (14 * k).coerceIn(13f, 18f).sp, fontWeight = FontWeight.Bold,
+                lineHeight = (16 * k).coerceIn(15f, 21f).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 /** A mix tile for Home: cover (fills its cell) plus its description, two lines. */
 @Composable
 fun MixTile(info: MixInfo, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(
-        modifier.clickable(onClickLabel = "Open ${info.name}", onClick = onClick).semantics(mergeDescendants = true) { contentDescription = "${info.name}. ${info.description}" },
+        modifier.clickable(onClickLabel = "Open ${info.spokenName()}", onClick = onClick).semantics(mergeDescendants = true) { contentDescription = "${info.spokenName()}. ${info.description}" },
     ) {
-        androidx.compose.foundation.layout.BoxWithConstraints { MixCover(info, maxWidth) }
+        androidx.compose.foundation.layout.BoxWithConstraints { if (info.number != null) DailyCover(info, maxWidth) else MixCover(info, maxWidth) }
         Text(
             info.description, color = TextMuted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall,

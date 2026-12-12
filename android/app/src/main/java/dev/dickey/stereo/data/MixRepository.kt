@@ -28,6 +28,12 @@ data class MixInfo(
     val tag: String? = null,
 )
 
+/** A genre tag as a tile label: "hip hop" -> "Hip Hop". Words that already have capitals ("R&B", "DnB") are left alone. */
+fun genreTitle(tag: String?): String =
+    tag.orEmpty().trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ") { w ->
+        if (w == w.lowercase()) w.replaceFirstChar { it.uppercase() } else w
+    }
+
 data class Mix(val info: MixInfo, val songs: List<MixSong>) {
     val durationSec: Int get() = songs.sumOf { it.song.duration ?: 0 }
 }

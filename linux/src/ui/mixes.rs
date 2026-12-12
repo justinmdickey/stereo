@@ -33,13 +33,14 @@ fn size_attrs(px: f64) -> gtk::pango::AttrList {
 }
 
 /// The generated mix cover: dark tile, an offset circle, a small amber "STEREO" and the mix name (Android `MixCover`),
-/// or, for a daily mix tile, just its number. Scales with its size.
+/// or, for a daily mix tile, its genre as the headline under a small gold number. Scales with its size.
 #[derive(Clone)]
 pub struct Cover {
     pub root: gtk::Overlay,
     area: gtk::DrawingArea,
     stereo: gtk::Label,
     name: gtk::Label,
+    number: Option<gtk::Label>,
     numbered: bool,
 }
 
@@ -59,13 +60,10 @@ impl Cover {
         col.set_halign(gtk::Align::Fill);
         col.set_valign(gtk::Align::End);
         let stereo = label("STEREO", &["mix-stereo"]);
-        let name = label(
-            &match (numbered, info.number) {
-                (true, Some(n)) => n.to_string(),
-                _ => info.name.clone(),
-            },
-            &["mix-name"],
-        );
+        // A numbered (daily) tile leads with its genre; "Daily Mix N" stays off the tile (tooltip and accessible label have it).
+        let numbered = numbered && info.number.is_some();
+        let name = label(&if numbered { mixes::genre_title(info.tag.as_deref().unwrap_or_default()) } else { info.name.clone() }, &["mix-name"]);
+        let number = info.number.filter(|_| numbered).map(|n| label(&n.to_string(), &["mix-number"]));
         name.set_wrap(true);
         name.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         name.set_lines(2);
@@ -73,10 +71,12 @@ impl Cover {
         name.set_width_chars(1);
         name.set_max_width_chars(1);
         name.set_hexpand(true);
-        if numbered {
-            name.add_css_class("mix-number");
-        } else {
-            col.append(&stereo);
+        match &number {
+            Some(n) => {
+                n.set_halign(gtk::Align::Start);
+                col.append(n);
+            }
+            None => col.append(&stereo),
         }
         col.append(&name);
         let root = gtk::Overlay::new();
@@ -86,7 +86,7 @@ impl Cover {
         root.set_overflow(gtk::Overflow::Hidden);
         root.set_halign(gtk::Align::Start);
         root.set_valign(gtk::Align::Start);
-        let c = Cover { root, area, stereo, name, numbered };
+        let c = Cover { root, area, stereo, name, number, numbered };
         c.set_size(size);
         c
     }
@@ -97,26 +97,32 @@ impl Cover {
         self.area.set_content_width(size);
         self.area.set_content_height(size);
         if self.numbered {
-            self.name.set_attributes(Some(&size_attrs(26.0)));
+            let kd = size as f64 / 100.0;
+            self.name.set_attributes(Some(&size_attrs((14.0 * kd).clamp(12.0, 18.0))));
+            if let Some(n) = &self.number {
+                n.set_attributes(Some(&size_attrs((12.0 * kd).clamp(11.0, 16.0))));
+            }
         } else {
             self.stereo.set_attributes(Some(&size_attrs((10.0 * k).max(7.0))));
             self.name.set_attributes(Some(&size_attrs((20.0 * k).max(11.0))));
         }
         if let Some(col) = self.name.parent() {
-            col.set_margin_start((12.0 * k) as i32);
-            col.set_margin_end((8.0 * k) as i32);
-            col.set_margin_bottom((10.0 * k) as i32);
+            let (start, end, bottom) = if self.numbered { (8.0 * size as f64 / 100.0, 3.0 * size as f64 / 100.0, 8.0 * size as f64 / 100.0) } else { (12.0 * k, 8.0 * k, 10.0 * k) };
+            col.set_margin_start(start as i32);
+            col.set_margin_end(end as i32);
+            col.set_margin_bottom(bottom as i32);
         }
     }
 }
 
 /// A mix tile for Home: cover plus its description (two lines).
 pub fn mix_tile(app: &Rc<App>, info: &MixInfo) -> gtk::Widget {
-    let cover = Cover::new(info, 156, false);
+    let cover = Cover::new(info, 156, info.number.is_some());
     let c2 = cover.clone();
     let (a, id) = (app.clone(), info.id.clone());
-    let tip = format!("{}\n{}", info.name, info.description);
-    let (root, _) = super::shelf::tile(cover.root.clone().upcast(), move |s| c2.set_size(s), None, Some(&info.description), &tip, Some(Box::new(move || a.go_mix(&id))));
+    let tip = format!("{}\n{}", info.spoken_name(), info.description);
+    let (root, btn) = super::shelf::tile(cover.root.clone().upcast(), move |s| c2.set_size(s), None, Some(&info.description), &tip, Some(Box::new(move || a.go_mix(&id))));
+    btn.update_property(&[gtk::accessible::Property::Label(&format!("{}. {}", info.spoken_name(), info.description))]);
     root.upcast()
 }
 
@@ -182,14 +188,10 @@ fn render_mixes(app: &Rc<App>, infos: Vec<MixInfo>) -> gtk::Widget {
                 let tile = vbox(6);
                 let cover = Cover::new(info, 140, true);
                 tile.append(&cover.root);
-                let cap = ellipsized(&format!("{}: {}", info.name, info.tag.clone().unwrap_or_default()), &["dim", "caption"]);
-                cap.set_width_chars(1);
-                cap.set_max_width_chars(1);
-                cap.set_halign(gtk::Align::Fill);
-                tile.append(&cap);
                 let b = gtk::Button::builder().child(&tile).build();
                 b.add_css_class("card-btn");
-                b.set_tooltip_text(Some(&info.name));
+                b.set_tooltip_text(Some(&info.spoken_name()));
+                b.update_property(&[gtk::accessible::Property::Label(&info.spoken_name())]);
                 let (app, id) = (app.clone(), info.id.clone());
                 b.connect_clicked(move |_| app.go_mix(&id));
                 rows[i / 3].append(&b);

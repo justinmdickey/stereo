@@ -250,7 +250,7 @@ button.tab-btn.selected label.tab-label { color: #E9B949; }
 .mix-cover { border-radius: 8px; }
 .mix-stereo { color: #E9B949; font-weight: 700; }
 .mix-name { color: #F2F2F2; font-weight: 700; }
-.mix-number { color: #E9B949; }
+.mix-number { color: #E9B949; font-weight: 700; }
 button.mix-row { border-radius: 8px; padding: 2px 4px; }
 
 /* ---- Stats and Wrapped (2026-12) ---- */
