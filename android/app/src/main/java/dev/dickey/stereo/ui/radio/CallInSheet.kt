@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.dickey.stereo.LocalContainer
 import dev.dickey.stereo.radio.ChatLine
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.Raised
@@ -131,7 +132,7 @@ fun CallInSheet(onDismiss: () -> Unit) {
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(RadioIcons.Send, contentDescription = "Send", modifier = Modifier.size(22.dp), tint = Background)
+                    Icon(RadioIcons.Send, contentDescription = "Send", modifier = Modifier.size(22.dp), tint = OnAccent)
                 }
             }
             Spacer(Modifier.height(8.dp))

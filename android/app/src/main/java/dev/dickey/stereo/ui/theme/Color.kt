@@ -13,10 +13,13 @@ val Track = Color(0xFF262626)
 val TextPrimary = Color(0xFFF2F2F2)
 val TextSecondary = Color(0xFFA6A6A6)
 val TextMuted = Color(0xFF8C8C8C)
-val Accent = Color(0xFFE9B949)
+// The accent is live (Settings > Appearance, palette in AccentColor.kt): these read the chosen swatch, Gold by default.
+val Accent: Color get() = Color(AccentState.argb)
+/** Text and icons on an [Accent] fill: black or white, whichever contrasts. */
+val OnAccent: Color get() = Color(AccentColor.onAccent(AccentState.argb))
 
 // Derived helpers used only by the color scheme.
-val AccentDim = Color(0xFF3A2F14)
+val AccentDim: Color get() = Color(AccentColor.shade(AccentState.argb, AccentColor.DIM))
 val Error = Color(0xFFCF6679)
 
 // Radii: covers 8dp, mini player 10dp, pills 17dp.
@@ -26,8 +29,8 @@ val PillRadius = 17.dp
 
 // Data-only tones (Stats and Wrapped): the middle steps of the listening clock and the bars that are not the peak.
 // They only ever fill marks (bars, clock cells); they never carry text. Clock steps: Raised, AccentDim, DataMid, DataHigh, Accent.
-val DataMid = Color(0xFF6E5822)
-val DataHigh = Color(0xFFA98634)
+val DataMid: Color get() = Color(AccentColor.shade(AccentState.argb, AccentColor.MID))
+val DataHigh: Color get() = Color(AccentColor.shade(AccentState.argb, AccentColor.HIGH))
 
 // Lyric lines are one colour (TextPrimary) at three strengths, so only opacity ever animates (docs/design.md, Lyrics).
 const val LyricNextAlpha = 0.60f   // not yet sung, and every line before the first one starts

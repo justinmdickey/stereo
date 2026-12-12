@@ -1,6 +1,21 @@
 package dev.dickey.stereo.ui.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import dev.dickey.stereo.ui.UiPrefs
+import dev.dickey.stereo.ui.theme.AccentColor
+import dev.dickey.stereo.ui.theme.AccentPrefs
+import dev.dickey.stereo.ui.theme.StereoIcons
+import dev.dickey.stereo.ui.theme.TextPrimary
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +60,7 @@ import dev.dickey.stereo.playback.PREAMP_MAX
 import dev.dickey.stereo.playback.PREAMP_MIN
 import dev.dickey.stereo.playback.StreamQuality
 import dev.dickey.stereo.radio.AiEndpoint
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.Raised
@@ -82,6 +98,7 @@ fun SettingsScreen() {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Text("Settings", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(16.dp))
+        AppearanceSection()
         PlaybackSection()
         SteadyLoudnessSection()
         DownloadsSection()
@@ -151,7 +168,7 @@ private fun ToggleRow(title: String, summary: String, checked: Boolean, enabled:
     Row3(title, summary, titleColor = if (enabled) MaterialTheme.colorScheme.onBackground else TextSecondary, onClick = if (enabled) ({ onChange(!checked) }) else null) {
         StereoSwitch(
             checked = checked, onCheckedChange = if (enabled) onChange else null, enabled = enabled,
-            colors = SwitchDefaults.colors(checkedTrackColor = Accent, checkedThumbColor = Background),
+            colors = SwitchDefaults.colors(checkedTrackColor = Accent, checkedThumbColor = OnAccent),
         )
     }
 }
@@ -238,6 +255,39 @@ private fun ConfirmDialog(title: String, text: String, confirm: String, onConfir
 // ---- sections ----
 
 /** Streaming quality: one choice on Wi-Fi, one on mobile (or any metered) data. */
+/** Eight round swatches; the picked one has a ring and a check. Applies at once, everywhere the accent shows. */
+@Composable
+private fun AppearanceSection() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val current = dev.dickey.stereo.ui.theme.AccentState.argb
+    Section("Appearance") {
+        Text("Accent", color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+        ) {
+            AccentColor.SWATCHES.forEach { (name, argb) ->
+                val on = argb == current
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape)
+                        .then(if (on) Modifier.border(2.dp, TextPrimary, CircleShape) else Modifier)
+                        .padding(5.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(argb))
+                        .semantics { contentDescription = if (on) "$name, selected" else name; role = androidx.compose.ui.semantics.Role.RadioButton; selected = on }
+                        .clickable {
+                            AccentPrefs.save(UiPrefs.of(context), argb)
+                            // The widgets are drawn by another process path: redraw them in the new colour.
+                            scope.launch { dev.dickey.stereo.widget.WidgetUpdater.redraw(context.applicationContext) }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (on) Icon(StereoIcons.Check, contentDescription = null, tint = androidx.compose.ui.graphics.Color(AccentColor.onAccent(argb)), modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun PlaybackSection() {
     val policy = LocalContainer.current.streamPolicy

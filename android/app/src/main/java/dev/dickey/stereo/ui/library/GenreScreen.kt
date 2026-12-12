@@ -59,6 +59,7 @@ import dev.dickey.stereo.ui.components.CoverImage
 import dev.dickey.stereo.ui.components.SongThumb
 import dev.dickey.stereo.ui.components.StereoIconButton
 import dev.dickey.stereo.ui.mixes.bgColor
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.StereoIcons
@@ -163,7 +164,7 @@ fun GenreScreen(genre: String, onBack: () -> Unit, onAlbum: (String) -> Unit, on
                                     }
                                 },
                                 modifier = Modifier.height(44.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Background),
+                                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
                             ) {
                                 Icon(StereoIcons.Shuffle, contentDescription = null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp)); Text("Shuffle all")

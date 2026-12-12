@@ -23,6 +23,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.graphics.graphicsLayer
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Motion
 import dev.dickey.stereo.ui.theme.StereoIcons
 import androidx.compose.foundation.background
@@ -234,7 +235,7 @@ fun AlbumTile(
                         .clip(CircleShape).background(if (selected) Accent else Color.Black.copy(alpha = 0.5f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (selected) Icon(StereoIcons.Check, contentDescription = "Selected", tint = Color.Black, modifier = Modifier.size(16.dp))
+                    if (selected) Icon(StereoIcons.Check, contentDescription = "Selected", tint = OnAccent, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -323,11 +324,23 @@ fun StereoSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     colors: androidx.compose.material3.SwitchColors = androidx.compose.material3.SwitchDefaults.colors(
-        checkedTrackColor = Accent, checkedThumbColor = Color.Black,
+        checkedTrackColor = Accent, checkedThumbColor = OnAccent,
     ),
 ) {
     androidx.compose.material3.Switch(
         checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled, colors = colors,
         thumbContent = { Spacer(Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize)) },
     )
+}
+
+/** The Stereo wordmark: white letters, with the e's and the arch in the live accent. */
+@Composable
+fun Wordmark(modifier: Modifier = Modifier) {
+    Box(modifier.aspectRatio(96f / 27f)) {
+        androidx.compose.foundation.Image(painterResource(dev.dickey.stereo.R.drawable.wordmark_letters), contentDescription = "Stereo", modifier = Modifier.matchParentSize())
+        androidx.compose.foundation.Image(
+            painterResource(dev.dickey.stereo.R.drawable.wordmark_accent), contentDescription = null, modifier = Modifier.matchParentSize(),
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Accent),
+        )
+    }
 }

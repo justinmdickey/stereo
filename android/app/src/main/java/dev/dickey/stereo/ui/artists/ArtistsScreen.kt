@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import dev.dickey.stereo.data.ArtistEntry
 import dev.dickey.stereo.data.ArtistLetters
 import dev.dickey.stereo.data.Load
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.Track
 import androidx.compose.foundation.background
@@ -397,7 +398,7 @@ private fun AlphabetScroller(present: Set<String>, onLetter: (String) -> Unit, m
                     .offset(x = (-52).dp, y = with(density) { centre.toDp() } - 28.dp)
                     .size(56.dp).clip(CircleShape).background(Accent),
                 contentAlignment = Alignment.Center,
-            ) { Text(letter, color = Background, fontSize = 26.sp, fontWeight = FontWeight.Bold) }
+            ) { Text(letter, color = OnAccent, fontSize = 26.sp, fontWeight = FontWeight.Bold) }
         }
     }
 }

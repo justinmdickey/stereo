@@ -11,15 +11,15 @@ import android.text.TextPaint
 import androidx.core.content.FileProvider
 import java.io.File
 
-/** The share image: 1080 x 1920 PNG drawn on the device from the card's [WText] (black, gold, big number). */
+/** The share image: 1080 x 1920 PNG drawn on the device from the card's [WText] (black, accent, big number). */
 object WrappedShare {
     const val W = 1080
     const val H = 1920
-    private val GOLD = Color.parseColor("#E9B949")
     private val WHITE = Color.parseColor("#F2F2F2")
     private val GREY = Color.parseColor("#A6A6A6")
 
     fun render(t: WText, title: String): Bitmap {
+        val gold = dev.dickey.stereo.ui.theme.AccentState.argb   // the accent the user picked, Gold by default
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.drawColor(Color.BLACK)
@@ -35,7 +35,7 @@ object WrappedShare {
         val left = 90f
         val maxW = W - 2 * left
         var y = 200f
-        c.drawText(fit(title, paint(46f, GOLD, true), maxW), left, y, paint(46f, GOLD, true))
+        c.drawText(fit(title, paint(46f, gold, true), maxW), left, y, paint(46f, gold, true))
         y += 120f
         c.drawText(fit(t.kicker, paint(52f, GREY), maxW), left, y, paint(52f, GREY))
         y += 200f
@@ -47,7 +47,7 @@ object WrappedShare {
             c.drawText(bigText, left, y, p)
             y += 90f
         }
-        t.bigLabel?.let { c.drawText(fit(it, paint(56f, GOLD), maxW), left, y, paint(56f, GOLD)); y += 120f }
+        t.bigLabel?.let { c.drawText(fit(it, paint(56f, gold), maxW), left, y, paint(56f, gold)); y += 120f }
         y += 40f
         val pl = paint(54f, WHITE)
         val pr = paint(46f, GREY)
@@ -59,7 +59,7 @@ object WrappedShare {
             y += 96f
         }
         t.footer?.let { c.drawText(fit(it, paint(44f, GREY), maxW), left, H - 240f, paint(44f, GREY)) }
-        c.drawText("Stereo", left, H - 120f, paint(52f, GOLD, true))
+        c.drawText("Stereo", left, H - 120f, paint(52f, gold, true))
         return bmp
     }
 

@@ -45,6 +45,7 @@ import dev.dickey.stereo.ui.components.CoverImage
 import dev.dickey.stereo.ui.components.InitialAvatar
 import dev.dickey.stereo.ui.components.NoCoverArt
 import dev.dickey.stereo.ui.components.SongThumb
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
 import dev.dickey.stereo.ui.theme.AccentDim
 import dev.dickey.stereo.ui.theme.DataHigh
@@ -278,7 +279,7 @@ fun NoteCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 @Composable
 fun Chip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, dim: Boolean = false, description: String? = null) {
     val bg = if (selected) Accent else Raised
-    val fg = if (selected) Color.Black else if (dim) TextMuted else TextPrimary
+    val fg = if (selected) OnAccent else if (dim) TextMuted else TextPrimary
     Box(
         modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(18.dp)).background(bg)
             .clickable(onClickLabel = description ?: label, onClick = onClick).padding(horizontal = 14.dp),
@@ -292,7 +293,7 @@ fun StatButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier
         modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).background(if (primary) Accent else Raised)
             .clickable(onClick = onClick).padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (primary) Color.Black else TextPrimary) }
+    ) { Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (primary) OnAccent else TextPrimary) }
 }
 
 /** Three numbers under the hero: a big figure over a small label. */

@@ -56,6 +56,7 @@ import dev.dickey.stereo.radio.ReqChoice
 import dev.dickey.stereo.radio.ReqMonitor
 import dev.dickey.stereo.radio.Requests
 import dev.dickey.stereo.ui.components.StereoIconButton
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.StereoIcons
@@ -101,7 +102,7 @@ fun RequestArtistScreen(mbid: String, onBack: () -> Unit) {
                             when (val p = Requests.pill(artistState)) {
                                 null -> Button(
                                     onClick = { vm.openSheet(api, null) }, modifier = Modifier.fillMaxWidth(),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.Black),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
                                 ) { Text("Add artist") }
                                 else -> Pill(p, if (p == "Requested") PillTone.ACCENT else PillTone.READY, Modifier.align(Alignment.Center))
                             }
@@ -181,7 +182,7 @@ private fun AddSheet(
                 if (albums.isEmpty()) Text("Nothing left to pick.", color = TextSecondary, modifier = Modifier.padding(vertical = 8.dp))
                 albums.forEach { a ->
                     Row(Modifier.fillMaxWidth().clickable { picked = if (a.mbid in picked) picked - a.mbid else picked + a.mbid }, verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = a.mbid in picked, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = Accent, checkmarkColor = Color.Black))
+                        Checkbox(checked = a.mbid in picked, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = Accent, checkmarkColor = OnAccent))
                         Text(listOfNotNull(a.title, a.year?.toString()).joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 10.dp))
                     }
                 }
@@ -205,9 +206,9 @@ private fun AddSheet(
                 },
                 enabled = !busy && Requests.canAdd(monitor, picked.size),
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.Black),
+                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
             ) {
-                if (busy) CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(18.dp), strokeWidth = 2.dp) else Text(Requests.addButton(monitor))
+                if (busy) CircularProgressIndicator(color = OnAccent, modifier = Modifier.size(18.dp), strokeWidth = 2.dp) else Text(Requests.addButton(monitor))
             }
         }
     }

@@ -44,6 +44,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import dev.dickey.stereo.MainActivity
 import dev.dickey.stereo.R
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.Surface
@@ -170,7 +171,7 @@ private fun IconButton(icon: Int, description: String, action: Action, size: Int
     Box(modifier = bg.clickable(action), contentAlignment = Alignment.Center) {
         Image(
             ImageProvider(icon), contentDescription = description, modifier = GlanceModifier.size((size * 0.6).dp),
-            colorFilter = ColorFilter.tint(color(if (filled) Background else TextPrimary)),
+            colorFilter = ColorFilter.tint(color(if (filled) OnAccent else TextPrimary)),
         )
     }
 }
