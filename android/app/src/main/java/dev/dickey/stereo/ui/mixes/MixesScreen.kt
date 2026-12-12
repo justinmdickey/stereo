@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -96,16 +99,10 @@ private fun Heading(text: String) {
 
 @Composable
 private fun DailyTile(info: MixInfo, onClick: () -> Unit, modifier: Modifier) {
-    Column(modifier.clickable(onClickLabel = "Open ${info.name}", onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(info.swatch.bgColor())) {
-            Box(Modifier.size(60.dp).offset(x = 70.dp, y = (-14).dp).clip(CircleShape).background(info.swatch.fgColor()))
-            Text(
-                info.number.toString(), color = Accent, fontSize = 26.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 6.dp),
-            )
-        }
-        Text("${info.name}: ${info.tag.orEmpty()}", fontSize = 14.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
+    BoxWithConstraints(
+        modifier.clickable(onClickLabel = "Open ${info.spokenName()}", onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = info.spokenName() },
+    ) { DailyCover(info, maxWidth) }
 }
 
 @Composable

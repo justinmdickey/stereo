@@ -347,6 +347,31 @@ impl Mix {
     }
 }
 
+/// A genre tag as a tile label: "hip hop" -> "Hip Hop". Words that already have capitals ("R&B", "DnB") are left alone.
+pub fn genre_title(tag: &str) -> String {
+    tag.split_whitespace()
+        .map(|w| {
+            if w == w.to_lowercase() {
+                let mut c = w.chars();
+                c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+            } else {
+                w.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+impl MixInfo {
+    /// What a screen reader (and the tooltip) says for a mix tile: "Daily Mix 1, Country" for a Daily Mix, else the name.
+    pub fn spoken_name(&self) -> String {
+        match (self.number, self.tag.as_deref()) {
+            (Some(_), Some(t)) if !t.trim().is_empty() => format!("{}, {}", self.name, genre_title(t)),
+            _ => self.name.clone(),
+        }
+    }
+}
+
 /// Six Daily Mix colours (indexes into `PALETTE`); the first three are the original ones.
 const DAILY_SWATCHES: [usize; 6] = [0, 6, 5, 4, 7, 8];
 
@@ -789,6 +814,17 @@ mod tests {
         assert_eq!(duration(48 * 60), "48 min");
         assert_eq!(duration(3 * 3600 + 12 * 60), "3 h 12 min");
         assert_eq!(duration(29), "0 min");
+    }
+
+    #[test]
+    fn genre_titles_and_spoken_names() {
+        assert_eq!(genre_title("hip hop"), "Hip Hop");
+        assert_eq!(genre_title("  punk   rock "), "Punk Rock");
+        assert_eq!(genre_title("R&B"), "R&B");
+        let d = daily_info(1, "country");
+        assert_eq!(d.spoken_name(), "Daily Mix 1, Country");
+        assert_eq!(d.name, "Daily Mix 1");
+        assert_eq!(smart_infos(None)[0].spoken_name(), smart_infos(None)[0].name);
     }
 
     #[test]

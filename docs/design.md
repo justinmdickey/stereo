@@ -507,7 +507,7 @@ controller (it toggles playback unless a text field has focus).
 - Cover art via the `getCoverArt` endpoint.
 
 - **Mixes (both; desktop 0.9.0, ported from Android's `MixRecipes`/`MixRepository`).** Home sections in order:
-  Jump back in, **Made for you** (Daily Mix 1-3, Rediscover, Deep cuts as cover tiles, then an "All mixes" button),
+  Jump back in, **Made for you** (Daily Mix 1-3 as genre tiles, Rediscover, Deep cuts as cover tiles, then an "All mixes" button),
   Recently added (the desktop also keeps its Random albums row after it). The Mixes page and a mix page (cover,
   description, Play, Shuffle, "Save as playlist", "New mix", song list) use Android's titles and wording; saved
   playlists are named "<name> · <Mon d>". Same recipes and rules; the shuffle uses a different generator on the
@@ -522,6 +522,11 @@ controller (it toggles playback unless a text field has focus).
   draws random songs from up to four of its member tags. Picking: up to four genres from your frequent albums (most albums
   first, ties A-Z), at most two per family; then library genres you play less with at least 40 songs, always from the family
   with the fewest mixes so far, chosen by the day's seed (stable for the day). Fewer than six is fine for a small library.
+  **Daily Mix tile (both, Home and the Mixes page):** the genre is the headline, bottom-left on the coloured square:
+  bold, `TextPrimary`, Title Case ("Hip Hop", "Punk Rock"), up to two lines then an ellipsis, with the mix number as a
+  small gold (`Accent`) bold figure above it. No caption under the Mixes-page tile, and "Daily Mix N" is never shown on a
+  tile (Home keeps its description line). The mix screen header, the tooltip and the accessibility label keep it:
+  "Daily Mix 1, Country".
 - **Desktop vs Android sleep timer, remaining differences:** the desktop's submenu sits in the Now Playing "…"
   menu of both the panel and the Mobile view, also for radio DJ tracks; it does not show the time left. At the
   end of a song both pause with the next song loaded and not playing.
