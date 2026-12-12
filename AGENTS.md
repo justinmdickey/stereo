@@ -26,7 +26,7 @@ Both apps are one product. A feature, fix or wording change in one is checked in
 
 ## Design language
 
-Dark only, OLED black background, one accent (`#E9B949`), tokens in `docs/design.md` and no colours outside that table. Minimal words: short labels, plain wording, errors that say what to do ("Try again"). Reuse the existing wording in `docs/design.md` rather than inventing new strings. Album art is always square.
+Dark only, OLED black background, one accent (Gold `#E9B949` by default, swappable in Settings > Appearance; never write a colour literal, use the theme accent), tokens in `docs/design.md` and no colours outside that table. Minimal words: short labels, plain wording, errors that say what to do ("Try again"). Reuse the existing wording in `docs/design.md` rather than inventing new strings. Album art is always square.
 
 ## Releases
 

@@ -6,6 +6,7 @@ use adw::prelude::*;
 use gtk::{gio, glib};
 
 use super::{shell, App};
+use crate::accent;
 use crate::config;
 use crate::quality::StreamQuality;
 use crate::radio_api;
@@ -259,6 +260,7 @@ fn preferences(app: &Rc<App>) {
         return;
     }
     let page = adw::PreferencesPage::new();
+    page.add(&appearance_group(app));
     page.add(&playback_group(app));
     page.add(&loudness_group(app));
     page.add(&radio_and_ai_group(app));
@@ -298,6 +300,80 @@ fn info_row(title: &str, value: &str) -> adw::ActionRow {
     let r = adw::ActionRow::builder().title(glib::markup_escape_text(title)).subtitle(glib::markup_escape_text(value)).subtitle_selectable(true).build();
     r.add_css_class("property");
     r
+}
+
+/// Eight round swatches; the picked one has a ring and a check. Applies at once and is saved.
+fn appearance_group(app: &Rc<App>) -> adw::PreferencesGroup {
+    let g = adw::PreferencesGroup::builder().title("Appearance").build();
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    row.set_halign(gtk::Align::Start);
+    row.set_margin_top(6);
+    row.set_margin_bottom(6);
+    let label = gtk::Label::builder().label("Accent").halign(gtk::Align::Start).css_classes(["heading"]).build();
+    let areas: Rc<std::cell::RefCell<Vec<gtk::DrawingArea>>> = Rc::default();
+    for (i, (name, hex)) in accent::SWATCHES.iter().enumerate() {
+        let area = gtk::DrawingArea::new();
+        area.set_content_width(32);
+        area.set_content_height(32);
+        area.set_can_target(false);
+        area.set_draw_func(move |_, cr, w, h| {
+            let (w, h) = (w as f64, h as f64);
+            let c = (w.min(h) / 2.0).floor();
+            let on = accent::index() == i;
+            let (r, gr, b) = super::tokens::rgb(hex);
+            cr.set_source_rgb(r, gr, b);
+            cr.arc(w / 2.0, h / 2.0, if on { c - 5.0 } else { c - 2.0 }, 0.0, std::f64::consts::TAU);
+            let _ = cr.fill();
+            if on {
+                super::tokens::set(cr, super::tokens::TEXT);
+                cr.set_line_width(2.0);
+                cr.arc(w / 2.0, h / 2.0, c - 1.0, 0.0, std::f64::consts::TAU);
+                let _ = cr.stroke();
+                super::tokens::set(cr, accent::on_accent(hex));
+                cr.set_line_width(2.5);
+                cr.set_line_cap(gtk::cairo::LineCap::Round);
+                cr.set_line_join(gtk::cairo::LineJoin::Round);
+                cr.move_to(w / 2.0 - 5.0, h / 2.0 + 0.5);
+                cr.line_to(w / 2.0 - 1.5, h / 2.0 + 4.0);
+                cr.line_to(w / 2.0 + 5.5, h / 2.0 - 4.0);
+                let _ = cr.stroke();
+            }
+        });
+        let btn = gtk::Button::new();
+        btn.add_css_class("flat");
+        btn.add_css_class("circular");
+        btn.set_child(Some(&area));
+        btn.set_tooltip_text(Some(name));
+        btn.update_property(&[gtk::accessible::Property::Label(name)]);
+        areas.borrow_mut().push(area);
+        let (app, areas) = (app.clone(), areas.clone());
+        btn.connect_clicked(move |_| {
+            if accent::index() == i {
+                return;
+            }
+            super::apply_accent(&app, accent::SWATCHES[i].0);
+            {
+                let mut c = app.config.borrow_mut();
+                c.accent = Some(accent::SWATCHES[i].0.to_string());
+                config::save_config(&c);
+            }
+            for a in areas.borrow().iter() {
+                a.queue_draw();
+            }
+        });
+        row.append(&btn);
+    }
+    let col = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    col.append(&label);
+    col.append(&row);
+    let r = adw::PreferencesRow::new();
+    r.set_activatable(false);
+    r.set_child(Some(&col));
+    col.set_margin_start(12);
+    col.set_margin_top(8);
+    col.set_margin_bottom(4);
+    g.add(&r);
+    g
 }
 
 fn playback_group(app: &Rc<App>) -> adw::PreferencesGroup {

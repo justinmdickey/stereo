@@ -12,8 +12,6 @@ use gtk::cairo;
 use gtk::glib;
 use gtk::prelude::*;
 
-const ACCENT: (f64, f64, f64) = (0xE9 as f64 / 255.0, 0xB9 as f64 / 255.0, 0x49 as f64 / 255.0);
-const ACCENT_HOVER: (f64, f64, f64) = (0xF4 as f64 / 255.0, 0xCB as f64 / 255.0, 0x6B as f64 / 255.0);
 const TRACK: (f64, f64, f64) = (0x26 as f64 / 255.0, 0x26 as f64 / 255.0, 0x26 as f64 / 255.0);
 
 struct State {
@@ -85,7 +83,7 @@ impl Slider {
                 let (w, h) = (w as f64, h as f64);
                 let shown = st.drag.get().unwrap_or(st.value.get()).clamp(0.0, 1.0);
                 let active = st.drag.get().is_some() || st.hover.get();
-                let col = if active { ACCENT_HOVER } else { ACCENT };
+                let col = super::tokens::rgb(if active { &crate::accent::tones().hover } else { super::tokens::accent() });
                 let sens = a.is_sensitive();
                 let alpha = if sens { 1.0 } else { 0.4 };
                 // the pill grows a little on hover, as far as the widget is tall enough

@@ -225,7 +225,7 @@ fn render_mixes(app: &Rc<App>, infos: Vec<MixInfo>) -> gtk::Widget {
                 let _ = cr.paint();
             });
             sw.set_child(Some(&cover));
-            if let Some(tex) = ic.and_then(|i| super::tabbar::icon(i.path(), super::tabbar::ACCENT)) {
+            if let Some(tex) = ic.and_then(|i| super::tabbar::icon(i.path(), super::tokens::accent())) {
                 let img = gtk::Image::new();
                 img.set_pixel_size(24);
                 img.set_paintable(Some(&tex));

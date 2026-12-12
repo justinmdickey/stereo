@@ -44,6 +44,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk::{gdk, gio, glib};
 
+use crate::accent;
 use crate::api::Client;
 use crate::config::{self, Config};
 use crate::player::Player;
@@ -245,10 +246,38 @@ impl App {
     }
 }
 
-pub fn setup_style() {
+thread_local! {
+    static STYLE: gtk::CssProvider = gtk::CssProvider::new();
+}
+
+/// Make `name` the live accent: reload the stylesheet, redraw every custom-drawn widget and the tab icons.
+/// Pages built later pick it up as they are built.
+pub fn apply_accent(app: &App, name: &str) {
+    accent::set_index(accent::index_of(Some(name)));
+    STYLE.with(|p| p.load_from_string(&accent::css()));
+    fn redraw(w: &gtk::Widget) {
+        if w.is::<gtk::DrawingArea>() {
+            w.queue_draw();
+        }
+        let mut c = w.first_child();
+        while let Some(x) = c {
+            redraw(&x);
+            c = x.next_sibling();
+        }
+    }
+    for win in gtk::Window::list_toplevels() {
+        redraw(win.upcast_ref());
+    }
+    if let Some(sh) = app.shell() {
+        sh.tabbar.refresh_accent();
+    }
+}
+
+pub fn setup_style(saved: Option<&str>) {
+    accent::set_index(accent::index_of(saved));
     adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
-    let provider = gtk::CssProvider::new();
-    provider.load_from_string(include_str!("../../assets/style.css"));
+    let provider = STYLE.with(|p| p.clone());
+    provider.load_from_string(&accent::css());
     if let Some(display) = gdk::Display::default() {
         gtk::style_context_add_provider_for_display(&display, &provider, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
         gtk::IconTheme::for_display(&display).add_search_path(concat!(env!("CARGO_MANIFEST_DIR"), "/data/icons"));
