@@ -121,7 +121,7 @@ pub fn activity(cr: &Context, w: f64, h: f64, vals: &[f64], labels: &[Option<Str
     for (i, v) in vals.iter().enumerate() {
         let x = slot * i as f64 + (slot - bw) / 2.0;
         let bh = if max > 0.0 && *v > 0.0 { (ch * v / max).max(3.0) } else { 2.0 };
-        set(cr, if Some(i) == peak { tok::ACCENT } else if *v > 0.0 { tok::DATA_MID } else { tok::TRACK });
+        set(cr, if Some(i) == peak { tok::accent() } else if *v > 0.0 { tok::data_mid() } else { tok::TRACK });
         rounded(cr, x, ch - bh, bw, bh, (bw / 4.0).min(3.0));
         let _ = cr.fill();
         if let Some(Some(l)) = labels.get(i) {
@@ -143,7 +143,7 @@ pub fn clock(cr: &Context, w: f64, h: f64, grid: &[Vec<f64>]) {
         text(cr, ["M", "T", "W", "T", "F", "S", "S"][d], 0.0, ch * d as f64 + ch * 0.5 + 4.0, 11.0, false, tok::MUTED, 0);
         for hr in 0..24 {
             let v = row.get(hr).copied().unwrap_or(0.0);
-            set(cr, tok::CLOCK_STEPS[clock_step(v, max)]);
+            set(cr, tok::clock_steps()[clock_step(v, max)]);
             rounded(cr, left + cw * hr as f64 + 1.0, ch * d as f64 + 1.0, cw - 2.0, ch - 2.0, 3.0);
             let _ = cr.fill();
         }

@@ -14,10 +14,19 @@ Approved from the mockups. Dark only; OLED black background.
 | text        | `#F2F2F2` | Primary text               |
 | secondary   | `#A6A6A6` | Secondary text             |
 | muted       | `#8C8C8C` | Hints, disabled            |
-| accent      | `#E9B949` | Interactive highlight      |
-| data mid    | `#6E5822` | Chart marks only, never text |
-| data high   | `#A98634` | Chart marks only, never text |
+| accent      | `#E9B949` (Gold, the default) | Interactive highlight, swappable (below) |
+| data mid    | accent at 47% over black (`#6E5822` in Gold) | Chart marks only, never text |
+| data high   | accent at 72% over black (`#A98634` in Gold) | Chart marks only, never text |
+| accent dim  | accent at 25% over black (`#3A2F14` in Gold) | Quiet fills (clock step, DJ break) |
 
+- **Accent swap (both apps):** Settings > Appearance (Preferences > Appearance on Linux) has **Accent**, a row of eight round
+  swatches, the picked one ringed with a check. Gold `#E9B949` (default), Orange `#F08A4B`, Red `#E5646E`, Pink `#E883B5`,
+  Purple `#A98BFF`, Blue `#5B9BF5`, Teal `#3CC4B5`, Green `#6CC56F` (the same set as the Widgets app; each has at least 4.5:1
+  on black). It applies at once everywhere the accent shows, including the wordmark's e's and arch, the Wrapped share image
+  and the Android widgets, and is saved (Android: `ui` preferences, `accent`; Linux: `config.json`, `accent`, both the
+  swatch name). Text and icons on an accent fill are black or white, whichever contrasts (`on accent`). No custom hex. The
+  palette lives in one file per app (`AccentColor.kt`, `linux/src/accent.rs`); a test fails on a gold literal anywhere else.
+  The launcher icon, the genre colours and the mix cover gradients are not the accent and do not change.
 - **Font:** Inter, fallback system sans.
 - **Radii:** covers `8dp`, mini player `10dp`, pills `17dp`.
 

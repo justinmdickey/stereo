@@ -36,6 +36,7 @@ import dev.dickey.stereo.stats.RangeChoice
 import dev.dickey.stereo.stats.StatsFormat
 import dev.dickey.stereo.stats.Summary
 import dev.dickey.stereo.ui.components.StereoIconButton
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.StereoIcons
@@ -94,7 +95,7 @@ private fun StatsPage(ui: StatsUi, vm: StatsViewModel, nav: StatsNav, onPicker: 
                     Box(
                         Modifier.clip(RoundedCornerShape(17.dp)).background(Accent).clickable(onClickLabel = "Open $wrappedYear Wrapped") { nav.onWrapped("$wrappedYear") }
                             .padding(horizontal = 14.dp, vertical = 8.dp),
-                    ) { Text("$wrappedYear Wrapped", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.Black) }
+                    ) { Text("$wrappedYear Wrapped", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = OnAccent) }
                 }
             }
         }

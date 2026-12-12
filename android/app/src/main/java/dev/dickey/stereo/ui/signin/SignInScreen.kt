@@ -30,6 +30,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.dickey.stereo.LocalContainer
 import dev.dickey.stereo.data.AuthRepository
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.TextPrimary
@@ -63,11 +64,7 @@ fun SignInScreen() {
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        androidx.compose.foundation.Image(
-            androidx.compose.ui.res.painterResource(dev.dickey.stereo.R.drawable.wordmark),
-            contentDescription = "Stereo",
-            modifier = Modifier.height(32.dp),
-        )
+        dev.dickey.stereo.ui.components.Wordmark(Modifier.height(32.dp))
         Text("Sign in to your Navidrome server", color = TextSecondary, modifier = Modifier.padding(top = 4.dp, bottom = 24.dp))
         OutlinedTextField(
             value = server, onValueChange = { server = it }, label = { Text("Server URL") }, placeholder = { Text("https://music.example.com") }, singleLine = true,
@@ -88,9 +85,9 @@ fun SignInScreen() {
         Spacer(Modifier.height(20.dp))
         Button(
             onClick = ::submit, enabled = !busy, modifier = Modifier.fillMaxWidth().height(48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Background),
+            colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
         ) {
-            if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Background, strokeWidth = 2.dp) else Text("Sign in")
+            if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = OnAccent, strokeWidth = 2.dp) else Text("Sign in")
         }
     }
 }

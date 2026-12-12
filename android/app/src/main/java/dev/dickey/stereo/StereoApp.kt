@@ -10,6 +10,12 @@ import dev.dickey.stereo.api.PlaceholderCoverFilter
 import okio.Path.Companion.toOkioPath
 
 class StereoApp : Application(), SingletonImageLoader.Factory {
+    override fun onCreate() {
+        super.onCreate()
+        // The saved accent, before any UI or widget draws (this process also hosts the playback service and the widgets).
+        dev.dickey.stereo.ui.theme.AccentPrefs.restore(dev.dickey.stereo.ui.UiPrefs.of(this))
+    }
+
     val container: AppContainer by lazy { AppContainer(this) }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =

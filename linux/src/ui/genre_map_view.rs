@@ -297,10 +297,10 @@ fn draw(st: &St, cr: &gtk::cairo::Context) {
         // weak fallback links are fainter and thinner
         let fade: f64 = if e.weak { 0.45 } else { 1.0 };
         if lit {
-            hex_alpha(cr, tok::ACCENT, 0.9 * vis);
+            hex_alpha(cr, tok::accent(), 0.9 * vis);
             cr.set_line_width(1.5 + 2.5 * e.w);
         } else if gk > 0.0 && in_group(e.a) && in_group(e.b) {
-            hex_alpha(cr, tok::ACCENT, (0.18 + 0.45 * gk) * fade.max(0.6) * vis);
+            hex_alpha(cr, tok::accent(), (0.18 + 0.45 * gk) * fade.max(0.6) * vis);
             cr.set_line_width(1.0 + 2.0 * e.w);
         } else {
             let base = if focus.is_some() { 0.10 } else { (0.18 + 0.35 * e.w) * (1.0 - 0.4 * gk) };

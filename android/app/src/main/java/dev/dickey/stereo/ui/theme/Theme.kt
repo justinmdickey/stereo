@@ -10,9 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 // Dark only, per docs/design.md.
-private val StereoColorScheme = darkColorScheme(
+private fun stereoColorScheme() = darkColorScheme(
     primary = Accent,
-    onPrimary = Background,
+    onPrimary = OnAccent,
     primaryContainer = AccentDim,
     onPrimaryContainer = TextPrimary,
     secondary = TextSecondary,
@@ -45,7 +45,7 @@ private val StereoTypography = Typography().let {
 @Composable
 fun StereoTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = StereoColorScheme,
+        colorScheme = stereoColorScheme(),
         typography = StereoTypography,
     ) {
         // There is no root Surface, so LocalContentColor would stay at its Color.Black default and every Text

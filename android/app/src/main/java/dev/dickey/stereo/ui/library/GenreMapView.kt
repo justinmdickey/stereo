@@ -55,6 +55,7 @@ import dev.dickey.stereo.api.SubsonicClient
 import dev.dickey.stereo.data.AuthRepository
 import dev.dickey.stereo.data.GenreMap
 import dev.dickey.stereo.data.GenreStore
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.Raised
@@ -400,7 +401,7 @@ private fun MapCanvas(graph: GenreMap.Graph, onGenre: (String) -> Unit, modifier
                     Text(n.name, color = TextPrimary, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("${n.albums} albums · ${n.songs} songs · ${graph.adj[sel].size} related", color = TextMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Button(onClick = { onGenre(n.name) }, colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Background)) { Text("Open") }
+                Button(onClick = { onGenre(n.name) }, colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent)) { Text("Open") }
             }
         } else {
             Text("Zoom in to see more, tap a bubble to dive in", color = TextMuted, fontSize = 12.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))

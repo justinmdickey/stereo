@@ -70,7 +70,7 @@ pub struct Shell {
     back: gtk::Button,
     fwd: gtk::Button,
     /// The mobile view's bottom navigation (Narrow, Phone).
-    tabbar: Rc<tabbar::TabBar>,
+    pub(super) tabbar: Rc<tabbar::TabBar>,
     pub refresh: Rc<dyn Fn()>,
 }
 
@@ -327,7 +327,7 @@ fn svg_arc(cr: &gtk::cairo::Context, x1: f64, y1: f64, mut rx: f64, mut ry: f64,
 /// The "stereo" wordmark (two e's as ear cups under one arch), drawn as vector paths with cairo at the exact device
 /// scale, so it is crisp at any scale factor (a texture would be a raster). Same artwork as `assets/wordmark.svg`.
 fn wordmark() -> gtk::DrawingArea {
-    // (x offset, mirrored, SVG path, gold)
+    // (x offset, mirrored, SVG path, accent)
     const SHAPES: [(f64, bool, &str, bool); 6] = [
         (0.0, false, "M20.40 6.58A10 10 0 1 0 11 20A10 10 0 1 1 1.60 26.58", false),
         (35.0, false, "M8 -16V30A10 10 0 0 0 18 40H21M0 0H19", false),
@@ -354,7 +354,7 @@ fn wordmark() -> gtk::DrawingArea {
         cr.translate(-X0, -Y0);
         cr.set_line_width(7.0);
         cr.set_line_join(gtk::cairo::LineJoin::Round);
-        let colour = |gold: bool| if gold { (0xE9 as f64 / 255.0, 0xB9 as f64 / 255.0, 0x49 as f64 / 255.0) } else { (0xF2 as f64 / 255.0, 0xF2 as f64 / 255.0, 0xF2 as f64 / 255.0) };
+        let colour = |gold: bool| if gold { super::tokens::rgb(super::tokens::accent()) } else { (0xF2 as f64 / 255.0, 0xF2 as f64 / 255.0, 0xF2 as f64 / 255.0) };
         for shape in SHAPES.iter() {
             let (r, g, b) = colour(shape.3);
             cr.set_source_rgb(r, g, b);

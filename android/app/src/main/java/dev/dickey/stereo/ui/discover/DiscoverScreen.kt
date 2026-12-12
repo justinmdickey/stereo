@@ -66,6 +66,7 @@ import dev.dickey.stereo.radio.DiscoverItem
 import dev.dickey.stereo.radio.RadioApi
 import dev.dickey.stereo.radio.RequestState
 import dev.dickey.stereo.ui.components.StereoIconButton
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.StereoIcons
@@ -222,7 +223,7 @@ private fun DiscoverTile(item: DiscoverItem, state: RequestState, canRequest: Bo
             ) {
                 when {
                     busy -> CircularProgressIndicator(color = Accent, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    requested -> Icon(StereoIcons.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(18.dp))
+                    requested -> Icon(StereoIcons.Check, contentDescription = null, tint = OnAccent, modifier = Modifier.size(18.dp))
                     else -> Icon(StereoIcons.Plus, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                 }
             }

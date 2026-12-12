@@ -51,6 +51,7 @@ import dev.dickey.stereo.radio.ReqItem
 import dev.dickey.stereo.radio.ReqTab
 import dev.dickey.stereo.radio.Requests
 import dev.dickey.stereo.ui.components.StereoIconButton
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.StereoIcons
@@ -99,7 +100,7 @@ fun RequestsScreen(onBack: () -> Unit, onAlbum: (String) -> Unit) {
                         FilterChip(
                             selected = t == tab, onClick = { vm.tab = t },
                             label = { Text(if ((counts[t] ?: 0) > 0) "${t.label} ${counts[t]}" else t.label) },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Accent, selectedLabelColor = androidx.compose.ui.graphics.Color.Black),
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Accent, selectedLabelColor = OnAccent),
                         )
                     }
                 }

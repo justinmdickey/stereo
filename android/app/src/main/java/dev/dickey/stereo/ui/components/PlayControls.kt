@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.dickey.stereo.LocalContainer
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.Motion
@@ -63,8 +64,8 @@ fun PlayControls(onPlay: () -> Unit, modifier: Modifier = Modifier, busy: Boolea
                 .clickable(press, ripple(), role = Role.Button, onClickLabel = if (shuffle) "Shuffle play" else "Play", onClick = { if (!busy) onPlay() }),
             contentAlignment = Alignment.Center,
         ) {
-            if (busy) CircularProgressIndicator(Modifier.size(26.dp), color = Background, strokeWidth = 3.dp)
-            else Icon(StereoIcons.Play, contentDescription = if (shuffle) "Shuffle play" else "Play", tint = Background, modifier = Modifier.size(26.dp))
+            if (busy) CircularProgressIndicator(Modifier.size(26.dp), color = OnAccent, strokeWidth = 3.dp)
+            else Icon(StereoIcons.Play, contentDescription = if (shuffle) "Shuffle play" else "Play", tint = OnAccent, modifier = Modifier.size(26.dp))
         }
     }
 }

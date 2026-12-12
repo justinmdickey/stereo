@@ -83,6 +83,7 @@ import dev.dickey.stereo.data.TimeFormat
 import dev.dickey.stereo.ui.components.CoverImage
 import dev.dickey.stereo.ui.components.StereoIconButton
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentDim
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.TextMuted
 import dev.dickey.stereo.ui.theme.TextPrimary
@@ -523,7 +524,7 @@ private fun DjBreakPanel(text: String, modifier: Modifier = Modifier) {
     val bars = listOf(18, 30, 46, 62, 40, 54, 70, 48, 34, 58, 66, 38, 26, 44, 20)
     Column(
         modifier.clip(RoundedCornerShape(12.dp))
-            .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color(0xFF3A2F14), androidx.compose.ui.graphics.Color(0xFF141414))))
+            .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(AccentDim, androidx.compose.ui.graphics.Color(0xFF141414))))
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),

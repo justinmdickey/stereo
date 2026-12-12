@@ -185,7 +185,7 @@ pub fn item_row(app: &Rc<App>, kind: &'static str, it: &Item, o: RowOpts) -> gtk
     if let Some(first) = o.first {
         let v = if o.by_time { it.ms } else { it.plays };
         let f = bar_fraction(v, first);
-        let b = area(4, move |cr, w, h| ch::bar(cr, w, h, f, tok::ACCENT));
+        let b = area(4, move |cr, w, h| ch::bar(cr, w, h, f, tok::accent()));
         b.set_margin_top(2);
         mid.append(&b);
     }
@@ -572,7 +572,7 @@ impl Page {
             if let Some(d) = &s.deltas {
                 let line = comparison_line(Some((d.ms.change, d.ms.pct)), &s.from, &s.to);
                 if let Some(l) = line {
-                    let c = if d.ms.change.abs() < 30_000.0 { tok::TEXT_SECONDARY } else if d.ms.change > 0.0 { tok::ACCENT } else { tok::TEXT_SECONDARY };
+                    let c = if d.ms.change.abs() < 30_000.0 { tok::TEXT_SECONDARY } else if d.ms.change > 0.0 { tok::accent() } else { tok::TEXT_SECONDARY };
                     let lab = label(&l, &["stat-compare"]);
                     let _ = c;
                     hero.append(&lab);
@@ -657,7 +657,7 @@ impl Page {
                 top.append(&pct);
                 v.append(&top);
                 let f = bar_fraction(g.share, first);
-                v.append(&area(6, move |cr, w, h| ch::bar(cr, w, h, f, tok::ACCENT)));
+                v.append(&area(6, move |cr, w, h| ch::bar(cr, w, h, f, tok::accent())));
                 v.set_hexpand(true);
                 row.append(&v);
                 b.append(&row);
@@ -699,7 +699,7 @@ impl Page {
                 l.set_width_chars(6);
                 row.append(&l);
                 let f = bar_fraction(d.share, first);
-                let bar = area(8, move |cr, w, h| ch::bar(cr, w, h, f, tok::ACCENT));
+                let bar = area(8, move |cr, w, h| ch::bar(cr, w, h, f, tok::accent()));
                 bar.set_valign(gtk::Align::Center);
                 row.append(&bar);
                 let p = label(&format!("{}%", (d.share * 100.0).round() as i64), &["stat-num", "stat-sub"]);

@@ -43,6 +43,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.dickey.stereo.LocalContainer
 import dev.dickey.stereo.ui.components.SongThumb
 import dev.dickey.stereo.ui.components.StereoIconButton
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.StereoIcons
@@ -104,7 +105,7 @@ private fun PromptScreen(vm: AiPlaylistViewModel, onBack: () -> Unit) {
                 Text("Start from the playing song", modifier = Modifier.weight(1f))
                 StereoSwitch(
                     vm.fromPlaying, { vm.fromPlaying = it }, enabled = !vm.loading,
-                    colors = SwitchDefaults.colors(checkedTrackColor = Accent, checkedThumbColor = Color.Black),
+                    colors = SwitchDefaults.colors(checkedTrackColor = Accent, checkedThumbColor = OnAccent),
                 )
             }
         }
@@ -119,7 +120,7 @@ private fun PromptScreen(vm: AiPlaylistViewModel, onBack: () -> Unit) {
             Button(
                 onClick = { vm.generate(container.radioApi, { container.aiPlaylistPrefs.activeEndpoint() }, playingId) },
                 enabled = vm.prompt.isNotBlank() || (vm.fromPlaying && playingId != null),
-                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.Black),
+                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
                 modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
             ) { Text("Generate") }
         }

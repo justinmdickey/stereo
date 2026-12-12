@@ -318,6 +318,6 @@ fn render_item(app: &Rc<App>, kind: &'static str, d: ItemDetail) -> gtk::Widget 
             col.append(&row);
         }
     }
-    let _ = (tok::ACCENT, config::config_path);
+    let _ = (tok::accent(), config::config_path);
     scrolled(&col).upcast()
 }

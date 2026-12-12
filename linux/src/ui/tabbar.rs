@@ -23,7 +23,6 @@ const PATHS: [&str; 5] = [
 const BACK: &str = "M15 5l-7 7 7 7";
 
 pub const TEXT_SECONDARY: &str = "#A6A6A6";
-pub const ACCENT: &str = "#E9B949";
 /// Android `NavigationBar` height.
 pub const BAR_HEIGHT: i32 = 80;
 
@@ -47,7 +46,7 @@ struct Item {
     button: gtk::Button,
     image: gtk::Image,
     off: Option<gdk::Texture>,
-    on: Option<gdk::Texture>,
+    on: std::cell::RefCell<Option<gdk::Texture>>,
 }
 
 pub struct TabBar {
@@ -63,7 +62,7 @@ impl TabBar {
         widget.set_size_request(-1, BAR_HEIGHT);
         let mut items = Vec::new();
         for (i, (key, title, _, hint)) in shell::SECTIONS.iter().enumerate() {
-            let (off, on) = (icon(PATHS[i], TEXT_SECONDARY), icon(PATHS[i], ACCENT));
+            let (off, on) = (icon(PATHS[i], TEXT_SECONDARY), icon(PATHS[i], super::tokens::accent()));
             let image = gtk::Image::new();
             image.set_pixel_size(24);
             image.set_paintable(off.as_ref());
@@ -88,7 +87,7 @@ impl TabBar {
             // Reselecting the current tab: nothing at its root, back to the root when deeper (`shell::select`).
             button.connect_clicked(move |_| shell::select(&app, key));
             widget.append(&button);
-            items.push(Item { button, image, off, on });
+            items.push(Item { button, image, off, on: std::cell::RefCell::new(on) });
         }
         TabBar { widget, items }
     }
@@ -97,6 +96,17 @@ impl TabBar {
     pub fn set_tab_visible(&self, i: usize, visible: bool) {
         if let Some(it) = self.items.get(i) {
             it.button.set_visible(visible);
+        }
+    }
+
+    /// The accent changed: draw the selected-tab icons in the new colour.
+    pub fn refresh_accent(&self) {
+        for (i, it) in self.items.iter().enumerate() {
+            let tex = icon(PATHS[i], super::tokens::accent());
+            if it.button.has_css_class("selected") {
+                it.image.set_paintable(tex.as_ref());
+            }
+            *it.on.borrow_mut() = tex;
         }
     }
 
@@ -109,7 +119,8 @@ impl TabBar {
             } else {
                 it.button.remove_css_class("selected");
             }
-            it.image.set_paintable(if on { it.on.as_ref() } else { it.off.as_ref() });
+            let tex = if on { it.on.borrow().clone() } else { it.off.clone() };
+            it.image.set_paintable(tex.as_ref());
         }
     }
 }

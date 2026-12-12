@@ -52,6 +52,8 @@ pub struct Config {
     pub notify_requests: Option<bool>,
     /// The radio server's `now` of the last successful requests poll, per account key (`requests::alerts`).
     pub requests_last_alert: HashMap<String, i64>,
+    /// Accent swatch name (Preferences > Appearance). `None` = never chosen = Gold.
+    pub accent: Option<String>,
 }
 
 impl Config {
@@ -280,6 +282,24 @@ mod tests {
         assert_eq!(c.radio_url(), radio_api::DEFAULT_URL);
         // The file never holds a password field.
         assert!(!fs::read_to_string(&p).unwrap().to_lowercase().contains("password"));
+    }
+
+    #[test]
+    fn accent_choice_persists_and_defaults_to_gold() {
+        let dir = std::env::temp_dir().join(format!("stereo-accent-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("config.json");
+        assert_eq!(Config::default().accent, None);
+        assert_eq!(crate::accent::index_of(Config::default().accent.as_deref()), 0);
+        let c = Config { accent: Some("Pink".into()), ..Default::default() };
+        write_atomic(&p, &serde_json::to_vec(&c).unwrap());
+        let back = load_config_from(&p);
+        assert_eq!(back.accent.as_deref(), Some("Pink"));
+        assert_eq!(crate::accent::SWATCHES[crate::accent::index_of(back.accent.as_deref())].1, "#E883B5");
+        // an old config file without the field loads as Gold
+        std::fs::write(&p, b"{\"server\":\"x\"}").unwrap();
+        assert_eq!(crate::accent::index_of(load_config_from(&p).accent.as_deref()), 0);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

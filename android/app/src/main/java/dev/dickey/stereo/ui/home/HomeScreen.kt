@@ -102,11 +102,7 @@ fun HomeScreen(onAlbum: (String) -> Unit, onSettings: () -> Unit, onMix: (String
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(greeting(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)), fontSize = 13.sp, color = TextMuted)
-                        androidx.compose.foundation.Image(
-                            androidx.compose.ui.res.painterResource(dev.dickey.stereo.R.drawable.wordmark),
-                            contentDescription = "Stereo",
-                            modifier = Modifier.padding(top = 2.dp).height(27.dp),
-                        )
+                        dev.dickey.stereo.ui.components.Wordmark(Modifier.padding(top = 2.dp).height(27.dp))
                     }
                     StereoIconButton(StereoIcons.BarChart, "Stats", onStats)
                     StereoIconButton(StereoIcons.Settings, "Settings", onSettings)
