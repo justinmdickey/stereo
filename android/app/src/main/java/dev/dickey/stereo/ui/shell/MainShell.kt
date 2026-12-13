@@ -318,7 +318,7 @@ fun MainShell() {
                 pageComposable(Route.ALBUM, listOf(navArgument("id") { type = NavType.StringType })) {
                     AlbumScreen(it.arguments?.getString("id").orEmpty(), onArtist = { id -> nav.go("artist/$id") })
                 }
-                pageComposable(Route.SETTINGS) { SettingsScreen() }
+                pageComposable(Route.SETTINGS) { SettingsScreen(onBack = { nav.popBackStack() }) }
             }
         }
         UpdateBanner()
