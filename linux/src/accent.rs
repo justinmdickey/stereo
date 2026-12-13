@@ -71,9 +71,32 @@ pub fn on_accent(accent: &str) -> &'static str {
 
 /// The accent over black at `f` (0..1): the dim and the two data tones are 25, 47 and 72 percent.
 pub fn shade(accent: &str, f: f64) -> String {
-    let (r, g, b) = parse(accent);
-    let k = |c: u8| (c as f64 * f).round() as u8;
-    to_hex((k(r), k(g), k(b)))
+    shade_over(accent, f, "#000000")
+}
+
+/// The accent over `ground` at `f`: the same mix, for the light theme's ground.
+pub fn shade_over(accent: &str, f: f64, ground: &str) -> String {
+    let ((r, g, b), (gr, gg, gb)) = (parse(accent), parse(ground));
+    let k = |c: u8, g: u8| (g as f64 + (c as f64 - g as f64) * f).round() as u8;
+    to_hex((k(r, gr), k(g, gg), k(b, gb)))
+}
+
+/// The swatch as foreground on the light ground (text, icons, thin lines): the darker tone that reads 4.5:1 there. Gold
+/// stays bright by decision, the others match Android's `AccentColor.LIGHT_TEXT`.
+pub const LIGHT_TEXT: [(&str, &str); 8] = [
+    ("Gold", "#E9B949"),
+    ("Orange", "#AC5002"),
+    ("Red", "#C53046"),
+    ("Pink", "#B0417D"),
+    ("Purple", "#7950D2"),
+    ("Blue", "#1A68CC"),
+    ("Teal", "#03776D"),
+    ("Green", "#017C1C"),
+];
+
+/// The accent as foreground in this theme: the swatch itself in dark, `LIGHT_TEXT` in light.
+pub fn text_for(name: &str, hex: &'static str, dark: bool) -> &'static str {
+    if dark { hex } else { LIGHT_TEXT.iter().find(|(n, _)| *n == name).map(|(_, h)| *h).unwrap_or(hex) }
 }
 
 /// The accent moved a fifth of the way to white (hover).
@@ -94,28 +117,44 @@ pub struct Tones {
     pub wash: String,
     pub on: &'static str,
     pub rgb: String,
+    /// The accent as text and icons: `LIGHT_TEXT` in the light theme.
+    pub text: &'static str,
+    pub pal: &'static crate::theme::Palette,
 }
 
 fn tones_for(i: usize) -> &'static Tones {
-    static ALL: OnceLock<Vec<Tones>> = OnceLock::new();
-    &ALL.get_or_init(|| {
-        SWATCHES
-            .iter()
-            .map(|(_, hex)| {
-                let (r, g, b) = parse(hex);
-                Tones {
-                    accent: hex,
-                    hover: lighten(hex),
-                    dim: shade(hex, 0.25),
-                    mid: shade(hex, 0.47),
-                    high: shade(hex, 0.72),
-                    wash: shade(hex, 0.13),
-                    on: on_accent(hex),
-                    rgb: format!("{r},{g},{b}"),
-                }
-            })
-            .collect()
-    })[i]
+    tones_in(i, crate::theme::is_dark())
+}
+
+/// Swatch `i`'s tones in one theme: the derived tones mix over that theme's ground.
+pub fn tones_in(i: usize, dark: bool) -> &'static Tones {
+    static ALL: OnceLock<[Vec<Tones>; 2]> = OnceLock::new();
+    let both = ALL.get_or_init(|| {
+        let build = |dark: bool| -> Vec<Tones> {
+            let pal = if dark { &crate::theme::DARK } else { &crate::theme::LIGHT };
+            SWATCHES
+                .iter()
+                .map(|(name, hex)| {
+                    let (r, g, b) = parse(hex);
+                    let over = |f: f64| shade_over(hex, f, pal.bg);
+                    Tones {
+                        accent: hex,
+                        hover: lighten(hex),
+                        dim: over(0.25),
+                        mid: over(0.47),
+                        high: over(0.72),
+                        wash: over(pal.wash),
+                        on: on_accent(hex),
+                        rgb: format!("{r},{g},{b}"),
+                        text: text_for(name, hex, dark),
+                        pal,
+                    }
+                })
+                .collect()
+        };
+        [build(true), build(false)]
+    });
+    &both[if dark { 0 } else { 1 }][i]
 }
 
 /// The live swatch's tones.
@@ -129,12 +168,30 @@ pub fn css() -> String {
 }
 
 pub fn css_for(template: &str, t: &Tones) -> String {
+    let p = t.pal;
     template
+        .replace("{{accent_text}}", t.text)
         .replace("{{accent_rgb}}", &t.rgb)
         .replace("{{accent_hover}}", &t.hover)
         .replace("{{accent_wash}}", &t.wash)
         .replace("{{on_accent}}", t.on)
         .replace("{{accent}}", t.accent)
+        .replace("{{bg}}", p.bg)
+        .replace("{{surface}}", p.surface)
+        .replace("{{raised}}", p.raised)
+        .replace("{{hairline}}", p.hairline)
+        .replace("{{track}}", p.track)
+        .replace("{{text_hover}}", p.text_hover)
+        .replace("{{text2}}", p.text_secondary)
+        .replace("{{text}}", p.text)
+        .replace("{{muted}}", p.muted)
+        .replace("{{error}}", p.error)
+        .replace("{{success}}", p.success)
+        .replace("{{warning}}", p.warning)
+        .replace("{{ink_rgb}}", p.ink_rgb)
+        .replace("{{a16}}", p.a16)
+        .replace("{{a22}}", p.a22)
+        .replace("{{scrim}}", p.scrim)
 }
 
 #[cfg(test)]
@@ -199,5 +256,52 @@ mod tests {
             assert!(!up.contains(lit), "style.css still hardcodes {lit}: use a {{{{placeholder}}}}");
         }
         assert!(!css_for(raw, tones_for(0)).contains("{{"));
+    }
+
+    #[test]
+    fn accent_text_per_swatch_per_theme() {
+        for (i, (name, hex)) in SWATCHES.iter().enumerate() {
+            assert_eq!(tones_in(i, true).text, *hex, "{name} dark");
+            let l = tones_in(i, false).text;
+            if *name == "Gold" {
+                assert_eq!(l, "#E9B949");
+            } else {
+                assert!(contrast(l, "#FFFFFF") >= 4.5 && contrast(l, crate::theme::LIGHT.bg) >= 4.0, "{name} {l}");
+            }
+        }
+        assert_eq!(tones_in(5, false).text, "#1A68CC");
+    }
+
+    #[test]
+    fn light_tones_mix_over_the_light_ground() {
+        let (d, l) = (tones_in(0, true), tones_in(0, false));
+        assert_eq!(d.dim, shade("#E9B949", 0.25));
+        assert_ne!(l.dim, d.dim);
+        assert!(luminance(&l.dim) > luminance(&d.dim) && luminance(&l.wash) > 0.5);
+    }
+
+    #[test]
+    fn both_themes_fill_every_placeholder_and_light_has_no_dark_neutrals() {
+        let raw = include_str!("../assets/style.css");
+        for dark in [true, false] {
+            let css = css_for(raw, tones_in(0, dark));
+            assert!(!css.contains("{{"), "dark={dark}");
+        }
+        let light = css_for(raw, tones_in(5, false));
+        assert!(light.contains("#F1F1EE") && light.contains("#1A68CC"));
+    }
+
+    #[test]
+    fn stylesheet_only_writes_neutral_literals_on_pictures() {
+        let neutral = ["#000000", "#0E0E0E", "#141414", "#1A1A1A", "#262626", "#F2F2F2", "#A6A6A6", "#8C8C8C", "#FFFFFF"];
+        for (n, line) in include_str!("../assets/style.css").lines().enumerate() {
+            let code = line.trim_start();
+            if code.starts_with("/*") || line.contains("/*pic*/") {
+                continue;
+            }
+            for lit in neutral {
+                assert!(!line.to_uppercase().contains(lit), "style.css:{} has {lit} off a picture: use a placeholder", n + 1);
+            }
+        }
     }
 }

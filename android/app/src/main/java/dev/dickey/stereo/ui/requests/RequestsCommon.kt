@@ -1,5 +1,9 @@
 package dev.dickey.stereo.ui.requests
 
+import dev.dickey.stereo.ui.theme.TextPrimary
+import dev.dickey.stereo.ui.theme.TextSecondary
+import dev.dickey.stereo.ui.theme.Warning
+import dev.dickey.stereo.ui.theme.Success
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
@@ -24,6 +28,7 @@ import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import dev.dickey.stereo.ui.discover.tintFor
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Raised
 
 /** Remote cover or photo; a tinted letter when there is none or it fails. [round] = an artist's photo. */
@@ -45,7 +50,7 @@ fun ReqCover(url: String?, name: String, size: Dp, round: Boolean = false, modif
 private fun ReqLetter(name: String, modifier: Modifier) {
     val letter = name.trim().firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
     BoxWithConstraints(modifier.background(tintFor(name)), contentAlignment = Alignment.Center) {
-        Text(letter, fontSize = (maxWidth.value * 0.4f).sp, fontWeight = FontWeight.Bold, color = Color.White, textAlign = TextAlign.Center)
+        Text(letter, fontSize = (maxWidth.value * 0.4f).sp, fontWeight = FontWeight.Bold, color = TextPrimary, textAlign = TextAlign.Center)
     }
 }
 
@@ -62,10 +67,10 @@ fun pillTone(status: String): PillTone = when (status) {
 @Composable
 fun Pill(text: String, tone: PillTone, modifier: Modifier = Modifier) {
     val fg = when (tone) {
-        PillTone.ACCENT -> Accent
-        PillTone.READY -> Color(0xFF7BD88F)
-        PillTone.PROBLEM -> Color(0xFFE8A15A)
-        PillTone.MUTED -> Color(0xFFB3B3B3)
+        PillTone.ACCENT -> AccentText
+        PillTone.READY -> Success
+        PillTone.PROBLEM -> Warning
+        PillTone.MUTED -> TextSecondary
     }
     Text(
         text, color = fg, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1,

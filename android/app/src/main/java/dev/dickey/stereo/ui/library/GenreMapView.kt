@@ -57,6 +57,7 @@ import dev.dickey.stereo.data.GenreMap
 import dev.dickey.stereo.data.GenreStore
 import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.TextMuted
@@ -139,12 +140,12 @@ fun GenreMapView(genres: List<Genre>, clean: GenreStore?, onGenre: (String) -> U
     Box(Modifier.fillMaxSize()) {
         when (val s = state) {
             is MapLoad.Loading -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                CircularProgressIndicator(color = Accent, modifier = Modifier.size(28.dp))
+                CircularProgressIndicator(color = AccentText, modifier = Modifier.size(28.dp))
                 Text("Building the map…", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
             }
             is MapLoad.Failed -> Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(s.message, color = TextSecondary)
-                TextButton(onClick = { model.show() }) { Text("Try again", color = Accent) }
+                TextButton(onClick = { model.show() }) { Text("Try again", color = AccentText) }
             }
             is MapLoad.Ready -> MapCanvas(s.graph, onGenre, Modifier.fillMaxSize())
         }
@@ -318,8 +319,8 @@ private fun MapCanvas(graph: GenreMap.Graph, onGenre: (String) -> Unit, modifier
                 val fade = if (e.weak) 0.45f else 1f
                 val w = e.w.toFloat()
                 val (color, width) = when {
-                    lit -> Accent.copy(alpha = 0.9f * vis) to 1.5f + 2.5f * w
-                    group != null && group[e.a] && group[e.b] -> Accent.copy(alpha = (0.18f + 0.45f * gk) * max(fade, 0.6f) * vis) to 1f + 2f * w
+                    lit -> AccentText.copy(alpha = 0.9f * vis) to 1.5f + 2.5f * w
+                    group != null && group[e.a] && group[e.b] -> AccentText.copy(alpha = (0.18f + 0.45f * gk) * max(fade, 0.6f) * vis) to 1f + 2f * w
                     else -> {
                         val base = if (sel != null) 0.10f else (0.18f + 0.35f * w) * (1f - 0.4f * gk)
                         TextSecondary.copy(alpha = base * fade * vis) to (0.8f + 2f * w) * (if (e.weak) 0.7f else 1f)
@@ -386,7 +387,7 @@ private fun MapCanvas(graph: GenreMap.Graph, onGenre: (String) -> Unit, modifier
             }
         }
         TextButton(onClick = { selected = null; flyTo(1.0, 0.0, 0.0) }, modifier = Modifier.align(Alignment.TopEnd).heightIn(min = 44.dp)) {
-            Text("Fit", color = Accent, fontSize = 13.sp)
+            Text("Fit", color = AccentText, fontSize = 13.sp)
         }
         val sel = selected
         if (sel != null) {

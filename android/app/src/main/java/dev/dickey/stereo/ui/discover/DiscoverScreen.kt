@@ -1,5 +1,6 @@
 package dev.dickey.stereo.ui.discover
 
+import dev.dickey.stereo.ui.theme.Track
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -68,6 +69,7 @@ import dev.dickey.stereo.radio.RequestState
 import dev.dickey.stereo.ui.components.StereoIconButton
 import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.StereoIcons
 import dev.dickey.stereo.ui.theme.TextMuted
@@ -90,13 +92,13 @@ fun DiscoverScreen(onBack: () -> Unit, onRequests: () -> Unit = {}) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             StereoIconButton(StereoIcons.Back, "Back", onBack)
             Text("Discover", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 4.dp).weight(1f))
-            if (vm.canRequest) TextButton(onClick = onRequests, modifier = Modifier.semantics { contentDescription = "Open Requests" }) { Text("Requests", color = Accent) }
+            if (vm.canRequest) TextButton(onClick = onRequests, modifier = Modifier.semantics { contentDescription = "Open Requests" }) { Text("Requests", color = AccentText) }
             StereoIconButton(StereoIcons.Refresh, "Refresh", { vm.load(api, refresh = true) })
         }
         val shelves = vm.shelves
         when {
             shelves == null && vm.loading -> Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(color = Accent, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                CircularProgressIndicator(color = AccentText, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                 Text("Finding music...", color = TextSecondary, modifier = Modifier.padding(start = 12.dp))
             }
             shelves == null -> RetryBlock(vm.error) { vm.load(api) }
@@ -104,14 +106,14 @@ fun DiscoverScreen(onBack: () -> Unit, onRequests: () -> Unit = {}) {
               LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                 if (vm.loading) item {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(color = Accent, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(color = AccentText, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                         Text(if (vm.rerolling) Discover.REFRESHING else "Finding music...", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(start = 10.dp))
                     }
                 }
                 if (vm.error && !vm.loading) item {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(Discover.LOAD_ERROR, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { vm.load(api) }) { Text("Retry", color = Accent) }
+                        TextButton(onClick = { vm.load(api) }) { Text("Retry", color = AccentText) }
                     }
                 }
                 if (shelves.isEmpty() && !vm.error) item {
@@ -153,13 +155,13 @@ fun DiscoverScreen(onBack: () -> Unit, onRequests: () -> Unit = {}) {
                                 Text(h.line, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                             }
                             TextButton(onClick = { vm.unhide(api, h) }, modifier = Modifier.semantics { contentDescription = "Show ${h.name} again" }) {
-                                Text("Show again", color = Accent)
+                                Text("Show again", color = AccentText)
                             }
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { vm.hidden = null }) { Text("Close", color = Accent) } },
+            confirmButton = { TextButton(onClick = { vm.hidden = null }) { Text("Close", color = AccentText) } },
         )
     }
 }
@@ -168,7 +170,7 @@ fun DiscoverScreen(onBack: () -> Unit, onRequests: () -> Unit = {}) {
 private fun RetryBlock(failed: Boolean, onRetry: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.Start) {
         Text(if (failed) Discover.LOAD_ERROR else "Finding music...", color = if (failed) MaterialTheme.colorScheme.error else TextSecondary)
-        if (failed) TextButton(onClick = onRetry) { Text("Retry", color = Accent) }
+        if (failed) TextButton(onClick = onRetry) { Text("Retry", color = AccentText) }
     }
 }
 
@@ -217,14 +219,14 @@ private fun DiscoverTile(item: DiscoverItem, state: RequestState, canRequest: Bo
             contentAlignment = Alignment.Center,
         ) {
             Box(
-                Modifier.size(32.dp).clip(CircleShape).background(if (requested) Accent else Color(0xFF1E1E1E)).border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                Modifier.size(32.dp).clip(CircleShape).background(if (requested) Accent else Raised).border(1.dp, Track, CircleShape)
                     .semantics { contentDescription = if (requested) "Requested" else if (busy) "Requesting" else "Request ${item.name}" },
                 contentAlignment = Alignment.Center,
             ) {
                 when {
-                    busy -> CircularProgressIndicator(color = Accent, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    busy -> CircularProgressIndicator(color = AccentText, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                     requested -> Icon(StereoIcons.Check, contentDescription = null, tint = OnAccent, modifier = Modifier.size(18.dp))
-                    else -> Icon(StereoIcons.Plus, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    else -> Icon(StereoIcons.Plus, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -265,12 +267,13 @@ private fun DiscoverCover(item: DiscoverItem) {
 private fun LetterPlaceholder(item: DiscoverItem, modifier: Modifier) {
     val letter = item.name.trim().firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
     BoxWithConstraints(modifier.clip(if (item.kind == "artist") CircleShape else RoundedCornerShape(8.dp)).background(tintFor(item.name)), contentAlignment = Alignment.Center) {
-        Text(letter, fontSize = (maxWidth.value * 0.4f).sp, fontWeight = FontWeight.Bold, color = Color.White, textAlign = TextAlign.Center)
+        Text(letter, fontSize = (maxWidth.value * 0.4f).sp, fontWeight = FontWeight.Bold, color = TextPrimary, textAlign = TextAlign.Center)
     }
 }
 
 /** A dark tint from the name's hash, so the same artist always gets the same colour. */
 internal fun tintFor(name: String): Color {
     val hue = ((name.hashCode() and 0x7fffffff) % 360).toFloat()
-    return Color.hsv(hue, 0.45f, 0.45f)
+    // A deep tint under a light letter in dark; a pale tint under a dark letter in light.
+    return if (dev.dickey.stereo.ui.theme.ThemeState.isDark) Color.hsv(hue, 0.45f, 0.45f) else Color.hsv(hue, 0.30f, 0.92f)
 }

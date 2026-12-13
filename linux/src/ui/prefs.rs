@@ -628,6 +628,27 @@ fn ai_page(app: &Rc<App>) {
 /// Eight round swatches; the picked one has a ring and a check. Applies at once and is saved.
 fn appearance_group(app: &Rc<App>) -> adw::PreferencesGroup {
     let g = adw::PreferencesGroup::builder().title("Appearance").build();
+    // Theme first (same order as Android): System / Light / Dark, applied at once and saved.
+    let names: Vec<&str> = crate::theme::Mode::ALL.iter().map(|m| m.name()).collect();
+    let theme_row = adw::ComboRow::builder().title("Theme").model(&gtk::StringList::new(&names)).build();
+    let current = crate::theme::Mode::from_name(app.config.borrow().theme.as_deref());
+    theme_row.set_selected(crate::theme::Mode::ALL.iter().position(|m| *m == current).unwrap_or(2) as u32);
+    {
+        let app = app.clone();
+        theme_row.connect_selected_notify(move |r| {
+            let mode = crate::theme::Mode::ALL[(r.selected() as usize).min(2)];
+            {
+                let mut c = app.config.borrow_mut();
+                if c.theme.as_deref() == Some(mode.name()) {
+                    return;
+                }
+                c.theme = Some(mode.name().to_string());
+                config::save_config(&c);
+            }
+            super::apply_theme(&app, mode);
+        });
+    }
+    g.add(&theme_row);
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     row.set_halign(gtk::Align::Start);
     row.set_margin_top(6);
@@ -648,7 +669,7 @@ fn appearance_group(app: &Rc<App>) -> adw::PreferencesGroup {
             cr.arc(w / 2.0, h / 2.0, if on { c - 5.0 } else { c - 2.0 }, 0.0, std::f64::consts::TAU);
             let _ = cr.fill();
             if on {
-                super::tokens::set(cr, super::tokens::TEXT);
+                super::tokens::set(cr, super::tokens::text());
                 cr.set_line_width(2.0);
                 cr.arc(w / 2.0, h / 2.0, c - 1.0, 0.0, std::f64::consts::TAU);
                 let _ = cr.stroke();

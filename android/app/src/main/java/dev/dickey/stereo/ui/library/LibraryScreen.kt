@@ -12,6 +12,7 @@ import dev.dickey.stereo.data.LibraryPopularity
 import dev.dickey.stereo.data.Popularity
 import dev.dickey.stereo.data.toPopularity
 import dev.dickey.stereo.ui.UiPrefs
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Motion
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -85,6 +86,7 @@ import dev.dickey.stereo.ui.components.LoadView
 import dev.dickey.stereo.ui.mixes.bgColor
 import dev.dickey.stereo.ui.mixes.fgColor
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.StereoIcons
@@ -137,7 +139,7 @@ fun LibraryScreen(onArtist: (String) -> Unit, onAlbum: (String) -> Unit, onGenre
 private fun LibraryChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val fill by animateColorAsState(if (selected) Accent else Color.Transparent, tween(Motion.QUICK), label = "chipFill")
     val line by animateColorAsState(if (selected) Accent else Track, tween(Motion.QUICK), label = "chipLine")
-    val ink by animateColorAsState(if (selected) Background else TextPrimary, tween(Motion.QUICK), label = "chipInk")
+    val ink by animateColorAsState(if (selected) OnAccent else TextPrimary, tween(Motion.QUICK), label = "chipInk")
     Box(
         Modifier.heightIn(min = 44.dp).clickable(role = Role.Tab, onClickLabel = "Show $label", onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -250,7 +252,7 @@ private fun AlbumsTab(onAlbum: (String) -> Unit) {
                     DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }, containerColor = Raised) {
                         AlbumSort.entries.forEach { sort ->
                             DropdownMenuItem(
-                                text = { Text(sort.label, color = if (sort == state.sort) Accent else TextPrimary) },
+                                text = { Text(sort.label, color = if (sort == state.sort) AccentText else TextPrimary) },
                                 onClick = { sortMenu = false; pager.setSort(sort); with(UiPrefs) { prefs.putEnum(UiPrefs.ALBUMS_SORT, sort) } },
                             )
                         }
@@ -272,9 +274,9 @@ private fun AlbumsTab(onAlbum: (String) -> Unit) {
                     when {
                         state.error != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(state.error.orEmpty(), color = TextSecondary, textAlign = TextAlign.Center)
-                            TextButton(onClick = pager::loadMore) { Text("Try again", color = Accent) }
+                            TextButton(onClick = pager::loadMore) { Text("Try again", color = AccentText) }
                         }
-                        state.loading -> CircularProgressIndicator(color = Accent, modifier = Modifier.size(28.dp))
+                        state.loading -> CircularProgressIndicator(color = AccentText, modifier = Modifier.size(28.dp))
                         else -> Text("No albums yet.", color = TextSecondary)
                     }
                 }

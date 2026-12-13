@@ -35,6 +35,7 @@ import dev.dickey.stereo.radio.ReqSearchUi
 import dev.dickey.stereo.radio.Requests
 import dev.dickey.stereo.ui.components.SectionTitle
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.StereoIcons
 import dev.dickey.stereo.ui.theme.TextMuted
 import dev.dickey.stereo.ui.theme.TextSecondary
@@ -64,7 +65,7 @@ fun LazyListScope.notInLibrary(
     item(key = "req-foot") {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(Requests.FOOTNOTE, color = TextMuted, fontSize = 12.sp)
-            TextButton(onClick = onRequests, modifier = Modifier.semantics { contentDescription = "Open Requests" }) { Text("Requests", color = Accent) }
+            TextButton(onClick = onRequests, modifier = Modifier.semantics { contentDescription = "Open Requests" }) { Text("Requests", color = AccentText) }
         }
     }
 }
@@ -81,7 +82,7 @@ private fun ArtistHit(a: ReqArtist, requested: Set<String>, onArtist: (String) -
         }
         if (asked) Pill("Requested", PillTone.ACCENT)
         else IconButton(onClick = { onArtist(a.mbid) }, modifier = Modifier.semantics { contentDescription = "Add ${a.name}" }) {
-            Icon(StereoIcons.Plus, contentDescription = null, tint = Accent)
+            Icon(StereoIcons.Plus, contentDescription = null, tint = AccentText)
         }
     }
 }
@@ -97,9 +98,9 @@ private fun AlbumHit(a: ReqAlbum, requested: Set<String>, busy: Boolean, onAdd: 
         }
         when {
             asked -> Pill("Requested", PillTone.ACCENT)
-            busy -> CircularProgressIndicator(color = Accent, modifier = Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
+            busy -> CircularProgressIndicator(color = AccentText, modifier = Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
             else -> IconButton(onClick = onAdd, modifier = Modifier.semantics { contentDescription = "Request ${a.title}" }) {
-                Icon(StereoIcons.Plus, contentDescription = null, tint = Accent)
+                Icon(StereoIcons.Plus, contentDescription = null, tint = AccentText)
             }
         }
     }

@@ -11,7 +11,10 @@ import android.text.TextPaint
 import androidx.core.content.FileProvider
 import java.io.File
 
-/** The share image: 1080 x 1920 PNG drawn on the device from the card's [WText] (black, accent, big number). */
+/**
+ * The share image: 1080 x 1920 PNG drawn on the device from the card's [WText] (black, accent, big number).
+ * It stays dark in every theme on purpose: it is a picture that leaves the app, and the dark card is its look.
+ */
 object WrappedShare {
     const val W = 1080
     const val H = 1920

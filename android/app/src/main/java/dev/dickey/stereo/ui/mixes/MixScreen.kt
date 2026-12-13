@@ -60,6 +60,7 @@ import dev.dickey.stereo.ui.playlists.AddToPlaylistDialog
 import dev.dickey.stereo.ui.components.QueueMenuItems
 import dev.dickey.stereo.ui.components.rememberQueueActions
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.StereoIcons
@@ -73,8 +74,8 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** The "why this song" colour from the mockup. */
-private val WhyColor = androidx.compose.ui.graphics.Color(0xFFB8952F)
+/** The "why this song" colour: the accent as text. */
+private val WhyColor: androidx.compose.ui.graphics.Color @Composable get() = dev.dickey.stereo.ui.theme.AccentText
 
 @Composable
 fun MixScreen(mixId: String, onBack: () -> Unit) {
@@ -157,7 +158,7 @@ fun MixScreen(mixId: String, onBack: () -> Unit) {
                         ) {
                             SongThumb(song.coverArt)
                             Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(song.title ?: "Unknown title", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (current) Accent else TextPrimary)
+                                Text(song.title ?: "Unknown title", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (current) AccentText else TextPrimary)
                                 Text(
                                     buildAnnotatedString {
                                         append(song.artist ?: "Unknown artist")

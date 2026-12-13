@@ -1,112 +1,112 @@
 /* Stereo: OLED black, album art first, amber accent {{accent}} (tokens from docs/design.md). */
 :root {
-  --window-bg-color: #000000;
-  --window-fg-color: #F2F2F2;
-  --view-bg-color: #000000;
-  --view-fg-color: #F2F2F2;
-  --headerbar-bg-color: #000000;
-  --headerbar-fg-color: #F2F2F2;
-  --headerbar-border-color: #1A1A1A;
-  --headerbar-backdrop-color: #000000;
-  --headerbar-shade-color: #1A1A1A;
-  --card-bg-color: #0E0E0E;
-  --card-fg-color: #F2F2F2;
+  --window-bg-color: {{bg}};
+  --window-fg-color: {{text}};
+  --view-bg-color: {{bg}};
+  --view-fg-color: {{text}};
+  --headerbar-bg-color: {{bg}};
+  --headerbar-fg-color: {{text}};
+  --headerbar-border-color: {{hairline}};
+  --headerbar-backdrop-color: {{bg}};
+  --headerbar-shade-color: {{hairline}};
+  --card-bg-color: {{surface}};
+  --card-fg-color: {{text}};
   --card-shade-color: rgba(0, 0, 0, 0.5);
-  --sidebar-bg-color: #0E0E0E;
-  --sidebar-fg-color: #F2F2F2;
-  --sidebar-backdrop-color: #0E0E0E;
-  --sidebar-shade-color: #1A1A1A;
-  --secondary-sidebar-bg-color: #0E0E0E;
-  --popover-bg-color: #141414;
-  --popover-fg-color: #F2F2F2;
-  --dialog-bg-color: #0E0E0E;
-  --dialog-fg-color: #F2F2F2;
+  --sidebar-bg-color: {{surface}};
+  --sidebar-fg-color: {{text}};
+  --sidebar-backdrop-color: {{surface}};
+  --sidebar-shade-color: {{hairline}};
+  --secondary-sidebar-bg-color: {{surface}};
+  --popover-bg-color: {{raised}};
+  --popover-fg-color: {{text}};
+  --dialog-bg-color: {{surface}};
+  --dialog-fg-color: {{text}};
   --accent-bg-color: {{accent}};
-  --accent-color: {{accent}};
+  --accent-color: {{accent_text}};
   --accent-fg-color: {{on_accent}};
-  --destructive-bg-color: #B3261E;
-  --thumbnail-bg-color: #141414;
-  --scrollbar-outline-color: #000000;
+  --destructive-bg-color: {{error}};
+  --thumbnail-bg-color: {{raised}};
+  --scrollbar-outline-color: {{bg}};
 }
 
 window, .background { font-family: "Inter", "Cantarell", sans-serif; }
 
-.dim { color: #A6A6A6; }
-.muted { color: #8C8C8C; }
-.accent { color: {{accent}}; }
+.dim { color: {{text2}}; }
+.muted { color: {{muted}}; }
+.accent { color: {{accent_text}}; }
 
-.cover { background: #141414; border-radius: 8px; }
+.cover { background: {{raised}}; border-radius: 8px; }
 .cover.round { border-radius: 999px; }
 .cover.big { border-radius: 8px; }
 
 /* album cards */
 button.card-btn { padding: 0; background: transparent; border-radius: 10px; box-shadow: none; }
-button.card-btn:hover { background: #0E0E0E; }
+button.card-btn:hover { background: {{surface}}; }
 .card-title { font-weight: 600; }
 
 .section-title { font-size: 18px; font-weight: 700; }
-.greeting { color: #8C8C8C; font-size: 13px; }
+.greeting { color: {{muted}}; font-size: 13px; }
 .app-title { font-size: 30px; font-weight: 800; }
 
 /* track rows */
 list.tracks { background: transparent; }
 list.tracks > row { background: transparent; border-radius: 8px; padding: 0; margin: 0 6px; }
-list.tracks > row:hover { background: #0E0E0E; }
-list.tracks > row:selected { background: #141414; }
-list.tracks .track-title.playing { color: {{accent}}; }
-.track-num { min-width: 28px; color: #8C8C8C; font-variant-numeric: tabular-nums; }
-.time { font-variant-numeric: tabular-nums; color: #A6A6A6; font-size: 14px; }
+list.tracks > row:hover { background: {{surface}}; }
+list.tracks > row:selected { background: {{raised}}; }
+list.tracks .track-title.playing { color: {{accent_text}}; }
+.track-num { min-width: 28px; color: {{muted}}; font-variant-numeric: tabular-nums; }
+.time { font-variant-numeric: tabular-nums; color: {{text2}}; font-size: 14px; }
 
 /* sidebar */
 .navigation-sidebar row { border-radius: 8px; margin: 2px 8px; }
-.navigation-sidebar row:selected { background: #141414; color: {{accent}}; }
-.navigation-sidebar row:selected image { color: {{accent}}; }
+.navigation-sidebar row:selected { background: {{raised}}; color: {{accent_text}}; }
+.navigation-sidebar row:selected image { color: {{accent_text}}; }
 
 /* player bar */
 /* matches the Android mini player: floating #141414 card, radius 10, 44 px cover radius 6, 2 px line at the bottom */
-.player-bar { background: #141414; border-radius: 10px; }
+.player-bar { background: {{raised}}; border-radius: 10px; }
 .player-bar progressbar { min-height: 2px; }
-.player-bar progressbar trough { min-height: 2px; background: #262626; border-radius: 0; }
+.player-bar progressbar trough { min-height: 2px; background: {{track}}; border-radius: 0; }
 .player-bar progressbar progress { min-height: 2px; background: {{accent}}; border-radius: 0; }
 .player-bar .mini-cover { border-radius: 6px; }
 .mini-title { font-size: 14px; }
-.mini-artist { font-size: 13px; color: #8C8C8C; }
+.mini-artist { font-size: 13px; color: #8C8C8C; } /*pic*/
 
 
 
 /* play button */
 /* the bar's play button is a plain light icon, as on Android's mini player */
-button.play-btn-small { min-width: 32px; min-height: 32px; border-radius: 999px; background: transparent; color: #F2F2F2; padding: 0; }
-button.play-btn-small:hover { background: #1A1A1A; }
+button.play-btn-small { min-width: 32px; min-height: 32px; border-radius: 999px; background: transparent; color: {{text}}; padding: 0; }
+button.play-btn-small:hover { background: {{hairline}}; }
 button.play-btn-small image { -gtk-icon-size: 22px; }
 /* the panel's player form: the big white circle with a black glyph (same as Android's Now Playing) */
-button.play-btn-big { min-width: 56px; min-height: 56px; border-radius: 999px; background: #F2F2F2; color: #000000; padding: 0; }
-button.play-btn-big:hover { background: #FFFFFF; }
+button.play-btn-big { min-width: 56px; min-height: 56px; border-radius: 999px; background: {{text}}; color: {{bg}}; padding: 0; }
+button.play-btn-big:hover { background: {{text_hover}}; }
 button.play-btn-big image { -gtk-icon-size: 24px; }
 /* Android's transport row: previous/next 52 with a 30 glyph, shuffle/repeat 44 */
 .w-narrow .now-panel button.circular.flat, .w-phone .now-panel button.circular.flat { min-width: 44px; min-height: 44px; }
 .now-panel button.skip-btn { min-width: 52px; min-height: 52px; }
 .now-panel button.skip-btn image { -gtk-icon-size: 28px; }
 .now-panel .screen-volume button { min-width: 32px; min-height: 32px; }
-.playing-from { font-size: 13px; font-weight: 600; color: #F2F2F2; }
-button.mode-on { color: {{accent}}; }
+.playing-from { font-size: 13px; font-weight: 600; color: {{text}}; }
+button.mode-on { color: {{accent_text}}; }
 
 /* player bar clusters */
 .bar-title { font-size: 15px; font-weight: 500; }
-.bar-artist { font-size: 13px; color: #A6A6A6; }
+.bar-artist { font-size: 13px; color: {{text2}}; }
 button.bar-btn { min-width: 32px; min-height: 32px; padding: 0; }
 
 .now-title { font-size: 22px; font-weight: 700; }
-.now-artist { font-size: 16px; color: #A6A6A6; }
+.now-artist { font-size: 16px; color: {{text2}}; }
 
-.pill-tag { background: #141414; border-radius: 17px; padding: 6px 14px; }
-.genre-card { background: #0E0E0E; border-radius: 10px; padding: 14px 16px; }
+.pill-tag { background: {{raised}}; border-radius: 17px; padding: 6px 14px; }
+.genre-card { background: {{surface}}; border-radius: 10px; padding: 14px 16px; }
 
-.on-air { color: {{accent}}; font-weight: 800; font-size: 13px; letter-spacing: 1.3px; }
+.on-air { color: {{accent_text}}; font-weight: 800; font-size: 13px; letter-spacing: 1.3px; }
 .chat-me { background: {{accent_wash}}; border-radius: 12px; padding: 8px 12px; }
-.chat-radio { background: #141414; border-radius: 12px; padding: 8px 12px; }
+.chat-radio { background: {{raised}}; border-radius: 12px; padding: 8px 12px; }
 
-entry, .boxed-list, row.entry { background: #0E0E0E; }
+entry, .boxed-list, row.entry { background: {{surface}}; }
 
 /* ---- desktop layout (2026-12) ---- */
 
@@ -114,91 +114,91 @@ entry, .boxed-list, row.entry { background: #0E0E0E; }
 .crumbs { font-weight: 600; margin-left: 6px; }
 .crumb-trail { margin-left: 2px; }
 button.crumb { padding: 2px 6px; min-height: 0; border-radius: 6px; }
-button.crumb label.crumbs { margin-left: 0; color: #A6A6A6; }
-button.crumb:hover label.crumbs { color: #F2F2F2; }
+button.crumb label.crumbs { margin-left: 0; color: {{text2}}; }
+button.crumb:hover label.crumbs { color: {{text}}; }
 .crumb-trail > label.crumbs { margin-left: 6px; }
-.crumb-sep { color: #8C8C8C; font-weight: 600; margin: 0 2px; }
+.crumb-sep { color: {{muted}}; font-weight: 600; margin: 0 2px; }
 .library-tabs { margin-left: 6px; }
 window.w-tiny .library-tabs toggle { padding-left: 4px; padding-right: 4px; font-size: 13px; }
 window.w-tiny .library-tabs { margin-left: 0; margin-right: 0; }
-headerbar searchentry { min-height: 34px; background: #0E0E0E; border-radius: 10px; }
+headerbar searchentry { min-height: 34px; background: {{surface}}; border-radius: 10px; }
 
 /* sidebar */
 .navigation-sidebar row .hint { font-size: 13px; }
-.navigation-sidebar row:selected .hint { color: #A6A6A6; }
+.navigation-sidebar row:selected .hint { color: {{text2}}; }
 .caption-heading { font-size: 12.5px; font-weight: 700; letter-spacing: 1px; }
-.muted { color: #8C8C8C; }
+.muted { color: {{muted}}; }
 
 /* grid tiles: square cover, hover play + menu, playing mark */
 gridview.tiles { background: transparent; }
 gridview.tiles > child { padding: 0; margin: 6px; border-radius: 12px; background: transparent; }
-gridview.tiles > child:hover { background: #0E0E0E; }
+gridview.tiles > child:hover { background: {{surface}}; }
 .album-tile, .artist-tile { padding: 8px; }
 .album-tile .cover { border-radius: 8px; }
-.tile-play { min-width: 40px; min-height: 40px; padding: 0; border-radius: 999px; background: {{accent}}; color: {{on_accent}}; opacity: 0; transition: opacity 120ms ease; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+.tile-play { min-width: 40px; min-height: 40px; padding: 0; border-radius: 999px; background: {{accent}}; color: {{on_accent}}; opacity: 0; transition: opacity 120ms ease; box-shadow: 0 2px 8px rgba(0,0,0,.5); } /*pic*/
 .tile-play:hover { background: {{accent_hover}}; }
-.tile-menu { min-width: 28px; min-height: 28px; padding: 0; border-radius: 999px; background: rgba(0,0,0,.65); color: #F2F2F2; opacity: 0; transition: opacity 120ms ease; }
+.tile-menu { min-width: 28px; min-height: 28px; padding: 0; border-radius: 999px; background: rgba(0,0,0,.65); color: #F2F2F2; opacity: 0; transition: opacity 120ms ease; } /*pic*/
 .album-tile:hover .tile-play, .album-tile:hover .tile-menu, .artist-tile:hover .tile-play, .artist-tile:hover .tile-menu, .tile-menu:checked { opacity: 1; }
 /* selection (desktop): a selected tile, list row or table row gets the accent tint; the mobile view never shows one */
-gridview.tiles > child:selected, listview.rows > row:selected, columnview.track-table > listview > row:selected { background: rgba({{accent_rgb}},.16); }
-gridview.tiles > child:selected:hover, listview.rows > row:selected:hover, columnview.track-table > listview > row:selected:hover { background: rgba({{accent_rgb}},.22); }
+gridview.tiles > child:selected, listview.rows > row:selected, columnview.track-table > listview > row:selected { background: rgba({{accent_rgb}},{{a16}}); }
+gridview.tiles > child:selected:hover, listview.rows > row:selected:hover, columnview.track-table > listview > row:selected:hover { background: rgba({{accent_rgb}},{{a22}}); }
 window.w-narrow gridview.tiles > child:selected, window.w-phone gridview.tiles > child:selected,
 window.w-narrow listview.rows > row:selected, window.w-phone listview.rows > row:selected,
 window.w-narrow columnview.track-table > listview > row:selected, window.w-phone columnview.track-table > listview > row:selected { background: transparent; }
-.selection-bar { background: #141414; border-top: 1px solid #262626; padding: 6px 12px; }
+.selection-bar { background: {{raised}}; border-top: 1px solid {{track}}; padding: 6px 12px; }
 .selection-count { font-weight: 600; }
 /* the row's play affordance on hover (songs) */
-.thumb-play { padding: 0; border-radius: 6px; background: rgba(0,0,0,.65); color: {{accent}}; opacity: 0; transition: opacity 120ms ease; }
+.thumb-play { padding: 0; border-radius: 6px; background: rgba(0,0,0,.65); color: {{accent}}; opacity: 0; transition: opacity 120ms ease; } /*pic*/
 .num-play { min-width: 28px; min-height: 28px; padding: 0; border-radius: 999px; background: {{accent}}; color: {{on_accent}}; opacity: 0; transition: opacity 120ms ease; }
 columnview.track-table > listview > row:hover .thumb-play, columnview.track-table > listview > row:hover .num-play { opacity: 1; }
 window.w-narrow .thumb-play, window.w-phone .thumb-play, window.w-narrow .num-play, window.w-phone .num-play { opacity: 0; }
-.now-pill { background: rgba(0,0,0,.72); color: {{accent}}; border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 600; }
+.now-pill { background: rgba(0,0,0,.72); color: {{accent}}; border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 600; } /*pic*/
 .album-row { padding: 6px 10px; }
 listview.rows > row { border-radius: 8px; background: transparent; }
-listview.rows > row:hover { background: #0E0E0E; }
-.track-title.playing { color: {{accent}}; }
+listview.rows > row:hover { background: {{surface}}; }
+.track-title.playing { color: {{accent_text}}; }
 
 /* track table */
 columnview.track-table { background: transparent; }
-columnview.track-table > header { background: transparent; border-bottom: 1px solid #1A1A1A; }
-columnview.track-table > header > button, columnview.track-table > header > button label { color: #8C8C8C; font-size: 12.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+columnview.track-table > header { background: transparent; border-bottom: 1px solid {{hairline}}; }
+columnview.track-table > header > button, columnview.track-table > header > button label { color: {{muted}}; font-size: 12.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
 columnview.track-table > listview > row { border-radius: 8px; background: transparent; min-height: 50px; }
-columnview.track-table > listview > row:hover { background: #0E0E0E; }
-columnview.track-table label.playing { color: {{accent}}; }
+columnview.track-table > listview > row:hover { background: {{surface}}; }
+columnview.track-table label.playing { color: {{accent_text}}; }
 columnview.track-table label.time { font-size: inherit; } /* same size as title and album (Justin 12-08) */
 columnview.track-table.with-thumbs > listview > row { min-height: 58px; }
 /* list thumbnails: small, square, radius 6 (the same as Android's song rows and the player bar cover) */
 .cover.thumb { border-radius: 6px; }
-.thumb-now { background: rgba(0,0,0,.6); color: {{accent}}; border-radius: 6px; }
+.thumb-now { background: rgba(0,0,0,.6); color: {{accent}}; border-radius: 6px; } /*pic*/
 button.heart { min-width: 28px; min-height: 28px; padding: 0; }
 
 /* now-playing panel */
-.now-panel { background: #0E0E0E; border-left: 1px solid #1A1A1A; }
+.now-panel { background: {{surface}}; border-left: 1px solid {{hairline}}; }
 .now-panel .cover.big { border-radius: 8px; }
 /* under 720 px Now Playing is the whole window: no divider line */
-.w-narrow .now-panel, .w-phone .now-panel, .w-tiny .now-panel { border-left: none; background: #000000; }
+.w-narrow .now-panel, .w-phone .now-panel, .w-tiny .now-panel { border-left: none; background: {{bg}}; }
 listview.queue { background: transparent; }
 listview.queue > row { border-radius: 10px; background: transparent; padding: 0; }
-listview.queue > row:hover { background: #0E0E0E; }
+listview.queue > row:hover { background: {{surface}}; }
 .queue-row { padding: 5px 8px; border-radius: 10px; }
-.queue-row.current { background: #141414; }
+.queue-row.current { background: {{raised}}; }
 .queue-row.drop-target { box-shadow: inset 0 2px 0 {{accent}}; }
-.queue-handle, .queue-remove { opacity: 0; color: #8C8C8C; transition: opacity 120ms ease; }
+.queue-handle, .queue-remove { opacity: 0; color: {{muted}}; transition: opacity 120ms ease; }
 .queue-row:hover .queue-handle, .queue-row:hover .queue-remove { opacity: 1; }
 .artist-link { padding-left: 0; padding-right: 0; min-height: 0; }
 
 /* mini player */
-.mini-view { background: #000000; border-radius: 12px; }
-.mini-art { border-radius: 0; background: #141414; }
-.mini-scrim { background: linear-gradient(to bottom, rgba(0,0,0,0.0) 28%, rgba(0,0,0,0.55) 58%, rgba(0,0,0,0.94) 100%); }
-.mini-big-title { font-size: 18px; font-weight: 800; color: #F2F2F2; }
-.mini-big-artist { font-size: 13px; color: #A6A6A6; }
-button.mini-btn { color: #F2F2F2; min-width: 40px; min-height: 40px; }
+.mini-view { background: #000000; border-radius: 12px; } /*pic*/
+.mini-art { border-radius: 0; background: #141414; } /*pic*/
+.mini-scrim { background: linear-gradient(to bottom, rgba(0,0,0,0.0) 28%, rgba(0,0,0,0.55) 58%, rgba(0,0,0,0.94) 100%); } /*pic*/
+.mini-big-title { font-size: 18px; font-weight: 800; color: #F2F2F2; } /*pic*/
+.mini-big-artist { font-size: 13px; color: #A6A6A6; } /*pic*/
+button.mini-btn { color: #F2F2F2; min-width: 40px; min-height: 40px; } /*pic*/
 button.mini-btn.mini-play { background: {{accent}}; color: {{on_accent}}; min-width: 48px; min-height: 48px; }
 button.mini-btn.mini-play:hover { background: {{accent_hover}}; }
 .mini-progress { min-height: 2px; }
 .mini-progress trough, .mini-progress progress { min-height: 2px; border-radius: 0; }
-.mini-progress trough { background: rgba(255,255,255,0.22); }
+.mini-progress trough { background: rgba(255,255,255,0.22); } /*pic*/
 .mini-progress progress { background: {{accent}}; }
 
 /* drag handles on the inner edge of the resizable sidebars */
@@ -210,13 +210,13 @@ button.mini-btn.mini-play:hover { background: {{accent_hover}}; }
 /* ---- responsive layout (2026-12) ---- */
 
 /* scrim under the overlay panel and the drawer */
-.scrim { background: rgba(0, 0, 0, 0.6); }
+.scrim { background: rgba(0, 0, 0, {{scrim}}); }
 
 /* the 64 px rail */
-.rail { background: #0E0E0E; border-right: 1px solid #1A1A1A; }
-button.rail-btn { border-radius: 12px; padding: 0; color: #A6A6A6; }
-button.rail-btn:hover { background: #141414; color: #F2F2F2; }
-button.rail-btn.selected { background: #141414; color: {{accent}}; }
+.rail { background: {{surface}}; border-right: 1px solid {{hairline}}; }
+button.rail-btn { border-radius: 12px; padding: 0; color: {{text2}}; }
+button.rail-btn:hover { background: {{raised}}; color: {{text}}; }
+button.rail-btn.selected { background: {{raised}}; color: {{accent_text}}; }
 button.rail-pin { padding: 0; min-width: 36px; min-height: 36px; border-radius: 8px; }
 
 /* Library tabs in their own row (Narrow, Phone) */
@@ -230,17 +230,17 @@ button.rail-pin { padding: 0; min-width: 36px; min-height: 36px; border-radius: 
 .w-narrow .page-title, .w-phone .page-title { font-size: 20px; }
 
 /* the Search page's field */
-entry.page-search, searchentry.page-search { min-height: 40px; background: #0E0E0E; border-radius: 10px; }
+entry.page-search, searchentry.page-search { min-height: 40px; background: {{surface}}; border-radius: 10px; }
 
 /* Mobile view (under 720 px): the Android layout. Bottom tabs = Material NavigationBar (80 px, 12 px labels, accent
    when selected, no indicator pill); the header is just the back arrow, a page title and the menu. */
-.tab-bar { background: #000000; }
-button.tab-btn { border-radius: 0; padding: 0; min-height: 80px; color: #A6A6A6; background: none; box-shadow: none; }
+.tab-bar { background: {{bg}}; }
+button.tab-btn { border-radius: 0; padding: 0; min-height: 80px; color: {{text2}}; background: none; box-shadow: none; }
 button.tab-btn:hover, button.tab-btn:active { background: none; }
-button.tab-btn label.tab-label { font-size: 12px; font-weight: 500; color: #A6A6A6; }
+button.tab-btn label.tab-label { font-size: 12px; font-weight: 500; color: {{text2}}; }
 window.w-tiny button.tab-btn label.tab-label { font-size: 11px; }
-button.tab-btn.selected label.tab-label { color: {{accent}}; }
-.w-narrow headerbar, .w-phone headerbar { background: #000000; box-shadow: none; border-bottom: none; }
+button.tab-btn.selected label.tab-label { color: {{accent_text}}; }
+.w-narrow headerbar, .w-phone headerbar { background: {{bg}}; box-shadow: none; border-bottom: none; }
 .w-narrow .crumbs, .w-phone .crumbs { font-size: 28px; font-weight: 700; margin-left: 8px; }
 
 /* Round icon buttons next to the Play pill (album and playlist headers): a true circle, as tall as the pill. */
@@ -249,7 +249,7 @@ button.tab-btn.selected label.tab-label { color: {{accent}}; }
 /* Mixes (docs/design.md, "Mixes"): generated covers */
 .mix-cover { border-radius: 8px; }
 .mix-stereo { color: {{accent}}; font-weight: 700; }
-.mix-name { color: #F2F2F2; font-weight: 700; }
+.mix-name { color: #F2F2F2; font-weight: 700; } /*pic*/
 .mix-number { color: {{accent}}; font-weight: 700; }
 button.mix-row { border-radius: 8px; padding: 2px 4px; }
 
@@ -258,27 +258,27 @@ button.mix-row { border-radius: 8px; padding: 2px 4px; }
 .stat-hero { font-size: 40px; font-weight: 800; }
 .stat-h { font-size: 17px; font-weight: 700; }
 .stat-name { font-size: 15px; font-weight: 600; }
-.stat-sub { font-size: 13px; color: #A6A6A6; }
-.stat-key { font-size: 14px; color: #A6A6A6; }
-.stat-dates { font-size: 15px; color: #F2F2F2; }
-.stat-compare { font-size: 14px; color: {{accent}}; }
-.stat-change { color: #A6A6A6; }
-.stat-rank { font-size: 15px; font-weight: 700; color: #8C8C8C; }
+.stat-sub { font-size: 13px; color: {{text2}}; }
+.stat-key { font-size: 14px; color: {{text2}}; }
+.stat-dates { font-size: 15px; color: {{text}}; }
+.stat-compare { font-size: 14px; color: {{accent_text}}; }
+.stat-change { color: {{text2}}; }
+.stat-rank { font-size: 15px; font-weight: 700; color: {{muted}}; }
 .stat-num { font-variant-numeric: tabular-nums; }
-.stat-card { background: #141414; border-radius: 12px; padding: 14px 16px; }
+.stat-card { background: {{raised}}; border-radius: 12px; padding: 14px 16px; }
 .stat-chips { padding: 0; }
 button.stat-row-btn { padding: 4px 6px; border-radius: 10px; min-height: 0; }
-button.stat-row-btn:hover { background: #0E0E0E; }
-.cal-chip, menubutton.cal-chip > button { border-radius: 999px; background: #141414; min-height: 34px; padding: 0 12px; }
+button.stat-row-btn:hover { background: {{surface}}; }
+.cal-chip, menubutton.cal-chip > button { border-radius: 999px; background: {{raised}}; min-height: 34px; padding: 0 12px; }
 button.cal-chip.picked, menubutton.cal-chip.picked > button { background: {{accent}}; color: {{on_accent}}; }
-.wrapped-pill { border-radius: 999px; background: {{accent_wash}}; color: {{accent}}; font-weight: 700; min-height: 34px; padding: 0 14px; }
-.wrapped-banner { color: {{accent}}; font-weight: 600; padding-left: 0; }
-.wrapped-year { background: #141414; border-radius: 10px; padding: 10px 14px; }
-.week-card { background: #0E0E0E; border-radius: 14px; padding: 14px 16px; }
-.week-card:hover { background: #141414; }
+.wrapped-pill { border-radius: 999px; background: {{accent_wash}}; color: {{accent_text}}; font-weight: 700; min-height: 34px; padding: 0 14px; }
+.wrapped-banner { color: {{accent_text}}; font-weight: 600; padding-left: 0; }
+.wrapped-year { background: {{raised}}; border-radius: 10px; padding: 10px 14px; }
+.week-card { background: {{surface}}; border-radius: 14px; padding: 14px 16px; }
+.week-card:hover { background: {{raised}}; }
 .week-time { font-size: 26px; font-weight: 800; }
 .offline-chip toggle:last-child { opacity: 0.45; }
-.wrapped-dialog { background: #000000; }
+.wrapped-dialog { background: #000000; } /*pic*/
 
 /* range picker buttons: narrow enough for a 4-column month grid on a phone */
 button.pick-btn { min-width: 0; padding: 6px 6px; }
@@ -286,48 +286,48 @@ button.pick-btn { min-width: 0; padding: 6px 6px; }
 /* Lyrics view (docs/design.md, "Lyrics (shared)"). Past lines are dimmed, the current one is full white, the rest quiet. */
 /* Now Playing tabs (Queue | Lyrics): a compact two-option switcher */
 .np-tabs toggle { font-size: 13px; font-weight: 600; }
-.np-tabs toggle:checked { color: {{accent}}; }
-.tab-clear { font-size: 13px; font-weight: 600; color: {{accent}}; min-height: 28px; padding: 0 10px; }
+.np-tabs toggle:checked { color: {{accent_text}}; }
+.tab-clear { font-size: 13px; font-weight: 600; color: {{accent_text}}; min-height: 28px; padding: 0 10px; }
 .queue-caption { font-size: 14px; }
 .queue-heading { font-size: 16px; font-weight: 700; }
 /* the lyric lines: one colour, three strengths; only the opacity animates */
-.lyric-line { color: #F2F2F2; opacity: 0.6; font-size: 17px; font-weight: 700; line-height: 1.4; padding: 5px 8px; border-radius: 8px; transition: opacity 250ms ease, background 120ms ease; }
+.lyric-line { color: {{text}}; opacity: 0.6; font-size: 17px; font-weight: 700; line-height: 1.4; padding: 5px 8px; border-radius: 8px; transition: opacity 250ms ease, background 120ms ease; }
 .lyric-past { opacity: 0.35; }
 .lyric-now { opacity: 1; }
-.lyric-line.synced:hover { opacity: 1; background: #141414; }
+.lyric-line.synced:hover { opacity: 1; background: {{raised}}; }
 .lyrics-full .lyric-line { font-size: 20px; }
 /* unsynced: the same type, nothing lit */
 .lyric-line.lyric-plain { opacity: 1; }
 .lyric-gap { padding: 0; }
 .lyrics-hint { font-size: 13px; font-weight: 400; }
 .lyrics-scroll { background: transparent; }
-.lyrics-fade-top { background-image: linear-gradient(to bottom, #0E0E0E, rgba(14, 14, 14, 0)); }
-.lyrics-fade-bottom { background-image: linear-gradient(to top, #0E0E0E, rgba(14, 14, 14, 0)); }
-.w-narrow .lyrics-fade-top, .w-phone .lyrics-fade-top, .w-tiny .lyrics-fade-top { background-image: linear-gradient(to bottom, #000000, rgba(0, 0, 0, 0)); }
-.w-narrow .lyrics-fade-bottom, .w-phone .lyrics-fade-bottom, .w-tiny .lyrics-fade-bottom { background-image: linear-gradient(to top, #000000, rgba(0, 0, 0, 0)); }
-button.lyrics-resume { background: #141414; color: {{accent}}; border: 1px solid #262626; border-radius: 17px; min-height: 32px; padding: 0 14px; font-size: 13px; font-weight: 600; }
-button.lyrics-resume:hover { background: #1A1A1A; }
+.lyrics-fade-top { background-image: linear-gradient(to bottom, {{surface}}, alpha({{surface}}, 0)); }
+.lyrics-fade-bottom { background-image: linear-gradient(to top, {{surface}}, alpha({{surface}}, 0)); }
+.w-narrow .lyrics-fade-top, .w-phone .lyrics-fade-top, .w-tiny .lyrics-fade-top { background-image: linear-gradient(to bottom, {{bg}}, alpha({{bg}}, 0)); }
+.w-narrow .lyrics-fade-bottom, .w-phone .lyrics-fade-bottom, .w-tiny .lyrics-fade-bottom { background-image: linear-gradient(to top, {{bg}}, alpha({{bg}}, 0)); }
+button.lyrics-resume { background: {{raised}}; color: {{accent_text}}; border: 1px solid {{track}}; border-radius: 17px; min-height: 32px; padding: 0 14px; font-size: 13px; font-weight: 600; }
+button.lyrics-resume:hover { background: {{hairline}}; }
 .lyrics-status { background: transparent; }
-.lyrics-status image.icon, .lyrics-status .icon { -gtk-icon-size: 40px; color: #8C8C8C; opacity: 1; margin-bottom: 4px; }
-.lyrics-status .title { font-size: 16px; font-weight: 600; color: #A6A6A6; }
+.lyrics-status image.icon, .lyrics-status .icon { -gtk-icon-size: 40px; color: {{muted}}; opacity: 1; margin-bottom: 4px; }
+.lyrics-status .title { font-size: 16px; font-weight: 600; color: {{text2}}; }
 .lyrics-credit { letter-spacing: 0.2px; }
 /* the full-window lyrics header: a 40 px thumbnail, the title over the artist */
 .lyrics-head-title { font-size: 15px; font-weight: 600; }
-.lyrics-head-artist { font-size: 13px; color: #A6A6A6; }
+.lyrics-head-artist { font-size: 13px; color: {{text2}}; }
 .cover.lyrics-thumb { border-radius: 6px; }
 /* the bottom row: Lyrics on the left, Queue on the right */
-button.bottom-btn { font-size: 13px; font-weight: 600; color: #A6A6A6; min-height: 36px; padding: 0 12px; }
-button.bottom-btn:hover { color: #F2F2F2; }
-button.bottom-btn.on { color: {{accent}}; }
+button.bottom-btn { font-size: 13px; font-weight: 600; color: {{text2}}; min-height: 36px; padding: 0 12px; }
+button.bottom-btn:hover { color: {{text}}; }
+button.bottom-btn.on { color: {{accent_text}}; }
 
-.dc-letter { border-radius: 8px; font-weight: 700; color: rgba(255,255,255,0.92); box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
+.dc-letter { border-radius: 8px; font-weight: 700; color: rgba(255,255,255,0.92); box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); } /*pic*/
 .dc-letter.dc-round { border-radius: 999px; }
-button.tile-request { min-width: 32px; min-height: 32px; padding: 0; border-radius: 999px; background: #1E1E1E; color: #F2F2F2; box-shadow: 0 0 0 1px rgba(255,255,255,.28), 0 1px 6px rgba(0,0,0,.5); }
+button.tile-request { min-width: 32px; min-height: 32px; padding: 0; border-radius: 999px; background: #1E1E1E; color: #F2F2F2; box-shadow: 0 0 0 1px rgba(255,255,255,.28), 0 1px 6px rgba(0,0,0,.5); } /*pic*/
 button.tile-request:hover { background: {{accent}}; color: {{on_accent}}; }
 button.tile-request.done, button.tile-request.done:disabled { background: {{accent}}; color: {{on_accent}}; opacity: 1; }
 button.tile-request:disabled { opacity: 1; }
-button.tile-more { min-width: 28px; min-height: 28px; padding: 0; border-radius: 999px; background: rgba(20,20,20,.72); color: #F2F2F2; box-shadow: 0 0 0 1px rgba(255,255,255,.22); }
-button.tile-more:hover { background: #1E1E1E; }
+button.tile-more { min-width: 28px; min-height: 28px; padding: 0; border-radius: 999px; background: rgba(20,20,20,.72); color: #F2F2F2; box-shadow: 0 0 0 1px rgba(255,255,255,.22); } /*pic*/
+button.tile-more:hover { background: #1E1E1E; } /*pic*/
 .dc-photo { border-radius: 999px; overflow: hidden; }
 .dc-tint0 { background: #B4571F; }
 .dc-tint1 { background: #2F8F6B; }
@@ -340,19 +340,19 @@ button.tile-more:hover { background: #1E1E1E; }
 .discover-entry .dim { font-weight: 400; }
 
 /* Requests */
-.rq-pill { border-radius: 999px; padding: 3px 11px; font-size: 12px; font-weight: 600; background: rgba(255,255,255,.08); color: #D0D0D0; }
-.rq-pill.rq-accent { background: rgba({{accent_rgb}},.16); color: {{accent}}; }
-.rq-pill.rq-ready { background: rgba(74,190,130,.16); color: #5CCB93; }
-.rq-pill.rq-warm { background: rgba(232,128,70,.16); color: #F0955C; }
+.rq-pill { border-radius: 999px; padding: 3px 11px; font-size: 12px; font-weight: 600; background: rgba({{ink_rgb}},.08); color: {{text2}}; }
+.rq-pill.rq-accent { background: rgba({{accent_rgb}},{{a16}}); color: {{accent_text}}; }
+.rq-pill.rq-ready { background: alpha({{success}},.16); color: {{success}}; }
+.rq-pill.rq-warm { background: alpha({{warning}},.16); color: {{warning}}; }
 progressbar.rq-bar { min-width: 110px; }
 progressbar.rq-bar trough, progressbar.rq-bar progress { min-height: 3px; border-radius: 3px; }
-progressbar.rq-bar trough { background: rgba(255,255,255,.12); }
+progressbar.rq-bar trough { background: rgba({{ink_rgb}},.12); }
 progressbar.rq-bar progress { background: {{accent}}; }
-togglebutton.rq-chip { border-radius: 999px; padding: 4px 16px; background: rgba(255,255,255,.07); box-shadow: none; }
+togglebutton.rq-chip { border-radius: 999px; padding: 4px 16px; background: rgba({{ink_rgb}},.07); box-shadow: none; }
 togglebutton.rq-chip:checked { background: {{accent}}; color: {{on_accent}}; }
-.rq-row { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.rq-row { padding: 6px 0; border-bottom: 1px solid rgba({{ink_rgb}},.06); }
 button.rq-row-btn { padding: 4px 6px; border-radius: 12px; }
 .rq-checklist checkbutton { padding: 3px 0; }
 
 /* genre map: the focused genre's card */
-.genre-map-card { background: #141414; border: 1px solid #262626; border-radius: 14px; padding: 10px 14px 10px 16px; box-shadow: 0 4px 16px rgba(0,0,0,.6); }
+.genre-map-card { background: {{raised}}; border: 1px solid {{track}}; border-radius: 14px; padding: 10px 14px 10px 16px; box-shadow: 0 4px 16px rgba(0,0,0,.6); }

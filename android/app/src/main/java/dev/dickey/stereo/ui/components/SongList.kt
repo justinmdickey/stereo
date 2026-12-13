@@ -39,6 +39,7 @@ import dev.dickey.stereo.api.Song
 import dev.dickey.stereo.playback.PlaySource
 import dev.dickey.stereo.ui.playlists.AddToPlaylistDialog
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.TextPrimary
 import dev.dickey.stereo.ui.theme.TextSecondary
@@ -84,14 +85,14 @@ fun SelectionActionBar(
     Row(Modifier.fillMaxWidth().background(Raised).padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         StereoIconButton(StereoIcons.Close, "Stop selecting", onClose)
         Text("$count selected", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        StereoIconButton(StereoIcons.Play, "Play", { onPlay(false) }, tint = Accent)
+        StereoIconButton(StereoIcons.Play, "Play", { onPlay(false) }, tint = AccentText)
         Box {
-            StereoIconButton(StereoIcons.Queue, "Add to queue", { queueMenu = true }, tint = Accent)
+            StereoIconButton(StereoIcons.Queue, "Add to queue", { queueMenu = true }, tint = AccentText)
             DropdownMenu(queueMenu, onDismissRequest = { queueMenu = false }, containerColor = Raised) {
                 QueueMenuItems(onDone = { queueMenu = false }) { next -> onQueue(next) }
             }
         }
-        StereoIconButton(R.drawable.ic_playlist_add, "Add to playlist", onPlaylist, tint = Accent)
+        StereoIconButton(R.drawable.ic_playlist_add, "Add to playlist", onPlaylist, tint = AccentText)
         Box {
             StereoIconButton(StereoIcons.More, "More", { more = true }, tint = TextSecondary)
             DropdownMenu(more, onDismissRequest = { more = false }, containerColor = Raised) {
@@ -177,10 +178,10 @@ fun SongRow(
         // does not move, so the row stays the same height whether it is selected or not.
         Box(contentAlignment = Alignment.Center) {
             Box(Modifier.alpha(if (selected) 0f else 1f)) { leading() }
-            if (selected) Icon(StereoIcons.Check, contentDescription = "Selected", tint = Accent, modifier = Modifier.size(SELECT_CHECK_SIZE))
+            if (selected) Icon(StereoIcons.Check, contentDescription = "Selected", tint = AccentText, modifier = Modifier.size(SELECT_CHECK_SIZE))
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (current) Accent else TextPrimary)
+            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (current) AccentText else TextPrimary)
             if (!subtitle.isNullOrEmpty()) {
                 Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, color = TextSecondary, style = MaterialTheme.typography.bodySmall)
             }

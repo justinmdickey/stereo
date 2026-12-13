@@ -64,7 +64,7 @@ fun HomeStatsCard(onOpen: () -> Unit, onWrapped: (String) -> Unit) {
         }
         MiniBars(week.activity.series.takeLast(7).map { it.minutes }, Modifier.fillMaxWidth().height(36.dp))
         if (wrappedYear != null) {
-            Text("Your $wrappedYear Wrapped is ready", Modifier.clickable(onClickLabel = "Open $wrappedYear Wrapped") { onWrapped("$wrappedYear") }.padding(top = 4.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = dev.dickey.stereo.ui.theme.Accent)
+            Text("Your $wrappedYear Wrapped is ready", Modifier.clickable(onClickLabel = "Open $wrappedYear Wrapped") { onWrapped("$wrappedYear") }.padding(top = 4.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = dev.dickey.stereo.ui.theme.AccentText)
         }
     }
 }

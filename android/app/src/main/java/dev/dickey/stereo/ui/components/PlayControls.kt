@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import dev.dickey.stereo.LocalContainer
 import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.Motion
 import dev.dickey.stereo.ui.theme.StereoIcons
@@ -46,14 +47,14 @@ import dev.dickey.stereo.ui.theme.TextSecondary
 fun PlayControls(onPlay: () -> Unit, modifier: Modifier = Modifier, busy: Boolean = false, leading: @Composable RowScope.() -> Unit = {}) {
     val playback = LocalContainer.current.playback
     val shuffle by playback.shuffleOn.collectAsState()
-    val tint by animateColorAsState(if (shuffle) Accent else TextSecondary, tween(Motion.QUICK), label = "shuffleTint")
+    val tint by animateColorAsState(if (shuffle) AccentText else TextSecondary, tween(Motion.QUICK), label = "shuffleTint")
     val dot by animateFloatAsState(if (shuffle) 1f else 0f, tween(Motion.QUICK), label = "shuffleDot")
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         leading()
         Spacer(Modifier.weight(1f))
         Box(contentAlignment = Alignment.Center) {
             StereoIconButton(StereoIcons.Shuffle, if (shuffle) "Shuffle on" else "Shuffle off", { playback.setShuffle(!shuffle) }, tint = tint, circle = true)
-            Box(Modifier.align(Alignment.BottomCenter).offset(y = (-8).dp).size(4.dp).scale(dot).clip(CircleShape).background(Accent))
+            Box(Modifier.align(Alignment.BottomCenter).offset(y = (-8).dp).size(4.dp).scale(dot).clip(CircleShape).background(AccentText))
         }
         Spacer(Modifier.width(8.dp))
         val press = remember { MutableInteractionSource() }

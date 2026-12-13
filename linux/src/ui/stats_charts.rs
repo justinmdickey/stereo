@@ -87,7 +87,7 @@ pub fn rounded(cr: &Context, x: f64, y: f64, w: f64, h: f64, r: f64) {
 
 /// A proportion bar: the #262626 track and the fill.
 pub fn bar(cr: &Context, w: f64, h: f64, frac: f64, fill: &str) {
-    set(cr, tok::TRACK);
+    set(cr, tok::track());
     rounded(cr, 0.0, 0.0, w, h, h / 2.0);
     let _ = cr.fill();
     let fw = (w * frac.clamp(0.0, 1.0)).max(if frac > 0.0 { h } else { 0.0 });
@@ -121,13 +121,13 @@ pub fn activity(cr: &Context, w: f64, h: f64, vals: &[f64], labels: &[Option<Str
     for (i, v) in vals.iter().enumerate() {
         let x = slot * i as f64 + (slot - bw) / 2.0;
         let bh = if max > 0.0 && *v > 0.0 { (ch * v / max).max(3.0) } else { 2.0 };
-        set(cr, if Some(i) == peak { tok::accent() } else if *v > 0.0 { tok::data_mid() } else { tok::TRACK });
+        set(cr, if Some(i) == peak { tok::accent() } else if *v > 0.0 { tok::data_mid() } else { tok::track() });
         rounded(cr, x, ch - bh, bw, bh, (bw / 4.0).min(3.0));
         let _ = cr.fill();
         if let Some(Some(l)) = labels.get(i) {
             let tw = text_width(cr, l, 11.0, false);
             let cx = (slot * i as f64 + slot / 2.0).clamp(tw / 2.0, w - tw / 2.0);
-            text(cr, l, cx, h - 4.0, 11.0, false, tok::MUTED, 1);
+            text(cr, l, cx, h - 4.0, 11.0, false, tok::muted(), 1);
         }
     }
 }
@@ -140,7 +140,7 @@ pub fn clock(cr: &Context, w: f64, h: f64, grid: &[Vec<f64>]) {
     let ch = (h - bottom) / 7.0;
     let max = grid.iter().flatten().cloned().fold(0.0, f64::max);
     for (d, row) in grid.iter().take(7).enumerate() {
-        text(cr, ["M", "T", "W", "T", "F", "S", "S"][d], 0.0, ch * d as f64 + ch * 0.5 + 4.0, 11.0, false, tok::MUTED, 0);
+        text(cr, ["M", "T", "W", "T", "F", "S", "S"][d], 0.0, ch * d as f64 + ch * 0.5 + 4.0, 11.0, false, tok::muted(), 0);
         for hr in 0..24 {
             let v = row.get(hr).copied().unwrap_or(0.0);
             set(cr, tok::clock_steps()[clock_step(v, max)]);
@@ -149,7 +149,7 @@ pub fn clock(cr: &Context, w: f64, h: f64, grid: &[Vec<f64>]) {
         }
     }
     for (hr, l) in [(0, "12a"), (6, "6a"), (12, "12p"), (18, "6p")] {
-        text(cr, l, left + cw * hr as f64, h - 2.0, 11.0, false, tok::MUTED, 0);
+        text(cr, l, left + cw * hr as f64, h - 2.0, 11.0, false, tok::muted(), 0);
     }
 }
 

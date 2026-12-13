@@ -2,7 +2,7 @@
 
 ## Design tokens
 
-Approved from the mockups. Dark only; OLED black background.
+Approved from the mockups. Dark (OLED black) is the default; a Light theme exists since 2026-12 and is picked in Settings > Appearance > Theme (System / Light / Dark). Values below are the dark column; the light column follows.
 
 | Token       | Value     | Use                        |
 |-------------|-----------|----------------------------|
@@ -19,6 +19,37 @@ Approved from the mockups. Dark only; OLED black background.
 | data high   | accent at 72% over black (`#A98634` in Gold) | Chart marks only, never text |
 | accent dim  | accent at 25% over black (`#3A2F14` in Gold) | Quiet fills (clock step, DJ break) |
 
+- **Theme (both apps):** Settings > Appearance (Preferences > Appearance on Linux) has **Theme** above Accent, a choice row:
+  System, Light, Dark. Applied live and saved (Android: `ui` preferences, `theme`; Linux: `config.json`, `theme`, both the
+  label). Default Dark; an unknown saved value means Dark. System follows the phone or the desktop. Android keeps the tokens in
+  `Color.kt` (`Palette.DARK` / `Palette.LIGHT`, read live through `ThemeState`); Linux in `linux/src/theme.rs`, with
+  `assets/style.css` placeholders and libadwaita's colour scheme (force dark / force light / follow).
+
+  | Token     | Dark      | Light     |
+  |-----------|-----------|-----------|
+  | background| `#000000` | `#F1F1EE` |
+  | surface   | `#0E0E0E` | `#F9F9F7` |
+  | raised    | `#141414` | `#FFFFFF` |
+  | hairline  | `#1A1A1A` | `#E4E4E0` |
+  | track     | `#262626` | `#D6D6D1` |
+  | text      | `#F2F2F2` | `#161616` |
+  | secondary | `#A6A6A6` | `#575757` |
+  | muted     | `#8C8C8C` | `#696969` |
+  | error     | `#CF6679` | `#B3261E` |
+  | success   | `#22C55E` | `#157A3C` |
+  | warning   | `#F59E0B` | `#A3530A` |
+  | info      | `#3B82F6` | `#1F5FCC` |
+
+  Scrim is black at 60% (40% in light; 60% over pictures in both). Accent fills and the black on-accent ink are the same in both
+  themes. Accent used as **foreground** (text, icons, thin lines) goes through `accentText`: the swatch in dark; in light Orange
+  `#AC5002`, Red `#C53046`, Pink `#B0417D`, Purple `#7950D2`, Blue `#1A68CC`, Teal `#03776D`, Green `#017C1C`, and **Gold stays
+  bright `#E9B949`** by decision. Derived tones (dim, data mid, data high, the 13%/20% wash) mix over the current ground, not
+  over black. Text drawn on artwork and on the generated dark mix covers stays light (`OnArt`). No literal black or white
+  anywhere outside the theme files; Android has a guard test with an allow-list.
+  **Stays dark in every theme:** the Wrapped share image and the Linux Wrapped cards, the Android system splash and XML window
+  background (before Compose draws), the launcher icon, widget picker previews, the mix cover art. Not live on Linux until a page
+  is rebuilt: the mobile header's back-arrow icon. Dev note: the emulator reaches a mock server via `adb reverse`, then use
+  `http://127.0.0.1:PORT`.
 - **Accent swap (both apps):** Settings > Appearance (Preferences > Appearance on Linux) has **Accent**, a row of eight round
   swatches, the picked one ringed with a check. Gold `#E9B949` (default), Orange `#F08A4B`, Red `#E5646E`, Pink `#E883B5`,
   Purple `#A98BFF`, Blue `#5B9BF5`, Teal `#3CC4B5`, Green `#6CC56F` (the same set as the Widgets app; each has at least 4.5:1

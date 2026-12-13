@@ -1,5 +1,6 @@
 mod ai_playlist;
 mod accent;
+mod theme;
 mod api;
 mod art;
 mod config;
@@ -37,7 +38,7 @@ fn main() -> gtk::glib::ExitCode {
         .application_id(APP_ID)
         .flags(gio::ApplicationFlags::default())
         .build();
-    app.connect_startup(|_| ui::setup_style(config::load_config().accent.as_deref()));
+    app.connect_startup(|_| { let c = config::load_config(); ui::setup_style(c.accent.as_deref(), c.theme.as_deref()) });
     app.connect_activate(ui::activate);
     app.run()
 }

@@ -8,14 +8,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
+/** The placeholder ink of a vector icon: always tinted at the call site, so it never shows as black. */
+val IconInk = Color(0xFF000000)
+
 /** The mockups' own 24×24 line icons, built from their SVG path data so the app matches them exactly. */
 object StereoIcons {
     private fun build(path: String, filled: Boolean, strokeWidth: Float): ImageVector =
         ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
                 pathData = addPathNodes(path),
-                fill = if (filled) SolidColor(Color.Black) else null,
-                stroke = if (filled) null else SolidColor(Color.Black),
+                fill = if (filled) SolidColor(IconInk) else null,
+                stroke = if (filled) null else SolidColor(IconInk),
                 strokeLineWidth = strokeWidth,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,

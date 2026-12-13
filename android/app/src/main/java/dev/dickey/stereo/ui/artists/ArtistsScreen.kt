@@ -118,6 +118,7 @@ import dev.dickey.stereo.ui.components.AlbumTile
 import dev.dickey.stereo.ui.components.InitialAvatar
 import dev.dickey.stereo.ui.components.LoadView
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.TextSecondary
 
 /** The artist list under Library → Artists: recent shelf, header (sort + grid/list), then the artists; A–Z also gets a letter scroller. */
@@ -218,7 +219,7 @@ fun ArtistsScreen(onArtist: (String) -> Unit, showTitle: Boolean = true) {
                                 DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }, containerColor = Raised) {
                                     ArtistListSort.entries.forEach { option ->
                                         DropdownMenuItem(
-                                            text = { Text(option.label, color = if (option == sort) Accent else TextPrimary) },
+                                            text = { Text(option.label, color = if (option == sort) AccentText else TextPrimary) },
                                             onClick = { sortMenu = false; sort = option; with(UiPrefs) { prefs.putEnum(UiPrefs.ARTISTS_SORT, option) } },
                                         )
                                     }
@@ -240,7 +241,7 @@ fun ArtistsScreen(onArtist: (String) -> Unit, showTitle: Boolean = true) {
                 ) { entry ->
                     when (entry) {
                         is ArtistEntry.Header ->
-                            Text(entry.letter, color = Accent, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
+                            Text(entry.letter, color = AccentText, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
                         is ArtistEntry.Item -> {
                             val artist = entry.artist
                             val tap: (String) -> Unit = { if (selecting) toggle(it) else onArtist(it) }
@@ -319,7 +320,7 @@ private fun ArtistTile(artist: Artist, onClick: (String) -> Unit, onArtist: (Str
             Box(contentAlignment = Alignment.Center) {
                 InitialAvatar(artist.name, artist.coverArt, size = avatar, sizePx = 360)
                 if (selected) Box(Modifier.size(avatar).clip(CircleShape).background(Accent.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
-                    Icon(StereoIcons.Check, contentDescription = "Selected", tint = Color.Black, modifier = Modifier.size(32.dp))
+                    Icon(StereoIcons.Check, contentDescription = "Selected", tint = OnAccent, modifier = Modifier.size(32.dp))
                 }
             }
             Text(artist.name, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
@@ -384,7 +385,7 @@ private fun AlphabetScroller(present: Set<String>, onLetter: (String) -> Unit, m
                         Text(
                             label, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false,
                             modifier = Modifier.wrapContentHeight(unbounded = true),
-                            color = when { l == active -> Accent; label == "\u2022" -> Track; l in present -> TextPrimary; else -> Track },
+                            color = when { l == active -> AccentText; label == "\u2022" -> Track; l in present -> TextPrimary; else -> Track },
                         )
                     }
                 }
@@ -435,7 +436,7 @@ fun ArtistRow(
         Box(contentAlignment = Alignment.Center) {
             InitialAvatar(artist.name, artist.coverArt)
             if (selected) Box(Modifier.size(44.dp).clip(CircleShape).background(Accent.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
-                Icon(StereoIcons.Check, contentDescription = "Selected", tint = Color.Black, modifier = Modifier.size(20.dp))
+                Icon(StereoIcons.Check, contentDescription = "Selected", tint = OnAccent, modifier = Modifier.size(20.dp))
             }
         }
         Spacer(Modifier.width(12.dp))
@@ -571,14 +572,14 @@ private fun AlbumSortButton() {
     var open by remember { mutableStateOf(false) }
     Box {
         TextButton(onClick = { open = true }) {
-            Text("Sort: " + AlbumSortChoice.current.label, color = Accent)
+            Text("Sort: " + AlbumSortChoice.current.label, color = AccentText)
             Spacer(Modifier.width(4.dp))
-            Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, tint = Accent, modifier = Modifier.size(18.dp))
+            Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, tint = AccentText, modifier = Modifier.size(18.dp))
         }
         DropdownMenu(open, onDismissRequest = { open = false }, containerColor = Raised) {
             AlbumSort.entries.forEach { sort ->
                 DropdownMenuItem(
-                    text = { Text(sort.label, color = if (sort == AlbumSortChoice.current) Accent else MaterialTheme.colorScheme.onSurface) },
+                    text = { Text(sort.label, color = if (sort == AlbumSortChoice.current) AccentText else MaterialTheme.colorScheme.onSurface) },
                     onClick = { AlbumSortChoice.current = sort; open = false },
                 )
             }

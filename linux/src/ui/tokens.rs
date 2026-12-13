@@ -1,12 +1,26 @@
 //! Design tokens (docs/design.md, "Colours"): the stats charts and Wrapped cards draw with these. `DATA_MID` and
 //! `DATA_HIGH` are data-only tones for marks, never for text.
 
-pub const BG: &str = "#000000";
-pub const SURFACE: &str = "#141414";
-pub const TRACK: &str = "#262626";
-pub const TEXT: &str = "#F2F2F2";
-pub const TEXT_SECONDARY: &str = "#A6A6A6";
-pub const MUTED: &str = "#8C8C8C";
+// Neutrals follow the live theme (`crate::theme`, Preferences > Appearance > Theme); call these at draw time.
+pub fn bg() -> &'static str {
+    crate::theme::palette().bg
+}
+pub fn track() -> &'static str {
+    crate::theme::palette().track
+}
+pub fn text() -> &'static str {
+    crate::theme::palette().text
+}
+pub fn text_secondary() -> &'static str {
+    crate::theme::palette().text_secondary
+}
+pub fn muted() -> &'static str {
+    crate::theme::palette().muted
+}
+/// The accent as text and icons (darker than the swatch in the light theme).
+pub fn accent_text() -> &'static str {
+    crate::accent::tones().text
+}
 
 // The accent and the tones derived from it follow the live swatch (`crate::accent`, Preferences > Appearance).
 /// The accent colour, Gold by default.
@@ -26,7 +40,7 @@ pub fn data_high() -> &'static str {
 }
 /// The listening clock's five steps, empty to busiest.
 pub fn clock_steps() -> [&'static str; 5] {
-    ["#141414", &crate::accent::tones().dim, data_mid(), data_high(), accent()]
+    [crate::theme::palette().raised, &crate::accent::tones().dim, data_mid(), data_high(), accent()]
 }
 
 pub fn rgb(hex: &str) -> (f64, f64, f64) {

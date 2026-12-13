@@ -31,6 +31,7 @@ import dev.dickey.stereo.stats.RankedItem
 import dev.dickey.stereo.stats.StatsFormat
 import dev.dickey.stereo.ui.components.StereoIconButton
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.StereoIcons
 import dev.dickey.stereo.ui.theme.TextMuted
 import dev.dickey.stereo.ui.theme.TextPrimary
@@ -122,7 +123,7 @@ fun TopListScreen(kind: String, nav: StatsNav) {
             item {
                 Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
                     when {
-                        loading -> CircularProgressIndicator(color = Accent)
+                        loading -> CircularProgressIndicator(color = AccentText)
                         failed -> StatButton("Try again", { scope.launch { load(shown == 0) } })
                         shown in 1 until total -> StatButton("Load more", { scope.launch { load(false) } })
                         shown == 0 -> Text("Nothing here yet.", color = TextMuted)
