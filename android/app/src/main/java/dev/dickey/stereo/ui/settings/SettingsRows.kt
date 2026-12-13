@@ -27,6 +27,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -139,7 +140,15 @@ private fun Value(text: String) {
 @Composable
 fun ToggleRow(title: String, checked: Boolean, enabled: Boolean = true, second: String? = null, onChange: (Boolean) -> Unit) {
     RowFrame(title, second, titleColor = if (enabled) TextPrimary else TextMuted, onClick = if (enabled) ({ onChange(!checked) }) else null) {
-        StereoSwitch(checked = checked, onCheckedChange = if (enabled) onChange else null, enabled = enabled)
+        StereoSwitch(
+            checked = checked, onCheckedChange = if (enabled) onChange else null, enabled = enabled,
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = Accent, checkedThumbColor = OnAccent, checkedBorderColor = Color.Transparent,
+                uncheckedTrackColor = Track, uncheckedThumbColor = TextSecondary, uncheckedBorderColor = Color.Transparent,
+                disabledCheckedTrackColor = Track, disabledCheckedThumbColor = TextMuted, disabledCheckedBorderColor = Color.Transparent,
+                disabledUncheckedTrackColor = Track, disabledUncheckedThumbColor = TextMuted, disabledUncheckedBorderColor = Color.Transparent,
+            ),
+        )
     }
 }
 
