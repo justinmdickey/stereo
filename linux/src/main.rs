@@ -20,6 +20,7 @@ mod radio_api;
 mod requests;
 mod replaygain;
 mod rt;
+mod settings_logic;
 mod stats_api;
 mod stats_model;
 mod sync;

@@ -1166,47 +1166,38 @@ Code: `radio/AiPlaylist.kt` (request/response models, `buildDraftBody`, `DraftOp
 
 ## Settings (both apps)
 
-One structure and one set of words on both apps. Android is Settings (a list screen); Linux is Preferences (an Adwaita page pushed onto the main window, with a back button).
-It is a page and not an `AdwPreferencesDialog` because libadwaita dialogs never go narrower than about 360 px and crop below that; the page works down to 300 px.
-Presentation only: every setting keeps its behaviour and storage key.
+One structure and one set of words on both apps, following the suite settings standard. Android is Settings (a list screen); Linux is
+Preferences (an Adwaita page pushed onto the main window, with a back button; a page and not an `AdwPreferencesDialog` because
+libadwaita dialogs never go narrower than about 360 px). Every setting keeps its behaviour and storage key.
 
-**Sections, in order of use.** Playback, Steady loudness, Downloads (Android only), Radio and AI, Account, Updates (Android release
-builds only), About. A section the platform has nothing for is simply absent.
+**Sections, in order.** Servers, Playback, Downloads (Android only), Notifications, Appearance, About. Android draws each section as a
+muted caps label on the black page above one rounded card (surface `#0E0E0E`, 14 dp radius, 12 dp side margin), with no dividers inside.
 
 | Section | Items | Kind |
 |---|---|---|
-| Playback | Streaming quality (Linux) / Quality on Wi-Fi + Quality on mobile data (Android) | choice |
-| Steady loudness | Mode (Off, Track, Album) | choice |
-| | Preamp | slider (Android) / spin row (Linux); greyed while Mode is Off |
-| | Prevent clipping | toggle; greyed while Mode is Off |
-| Downloads | Download over mobile data | toggle |
-| | Remove all downloads (shows count and size) | destructive action, confirms |
-| Radio and AI | Radio station server (optional; empty hides Radio, Discover, requests and AI playlists) | text (Android has Clear in the editor) |
-| | AI playlist model: Default or Custom endpoint | choice |
-| | Base URL, Model name, API key (only with Custom) | text; the key is write-only and stored encrypted |
-| Account | Server, Signed in as | info |
-| | Sign out | destructive action, confirms |
-| Updates | Check for updates (state is its second line; releases come from public GitHub, no sign-in) | action |
-| About | Version | info |
-| | About Stereo (Linux: licence and links) | action |
+| Servers | Navidrome (status dot, address and user) | server row, opens the Server screen |
+| | Radio (empty hides Radio, Discover, requests and AI playlists) | server row, opens the Server screen |
+| | AI model: Default or Custom (Custom opens an AI Server screen) | choice |
+| Playback | Wi-Fi quality + Mobile quality (Android) / Quality (Linux) | choice |
+| | Loudness (Off, Track, Album) | choice |
+| | Preamp; Prevent clipping | slider, toggle; greyed while Loudness is Off |
+| Downloads | Use mobile data | toggle |
+| | Remove all downloads (second line: songs and size) | destructive, confirms |
+| Notifications | Requests | toggle |
+| Appearance | Accent (eight swatches) | accent row |
+| About | Version; Check for updates (release builds only); Source; Licences | info, action, open |
 
-**Row vocabulary.** The same five kinds on both apps, so you can tell at a glance what a row does:
+**Server screen.** Fields, one Connect button, a status line (Connected, Can't connect, Not set, Checking...). Connect tests first and
+saves only when the test passes; errors are fixed one-sentence strings. Sign out is at the bottom of the Navidrome screen. The same
+screen is the first-run sign-in.
 
-- **Toggle:** a switch on the right. The whole row flips it.
-- **Choice:** the current value on the right (Android: plus a chevron) and it opens a picker (Android dialog, Linux combo popover).
-- **Text:** the current value is the second line (Android, plus a chevron, opens an editor dialog) or an editable row (Linux, with
-  an apply button). Secrets are never shown.
-- **Action:** the title is in the accent colour and nothing sits on the right. **Destructive** actions (Sign out, Remove all
-  downloads) are red and always ask first.
-- **Info:** muted, flat, no ripple, no chevron, never activatable. Android shows the value on the right; Linux uses the
-  `property` row style.
+**Row vocabulary.** Toggle, Choice, Slider, Text, Open, Server, Action, Destructive, Info, Accent. Explanatory paragraphs live in the
+picker or dialog, not under the row. Destructive rows are red and always ask first.
 
-**Wording rules.** Titles are short nouns ("Mode", "Preamp"); the second line is one sentence, muted, two lines at most. Anything
-longer is moved into the editor dialog's help text or a section footer. No file paths, no setting keys, nothing dev-only.
-
-**Android code.** `ui/settings/SettingsScreen.kt` (one `Section` composable per group; shared row helpers `ChoiceRow`, `TextRow`,
-`ToggleRow`, `InfoRow`, `ActionRow`, and `PickerDialog`, `EditDialog`, `ConfirmDialog`). **Linux code.** `ui/prefs.rs`
-(`preferences()` builds one `adw::PreferencesGroup` per section; `info_row` is the read-only style).
+**Android code.** `ui/settings/SettingsRows.kt` (`SettingsSection` card and the row composables, plus `PickerDialog`, `EditDialog`,
+`ConfirmDialog`), `ServerScreen.kt` + `ServerLogic.kt` (connect-then-save) + `ServerChecks.kt`, `SettingsScreen.kt` (the sections),
+`UpdateRow.kt`, `Licences.kt`. **Linux code.** `ui/prefs.rs` (one group per section from `settings_logic::SECTIONS`),
+`ui/server_page.rs` (the shared Server page), `settings_logic.rs` (connect-then-save, status words).
 
 ## Discover (shared)
 
@@ -1379,7 +1370,7 @@ Requests (the `canRequest` flag on `GET /v1/discover` tells them; Search then sh
 
 ### Alerts
 
-Setting (Settings > Radio and AI, both apps): **Notify when requests are ready** "A notification when something you asked for can be played." On by default.
+Setting (Settings > Notifications, both apps): **Requests** (a notification when something you asked for can be played). On by default.
 No Lidarr webhook: the apps poll `GET /v1/requests` (Android WorkManager about every 15 minutes plus once whenever the app comes to the foreground;
 Linux every 3 minutes while the app runs) and the server itself follows active requests every minute. A notification is posted for each album whose
 `readyAt` is later than the stored `lastAlertAt` (the server's `now` of the previous successful poll; the first poll only records it, so nothing

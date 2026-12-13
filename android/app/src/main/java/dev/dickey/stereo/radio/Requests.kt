@@ -170,8 +170,7 @@ object Requests {
     const val HOME_SUBTITLE = "What you asked for, and where it is"
     const val LOAD_ERROR = "Couldn't load Requests"
     const val SEND_ERROR = "Couldn't send the request"
-    const val SETTING = "Notify when requests are ready"
-    const val SETTING_SUMMARY = "A notification when something you asked for can be played."
+    const val SETTING = "Requests"
     const val MIN_CHARS = 2
     const val DEBOUNCE_MS = 400L
     const val REFRESH_MS = 10_000L

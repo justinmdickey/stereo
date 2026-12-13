@@ -9,8 +9,11 @@ use super::{shell, App};
 use crate::accent;
 use crate::config;
 use crate::quality::StreamQuality;
-use crate::radio_api;
 use crate::replaygain;
+use crate::api::Client;
+use crate::rt;
+use crate::settings_logic::{check_ai, check_radio, connect_then_save, describe_api, host_of, normalize_address, Status, BAD_ADDRESS, SECTIONS};
+use super::server_page::{self, Field, FieldKind};
 
 thread_local! {
     static MENU: gio::Menu = build_menu();
@@ -249,9 +252,10 @@ fn about(app: &Rc<App>) {
     d.present(Some(&app.window));
 }
 
-/// Preferences. Same sections, order and wording as Android's Settings (docs/design.md, "Settings").
+/// Preferences. Same sections, order and wording as Android's Settings (docs/design.md, "Settings (both apps)"):
+/// Servers · Playback · Notifications · Appearance · About (the desktop app has no Downloads).
 /// Row vocabulary: switch row = toggle, combo row = choice, entry row = text, red row = destructive action
-/// (confirms first), `property` row = read-only info, no suffix and not activatable.
+/// (confirms first), `property` row = read-only info, chevron row = opens a Server screen or sub-page.
 ///
 /// It is a page pushed onto the main window, not an `AdwPreferencesDialog`: a libadwaita dialog never goes narrower
 /// than about 360 px and cropped on the right below that, while a page follows the window down to 300 px.
@@ -260,12 +264,15 @@ fn preferences(app: &Rc<App>) {
         return;
     }
     let page = adw::PreferencesPage::new();
-    page.add(&appearance_group(app));
-    page.add(&playback_group(app));
-    page.add(&loudness_group(app));
-    page.add(&radio_and_ai_group(app));
-    page.add(&account_group(app));
-    page.add(&about_group(app));
+    for name in SECTIONS {
+        page.add(&match name {
+            "Servers" => servers_group(app),
+            "Playback" => playback_group(app),
+            "Notifications" => notifications_group(app),
+            "Appearance" => appearance_group(app),
+            _ => about_group(app),
+        });
+    }
     let toolbar = adw::ToolbarView::new();
     toolbar.add_top_bar(&adw::HeaderBar::new());
     toolbar.set_content(Some(&page));
@@ -300,6 +307,322 @@ fn info_row(title: &str, value: &str) -> adw::ActionRow {
     let r = adw::ActionRow::builder().title(glib::markup_escape_text(title)).subtitle(glib::markup_escape_text(value)).subtitle_selectable(true).build();
     r.add_css_class("property");
     r
+}
+
+/// A red row: it destroys something, so it asks first. `confirm` is (question, one sentence of consequence, verb).
+fn destructive_row(app: &Rc<App>, title: &str, confirm: (&'static str, &'static str, &'static str), on_confirm: Rc<dyn Fn()>) -> adw::ActionRow {
+    let out = adw::ActionRow::builder().title(title).activatable(true).build();
+    out.add_css_class("error");
+    let app = app.clone();
+    out.connect_activated(move |_| {
+        let d = adw::AlertDialog::new(Some(confirm.0), Some(confirm.1));
+        d.add_responses(&[("cancel", "Cancel"), ("go", confirm.2)]);
+        d.set_response_appearance("go", adw::ResponseAppearance::Destructive);
+        d.set_default_response(Some("cancel"));
+        d.set_close_response("cancel");
+        let on_confirm = on_confirm.clone();
+        d.connect_response(None, move |_, r| {
+            if r == "go" {
+                on_confirm();
+            }
+        });
+        d.present(Some(&app.window));
+    });
+    out
+}
+
+/// A Server row: name, host (and user) as the second line, a status dot and a chevron.
+fn server_row(name: &str, host: &str, status: Status, on_open: impl Fn() + 'static) -> (adw::ActionRow, Rc<dyn Fn(Status)>) {
+    let r = adw::ActionRow::builder().title(name).subtitle(glib::markup_escape_text(host)).activatable(true).build();
+    let (dot, set) = server_page::status_dot(status);
+    r.add_suffix(&dot);
+    r.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+    r.connect_activated(move |_| on_open());
+    (r, set)
+}
+
+fn http_of(app: &Rc<App>) -> reqwest::Client {
+    app.client.borrow().as_ref().map(|c| c.http().clone()).unwrap_or_default()
+}
+
+/// Servers: Navidrome, Radio, AI model. The dots are checked once when Preferences opens (one cheap request each, 5 s).
+fn servers_group(app: &Rc<App>) -> adw::PreferencesGroup {
+    let g = adw::PreferencesGroup::builder().title("Servers").build();
+
+    // Navidrome
+    let (server, user) = {
+        let c = app.client.borrow();
+        c.as_ref().map(|c| (c.server().to_string(), c.user().to_string())).unwrap_or_default()
+    };
+    let host = if server.is_empty() { "Not set".to_string() } else { format!("{} · {}", host_of(&server), user) };
+    let (nav_row, nav_set) = server_row("Navidrome", &host, Status::Checking, {
+        let app = app.clone();
+        move || navidrome_page(&app)
+    });
+    g.add(&nav_row);
+    if let Some(c) = app.client.borrow().clone() {
+        glib::spawn_future_local(async move {
+            let ok = rt::net(async move { tokio::time::timeout(std::time::Duration::from_secs(5), c.ping()).await }).await;
+            nav_set(if matches!(ok, Ok(Ok(()))) { Status::Connected } else { Status::CantConnect });
+        });
+    } else {
+        nav_set(Status::NotSet);
+    }
+
+    // Radio
+    let url = app.config.borrow().radio_url();
+    let has_radio = app.config.borrow().has_radio();
+    let radio_host = if has_radio { host_of(&url) } else { "Not set".to_string() };
+    let (radio_row, radio_set) = server_row("Radio", &radio_host, if has_radio { Status::Checking } else { Status::NotSet }, {
+        let app = app.clone();
+        move || radio_page(&app)
+    });
+    g.add(&radio_row);
+    if has_radio {
+        let http = http_of(app);
+        glib::spawn_future_local(async move {
+            let ok = rt::net(async move { check_radio(&http, &url).await }).await;
+            radio_set(if ok.is_ok() { Status::Connected } else { Status::CantConnect });
+        });
+    }
+
+    // AI model: Default / Custom. Custom opens its Server screen.
+    let mode = adw::ComboRow::builder().title("AI model").model(&gtk::StringList::new(&["Default", "Custom"])).build();
+    mode.set_tooltip_text(Some("Default uses the radio server's model. Custom uses an OpenAI-compatible endpoint of your own."));
+    mode.set_selected(app.config.borrow().ai_custom as u32);
+    {
+        let app = app.clone();
+        mode.connect_selected_notify(move |r| {
+            let on = r.selected() == 1;
+            {
+                let mut c = app.config.borrow_mut();
+                if !on {
+                    c.ai_custom = false;
+                    config::save_config(&c);
+                    return;
+                }
+                // Custom with a complete saved endpoint is on straight away; the Server screen edits it.
+                if c.ai_base_url.as_deref().is_some_and(|u| !u.is_empty()) && c.ai_model.as_deref().is_some_and(|m| !m.is_empty()) {
+                    c.ai_custom = true;
+                    config::save_config(&c);
+                }
+            }
+            ai_page(&app);
+        });
+    }
+    g.add(&mode);
+    g
+}
+
+fn push(app: &Rc<App>, page: &adw::NavigationPage) {
+    app.root_nav.push(page);
+}
+
+fn remove_group(row: adw::ActionRow) -> adw::PreferencesGroup {
+    let g = adw::PreferencesGroup::new();
+    g.add(&row);
+    g
+}
+
+/// Navidrome: Address, Username (info), Connect, Sign out. Same account, new address: tested first, nothing lost on failure.
+fn navidrome_page(app: &Rc<App>) {
+    let (server, user) = {
+        let c = app.client.borrow();
+        c.as_ref().map(|c| (c.server().to_string(), c.user().to_string())).unwrap_or_default()
+    };
+    let connect: Rc<dyn Fn(Vec<String>, Box<dyn FnOnce(Result<(), String>)>)> = {
+        let (app, old_server, user) = (app.clone(), server.clone(), user.clone());
+        Rc::new(move |vals, done| {
+            let (app, old_server, user) = (app.clone(), old_server.clone(), user.clone());
+            let Some(addr) = normalize_address(&vals[0]) else { return done(Err(BAD_ADDRESS.into())) };
+            glib::spawn_future_local(async move {
+                let Some(pw) = config::load_password(&old_server, &user).await else {
+                    return done(Err("Sign out, then sign in again.".into()));
+                };
+                let client = Client::new(&addr, &user, &pw);
+                let c = client.clone();
+                let result = connect_then_save(
+                    async move { rt::net(async move { c.ping().await }).await.map_err(|e| describe_api(&e)) },
+                    {
+                        let (app, addr, user, pw, old_server, client) = (app.clone(), addr.clone(), user.clone(), pw.clone(), old_server.clone(), client.clone());
+                        async move {
+                            if addr != old_server {
+                                let _ = config::store_password(&addr, &user, &pw).await;
+                                config::delete_password(&old_server, &user).await;
+                                {
+                                    let mut c = app.config.borrow_mut();
+                                    c.server = addr.clone();
+                                    config::save_config(&c);
+                                }
+                                // Same account on a new address: rebuild the session around the new client.
+                                app.sign_in(client);
+                            }
+                        }
+                    },
+                )
+                .await;
+                done(result);
+            });
+        })
+    };
+    let out = destructive_row(app, "Sign out", ("Sign out?", "This stops playback and signs you out of this account.", "Sign out"), {
+        let app = app.clone();
+        Rc::new(move || app.sign_out())
+    });
+    let sp = server_page::build(
+        "Navidrome",
+        if server.is_empty() { Status::NotSet } else { Status::Connected },
+        vec![
+            Field { title: "Address", text: server.clone(), kind: FieldKind::Text },
+            Field { title: "Username", text: user, kind: FieldKind::ReadOnly },
+        ],
+        !server.is_empty(),
+        connect,
+        Some(remove_group(out)),
+    );
+    push(app, &sp.page);
+}
+
+/// Radio: Address, Connect, Remove.
+fn radio_page(app: &Rc<App>) {
+    let url = app.config.borrow().radio_url();
+    let has = app.config.borrow().has_radio();
+    let http = http_of(app);
+    let connect: Rc<dyn Fn(Vec<String>, Box<dyn FnOnce(Result<(), String>)>)> = {
+        let app = app.clone();
+        Rc::new(move |vals, done| {
+            let (app, http, raw) = (app.clone(), http.clone(), vals[0].clone());
+            glib::spawn_future_local(async move {
+                let Some(addr) = normalize_address(&raw) else { return done(Err(BAD_ADDRESS.into())) };
+                let r = connect_then_save(
+                    async move { rt::net(async move { check_radio(&http, &raw).await }).await },
+                    {
+                        let app = app.clone();
+                        async move {
+                            app.config.borrow_mut().radio_url = Some(addr);
+                            config::save_config(&app.config.borrow());
+                            if let Some(sh) = app.shell() {
+                                sh.set_radio_visible(true);
+                            }
+                        }
+                    },
+                )
+                .await;
+                done(r);
+            });
+        })
+    };
+    let footer = has.then(|| {
+        remove_group(destructive_row(app, "Remove", ("Remove the radio server?", "Stereo FM, Discover and requests stay hidden until you add one again.", "Remove"), {
+            let app = app.clone();
+            Rc::new(move || {
+                app.config.borrow_mut().radio_url = None;
+                config::save_config(&app.config.borrow());
+                if let Some(sh) = app.shell() {
+                    sh.set_radio_visible(app.config.borrow().has_radio());
+                }
+                app.root_nav.pop();
+            })
+        }))
+    });
+    let sp = server_page::build("Radio", if has { Status::Checking } else { Status::NotSet }, vec![Field { title: "Address", text: url.clone(), kind: FieldKind::Text }], true, connect, footer);
+    if has {
+        let (set, http2) = (sp.set_status.clone(), http_of(app));
+        glib::spawn_future_local(async move {
+            let ok = rt::net(async move { check_radio(&http2, &url).await }).await;
+            set(if ok.is_ok() { Status::Connected } else { Status::CantConnect });
+        });
+    }
+    push(app, &sp.page);
+}
+
+/// AI model, Custom: Address, Model, API key (kept in the keyring), Connect, Remove.
+fn ai_page(app: &Rc<App>) {
+    let app = app.clone();
+    glib::spawn_future_local(async move {
+        let key = rt::net(async { config::load_ai_key().await }).await.unwrap_or_default();
+        let (addr, model, had_key) = {
+            let c = app.config.borrow();
+            (c.ai_base_url.clone().unwrap_or_default(), c.ai_model.clone().unwrap_or_default(), !key.is_empty())
+        };
+        let configured = !addr.is_empty() && !model.is_empty();
+        let http = http_of(&app);
+        let connect: Rc<dyn Fn(Vec<String>, Box<dyn FnOnce(Result<(), String>)>)> = {
+            let app = app.clone();
+            Rc::new(move |vals, done| {
+                let (app, http) = (app.clone(), http.clone());
+                glib::spawn_future_local(async move {
+                    let (raw, model, key) = (vals[0].clone(), vals[1].trim().to_string(), vals[2].trim().to_string());
+                    let Some(addr) = normalize_address(&raw) else { return done(Err(BAD_ADDRESS.into())) };
+                    if model.is_empty() {
+                        return done(Err("Enter a model name.".into()));
+                    }
+                    let k = key.clone();
+                    let r = connect_then_save(
+                        async move { rt::net(async move { check_ai(&http, &raw, &k).await }).await },
+                        {
+                            let app = app.clone();
+                            async move {
+                                {
+                                    let mut c = app.config.borrow_mut();
+                                    c.ai_custom = true;
+                                    c.ai_base_url = Some(addr);
+                                    c.ai_model = Some(model);
+                                    config::save_config(&c);
+                                }
+                                if key.is_empty() {
+                                    rt::net(async { config::delete_ai_key().await }).await;
+                                } else if let Err(e) = rt::net(async move { config::store_ai_key(&key).await }).await {
+                                    app.toast(&format!("Couldn't save the key: {e}"));
+                                }
+                            }
+                        },
+                    )
+                    .await;
+                    done(r);
+                });
+            })
+        };
+        let footer = (configured || had_key).then(|| {
+            remove_group(destructive_row(&app, "Remove", ("Remove the custom model?", "AI playlists go back to the radio server's default model.", "Remove"), {
+                let app = app.clone();
+                Rc::new(move || {
+                    {
+                        let mut c = app.config.borrow_mut();
+                        c.ai_custom = false;
+                        c.ai_base_url = None;
+                        c.ai_model = None;
+                        config::save_config(&c);
+                    }
+                    let app2 = app.clone();
+                    glib::spawn_future_local(async move {
+                        rt::net(async { config::delete_ai_key().await }).await;
+                        app2.root_nav.pop();
+                    });
+                })
+            }))
+        });
+        let sp = server_page::build(
+            "AI model",
+            if configured { Status::Checking } else { Status::NotSet },
+            vec![
+                Field { title: "Address", text: addr.clone(), kind: FieldKind::Text },
+                Field { title: "Model", text: model, kind: FieldKind::Text },
+                Field { title: "API key", text: key.clone(), kind: FieldKind::Secret },
+            ],
+            true,
+            connect,
+            footer,
+        );
+        if configured {
+            let (set, http2) = (sp.set_status.clone(), http_of(&app));
+            glib::spawn_future_local(async move {
+                let ok = rt::net(async move { check_ai(&http2, &addr, &key).await }).await;
+                set(if ok.is_ok() { Status::Connected } else { Status::CantConnect });
+            });
+        }
+        push(&app, &sp.page);
+    });
 }
 
 /// Eight round swatches; the picked one has a ring and a check. Applies at once and is saved.
@@ -377,13 +700,11 @@ fn appearance_group(app: &Rc<App>) -> adw::PreferencesGroup {
 }
 
 fn playback_group(app: &Rc<App>) -> adw::PreferencesGroup {
-    let g = adw::PreferencesGroup::builder().title("Playback").description("Lower qualities are converted to Opus by the server and use less data.").build();
+    let g = adw::PreferencesGroup::builder().title("Playback").build();
     let names: Vec<String> = StreamQuality::ALL.iter().map(|q| q.description()).collect();
     let name_refs: Vec<&str> = names.iter().map(|s| s.as_str()).collect();
-    let combo = adw::ComboRow::builder()
-        .title("Streaming quality")
-        .model(&gtk::StringList::new(&name_refs))
-        .build();
+    let combo = adw::ComboRow::builder().title("Quality").model(&gtk::StringList::new(&name_refs)).build();
+    combo.set_tooltip_text(Some("Lower qualities use less data."));
     combo.set_selected(StreamQuality::ALL.iter().position(|q| *q == app.config.borrow().stream_quality).unwrap_or(0) as u32);
     {
         let app = app.clone();
@@ -400,29 +721,18 @@ fn playback_group(app: &Rc<App>) -> adw::PreferencesGroup {
         });
     }
     g.add(&combo);
-    g
-}
 
-/// Steady loudness (ReplayGain): the server's gain values, or the file's own tags, level songs and albums.
-fn loudness_group(app: &Rc<App>) -> adw::PreferencesGroup {
-    let g = adw::PreferencesGroup::builder()
-        .title("Steady loudness")
-        .description("Uses ReplayGain tags from your library. Album keeps an album's own balance.")
-        .build();
+    // Loudness (ReplayGain): the server's gain values, or the file's own tags, level songs and albums.
     let modes: Vec<&str> = replaygain::Mode::ALL.iter().map(|m| m.label()).collect();
-    let mode_row = adw::ComboRow::builder()
-        .title("Mode")
-        .subtitle("Evens out quiet and loud songs")
-        .model(&gtk::StringList::new(&modes))
-        .build();
+    let mode_row = adw::ComboRow::builder().title("Loudness").model(&gtk::StringList::new(&modes)).build();
+    mode_row.set_tooltip_text(Some("Uses ReplayGain tags. Album keeps an album's own balance."));
     mode_row.set_selected(replaygain::Mode::ALL.iter().position(|m| *m == app.config.borrow().replay_gain.mode).unwrap_or(0) as u32);
     let preamp = adw::SpinRow::builder()
-        .title("Preamp")
-        .subtitle("Raise or lower every song, in dB")
+        .title("Preamp (dB)")
         .adjustment(&gtk::Adjustment::new(app.config.borrow().replay_gain.preamp_db, replaygain::PREAMP_MIN, replaygain::PREAMP_MAX, 0.5, 1.0, 0.0))
         .digits(1)
         .build();
-    let clip = adw::SwitchRow::builder().title("Prevent clipping").subtitle("Never boost a song past its loudest peak").active(app.config.borrow().replay_gain.prevent_clipping).build();
+    let clip = adw::SwitchRow::builder().title("Prevent clipping").active(app.config.borrow().replay_gain.prevent_clipping).build();
     let sync = {
         let (mode_row, preamp, clip) = (mode_row.clone(), preamp.clone(), clip.clone());
         move || {
@@ -469,34 +779,9 @@ fn loudness_group(app: &Rc<App>) -> adw::PreferencesGroup {
     g
 }
 
-/// The Radio tab's station server, and which model builds AI playlists.
-/// Base URL and model are plain settings; the API key goes to the keyring and is never logged.
-fn radio_and_ai_group(app: &Rc<App>) -> adw::PreferencesGroup {
-    let g = adw::PreferencesGroup::builder()
-        .title("Radio and AI")
-        .description("Optional. A self-hosted stereo-radio server (see the project README) adds Stereo FM, Discover, requests and AI playlists. It signs in with your Navidrome account. Leave it empty to hide those features.")
-        .build();
-    let entry = adw::EntryRow::builder().title("Radio station server").show_apply_button(true).build();
-    entry.set_text(&app.config.borrow().radio_url());
-    {
-        let app = app.clone();
-        entry.connect_apply(move |e| {
-            let t = e.text().trim().to_string();
-            let mut c = app.config.borrow_mut();
-            c.radio_url = if t.is_empty() || t == radio_api::DEFAULT_URL { None } else { Some(t) };
-            config::save_config(&c);
-            drop(c);
-            e.set_text(&app.config.borrow().radio_url());
-            let has = app.config.borrow().has_radio();
-            if let Some(sh) = app.shell() {
-                sh.set_radio_visible(has);
-            }
-            app.toast(if has { "Radio station URL saved" } else { "Radio server cleared" });
-        });
-    }
-    g.add(&entry);
-
-    let notify = adw::SwitchRow::builder().title(crate::requests::NOTIFY_TITLE).subtitle(crate::requests::NOTIFY_SUB).build();
+fn notifications_group(app: &Rc<App>) -> adw::PreferencesGroup {
+    let g = adw::PreferencesGroup::builder().title("Notifications").build();
+    let notify = adw::SwitchRow::builder().title(crate::requests::NOTIFY_TITLE).build();
     notify.set_active(app.config.borrow().notifies_requests());
     {
         let app = app.clone();
@@ -507,125 +792,78 @@ fn radio_and_ai_group(app: &Rc<App>) -> adw::PreferencesGroup {
         });
     }
     g.add(&notify);
-
-    let mode = adw::ComboRow::builder()
-        .title("AI playlist model")
-        .subtitle("Which model builds AI playlists")
-        .model(&gtk::StringList::new(&["Default", "Custom endpoint"]))
-        .build();
-    let custom_now = app.config.borrow().ai_custom;
-    mode.set_selected(custom_now as u32);
-    let base = adw::EntryRow::builder().title("Base URL").show_apply_button(true).visible(custom_now).build();
-    base.set_text(app.config.borrow().ai_base_url.as_deref().unwrap_or(""));
-    let model = adw::EntryRow::builder().title("Model name").show_apply_button(true).visible(custom_now).build();
-    model.set_text(app.config.borrow().ai_model.as_deref().unwrap_or(""));
-    let key = adw::PasswordEntryRow::builder().title("API key").show_apply_button(true).visible(custom_now).build();
-    {
-        let (base, model, key) = (base.clone(), model.clone(), key.clone());
-        mode.connect_selected_notify({
-            let app = app.clone();
-            move |r| {
-                let on = r.selected() == 1;
-                for w in [base.upcast_ref::<gtk::Widget>(), model.upcast_ref(), key.upcast_ref()] {
-                    w.set_visible(on);
-                }
-                let mut c = app.config.borrow_mut();
-                c.ai_custom = on;
-                config::save_config(&c);
-            }
-        });
-    }
-    {
-        let app = app.clone();
-        base.connect_apply(move |e| {
-            let t = e.text().trim().to_string();
-            let mut c = app.config.borrow_mut();
-            c.ai_base_url = (!t.is_empty()).then_some(t);
-            config::save_config(&c);
-        });
-    }
-    {
-        let app = app.clone();
-        model.connect_apply(move |e| {
-            let t = e.text().trim().to_string();
-            let mut c = app.config.borrow_mut();
-            c.ai_model = (!t.is_empty()).then_some(t);
-            config::save_config(&c);
-        });
-    }
-    {
-        let app = app.clone();
-        key.connect_apply(move |e| {
-            let t = e.text().trim().to_string();
-            let app = app.clone();
-            glib::spawn_future_local(async move {
-                if t.is_empty() {
-                    crate::rt::net(async { config::delete_ai_key().await }).await;
-                    app.toast("API key removed");
-                } else {
-                    match crate::rt::net(async move { config::store_ai_key(&t).await }).await {
-                        Ok(()) => app.toast("API key saved to the keyring"),
-                        Err(e) => app.toast(&format!("Couldn't save the key: {e}")),
-                    }
-                }
-            });
-        });
-    }
-    {
-        let key = key.clone();
-        glib::spawn_future_local(async move {
-            if let Some(k) = crate::rt::net(async { config::load_ai_key().await }).await {
-                key.set_text(&k);
-            }
-        });
-    }
-    g.add(&mode);
-    g.add(&base);
-    g.add(&model);
-    g.add(&key);
     g
 }
 
-fn account_group(app: &Rc<App>) -> adw::PreferencesGroup {
-    let g = adw::PreferencesGroup::builder().title("Account").build();
-    let (server, user) = {
-        let c = app.client.borrow();
-        c.as_ref().map(|c| (c.server().to_string(), c.user().to_string())).unwrap_or_default()
-    };
-    g.add(&info_row("Server", &server));
-    g.add(&info_row("Signed in as", &user));
-    let out = adw::ActionRow::builder().title("Sign out").activatable(true).build();
-    out.add_css_class("error");
-    {
-        let app = app.clone();
-        out.connect_activated(move |_| {
-            let confirm = adw::AlertDialog::new(Some("Sign out?"), Some("This stops playback and signs you out of this account."));
-            confirm.add_responses(&[("cancel", "Cancel"), ("out", "Sign out")]);
-            confirm.set_response_appearance("out", adw::ResponseAppearance::Destructive);
-            confirm.set_default_response(Some("cancel"));
-            confirm.set_close_response("cancel");
-            let app2 = app.clone();
-            confirm.connect_response(None, move |_, r| {
-                if r == "out" {
-                    app2.sign_out();
-                }
-            });
-            confirm.present(Some(&app.window));
-        });
+/// The open-source components and their licences; the app's own licence first (same list as Android's Licences screen).
+const LICENCES: [(&str, &str); 6] = [
+    ("Stereo", "MIT"),
+    ("GTK and libadwaita", "LGPL 2.1 or later"),
+    ("GStreamer", "LGPL 2.1 or later"),
+    ("Tokio, reqwest and serde", "MIT or Apache 2.0"),
+    ("oo7 (keyring)", "MIT"),
+    ("mpris-server", "MIT"),
+];
+
+fn licences_page(app: &Rc<App>) {
+    let g = adw::PreferencesGroup::builder().title("Open source").build();
+    for (name, licence) in LICENCES {
+        g.add(&info_row(name, licence));
     }
-    g.add(&out);
-    g
+    let page = adw::PreferencesPage::new();
+    page.add(&g);
+    let tv = adw::ToolbarView::new();
+    tv.add_top_bar(&adw::HeaderBar::new());
+    tv.set_content(Some(&page));
+    push(app, &adw::NavigationPage::builder().title("Licences").child(&tv).build());
 }
 
 fn about_group(app: &Rc<App>) -> adw::PreferencesGroup {
     let g = adw::PreferencesGroup::builder().title("About").build();
     g.add(&info_row("Version", env!("CARGO_PKG_VERSION")));
-    let more = adw::ActionRow::builder().title("About Stereo").subtitle("Licence and links").activatable(true).build();
-    more.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+    let source = adw::ActionRow::builder().title("Source").activatable(true).build();
+    source.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
     {
         let app = app.clone();
-        more.connect_activated(move |_| about(&app));
+        source.connect_activated(move |_| gtk::UriLauncher::new(SOURCE_URL).launch(Some(&app.window), gio::Cancellable::NONE, |_| {}));
     }
-    g.add(&more);
+    g.add(&source);
+    let lic = adw::ActionRow::builder().title("Licences").activatable(true).build();
+    lic.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+    {
+        let app = app.clone();
+        lic.connect_activated(move |_| licences_page(&app));
+    }
+    g.add(&lic);
     g
+}
+
+const SOURCE_URL: &str = "https://github.com/justinmdickey/stereo";
+
+#[cfg(test)]
+mod tests {
+    use crate::config;
+
+    /// Preferences are presentation only: a config file written by the old Preferences page reads back unchanged.
+    #[test]
+    fn settings_saved_by_the_old_preferences_page_still_load() {
+        let dir = std::env::temp_dir().join(format!("stereo-prefs-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.json");
+        std::fs::write(
+            &path,
+            r#"{"server":"https://music.example.com","user":"alex","radio_url":"http://radio.example:8410","ai_custom":true,
+                "ai_base_url":"https://ai.example.com/v1","ai_model":"some-model","notify_requests":false,"accent":"Blue"}"#,
+        )
+        .unwrap();
+        let c = config::load_config_from(&path);
+        assert_eq!((c.server.as_str(), c.user.as_str()), ("https://music.example.com", "alex"));
+        assert_eq!(c.radio_url.as_deref(), Some("http://radio.example:8410"));
+        assert!(c.ai_custom);
+        assert_eq!(c.ai_base_url.as_deref(), Some("https://ai.example.com/v1"));
+        assert_eq!(c.ai_model.as_deref(), Some("some-model"));
+        assert!(!c.notifies_requests());
+        assert_eq!(c.accent.as_deref(), Some("Blue"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
