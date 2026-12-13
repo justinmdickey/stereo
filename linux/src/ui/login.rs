@@ -26,12 +26,9 @@ pub fn page(app: &Rc<App>, server: &str, user: &str, password: &str, error: Opti
     let t = label("Stereo", &["app-title"]);
     t.set_halign(gtk::Align::Center);
     col.append(&t);
-    let d = label("Sign in to your Navidrome server.", &["dim"]);
-    d.set_halign(gtk::Align::Center);
-    col.append(&d);
 
     let group = adw::PreferencesGroup::new();
-    let server_row = adw::EntryRow::builder().title("Server (https://music.example.com)").input_purpose(gtk::InputPurpose::Url).build();
+    let server_row = adw::EntryRow::builder().title("Address").input_purpose(gtk::InputPurpose::Url).build();
     server_row.set_text(server);
     let user_row = adw::EntryRow::builder().title("Username").build();
     user_row.set_text(user);
@@ -47,15 +44,11 @@ pub fn page(app: &Rc<App>, server: &str, user: &str, password: &str, error: Opti
     err.set_visible(error.is_some());
     col.append(&err);
 
-    let btn = gtk::Button::with_label("Sign in");
+    let btn = gtk::Button::with_label("Connect");
     btn.add_css_class("pill");
     btn.add_css_class("suggested-action");
     btn.set_halign(gtk::Align::Center);
     col.append(&btn);
-    let note = label("Your password is kept in the system keyring, never in a file.", &["dim", "caption"]);
-    note.set_halign(gtk::Align::Center);
-    note.set_wrap(true);
-    col.append(&note);
 
     let submit = {
         let (app, server_row, user_row, pw_row, err, btn) = (app.clone(), server_row.clone(), user_row.clone(), pw_row.clone(), err.clone(), btn.clone());
@@ -68,14 +61,14 @@ pub fn page(app: &Rc<App>, server: &str, user: &str, password: &str, error: Opti
                 err.set_visible(true);
             };
             if server_row.text().trim().is_empty() || user.is_empty() || pw.is_empty() {
-                return fail("Enter the server, your username and your password.");
+                return fail("Enter the address, your username and your password.");
             }
             if url::Url::parse(&server).map(|u| u.host().is_none()).unwrap_or(true) {
-                return fail("That doesn't look like a server address.");
+                return fail("Check the address.");
             }
             err.set_visible(false);
             btn.set_sensitive(false);
-            btn.set_label("Signing in…");
+            btn.set_label("Checking…");
             let client = Client::new(&server, &user, &pw);
             let (app, btn, err) = (app.clone(), btn.clone(), err.clone());
             glib::spawn_future_local(async move {
@@ -97,7 +90,7 @@ pub fn page(app: &Rc<App>, server: &str, user: &str, password: &str, error: Opti
                         err.set_text(&e.to_string());
                         err.set_visible(true);
                         btn.set_sensitive(true);
-                        btn.set_label("Sign in");
+                        btn.set_label("Connect");
                     }
                 }
             });

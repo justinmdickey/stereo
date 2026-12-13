@@ -19,8 +19,7 @@ pub const LIST_FOOTER: &str = "Not found items are retried by Lidarr on its own;
 pub const EMPTY: &str = "Nothing requested yet. Search for an artist and tap + to add it.";
 pub const LOAD_FAILED: &str = "Couldn't load Requests";
 pub const HOME_SUB: &str = "What you asked for, and where it is";
-pub const NOTIFY_TITLE: &str = "Notify when requests are ready";
-pub const NOTIFY_SUB: &str = "A notification when something you asked for can be played.";
+pub const NOTIFY_TITLE: &str = "Requests";
 /// The Requests page refreshes itself this often while it is open and anything is active.
 pub const REFRESH_SECS: u32 = 10;
 /// Ready alerts: how often the running app asks.

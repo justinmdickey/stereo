@@ -19,6 +19,7 @@ mod pages;
 mod panel;
 mod playlists;
 mod prefs;
+mod server_page;
 mod radio;
 mod requests_page;
 mod resume;
