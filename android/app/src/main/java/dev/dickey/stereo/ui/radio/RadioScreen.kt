@@ -256,8 +256,8 @@ private fun OnAirScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(RadioIcons.Phone, contentDescription = null, modifier = Modifier.size(20.dp), tint = Background)
-                Text("Call in", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Background)
+                Icon(RadioIcons.Phone, contentDescription = null, modifier = Modifier.size(20.dp), tint = OnAccent)
+                Text("Call in", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = OnAccent)
             }
             Box(
                 Modifier.size(52.dp).clip(CircleShape).border(1.dp, Track).clickable { container.playback.next() },

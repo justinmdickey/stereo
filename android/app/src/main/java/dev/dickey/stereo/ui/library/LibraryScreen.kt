@@ -12,6 +12,7 @@ import dev.dickey.stereo.data.LibraryPopularity
 import dev.dickey.stereo.data.Popularity
 import dev.dickey.stereo.data.toPopularity
 import dev.dickey.stereo.ui.UiPrefs
+import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Motion
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -138,7 +139,7 @@ fun LibraryScreen(onArtist: (String) -> Unit, onAlbum: (String) -> Unit, onGenre
 private fun LibraryChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val fill by animateColorAsState(if (selected) Accent else Color.Transparent, tween(Motion.QUICK), label = "chipFill")
     val line by animateColorAsState(if (selected) Accent else Track, tween(Motion.QUICK), label = "chipLine")
-    val ink by animateColorAsState(if (selected) Background else TextPrimary, tween(Motion.QUICK), label = "chipInk")
+    val ink by animateColorAsState(if (selected) OnAccent else TextPrimary, tween(Motion.QUICK), label = "chipInk")
     Box(
         Modifier.heightIn(min = 44.dp).clickable(role = Role.Tab, onClickLabel = "Show $label", onClick = onClick),
         contentAlignment = Alignment.Center,

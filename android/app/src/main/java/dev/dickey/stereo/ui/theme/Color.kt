@@ -55,6 +55,9 @@ val AccentText: Color get() = Color(AccentColor.textFor(AccentState.argb, ThemeS
 /** Text and icons on an [Accent] fill: black or white, whichever contrasts (black on every swatch). Same in both themes. */
 val OnAccent: Color get() = Color(AccentColor.onAccent(AccentState.argb))
 
+/** Text and glyphs drawn ON artwork or a dark generated cover (mix covers, over-picture labels): the dark theme's text value in both themes. */
+val OnArt = Color(0xFFF2F2F2)
+
 /** The base colour of every dim layer (drawn with alpha). Black in both themes: it darkens what is under it. */
 val ScrimBase = Color(0xFF000000)
 /** Dim layer under a sheet or drawer, and under controls drawn on a picture (60% in dark, 40% in light; pictures keep [PictureScrimAlpha]). */
