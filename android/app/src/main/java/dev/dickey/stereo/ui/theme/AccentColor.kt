@@ -44,11 +44,33 @@ object AccentColor {
     /** Black or white, whichever reads better on [accent]: gold gets black, a dark blue would get white. */
     fun onAccent(accent: Int): Int = if (contrast(accent, BLACK) >= contrast(accent, WHITE)) BLACK else WHITE
 
-    /** The accent over black at [f] (0..1): the dim tone and the two data tones are the accent at 25, 47 and 72 percent. */
-    fun shade(accent: Int, f: Float): Int {
-        fun ch(shift: Int) = Math.round(((accent shr shift) and 0xFF) * f)
+    /**
+     * The accent mixed over the current ground [bg] (black in dark, the light background in light) at [f] (0..1): the dim tone
+     * and the two data tones are the accent at 25, 47 and 72 percent. Per channel: round(bg + (channel - bg) * f).
+     */
+    fun shade(accent: Int, f: Float, bg: Int = BLACK): Int {
+        fun ch(shift: Int): Int {
+            val b = (bg shr shift) and 0xFF
+            val c = (accent shr shift) and 0xFF
+            return Math.round(b + (c - b) * f)
+        }
         return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
     }
+
+    /** `accent-text` in the light theme, per swatch: the darker tone used for text, icons, bars and rings. Gold stays bright on purpose. */
+    val LIGHT_TEXT: Map<String, Int> = mapOf(
+        "Gold" to 0xFFE9B949.toInt(),
+        "Orange" to 0xFFAC5002.toInt(),
+        "Red" to 0xFFC53046.toInt(),
+        "Pink" to 0xFFB0417D.toInt(),
+        "Purple" to 0xFF7950D2.toInt(),
+        "Blue" to 0xFF1A68CC.toInt(),
+        "Teal" to 0xFF03776D.toInt(),
+        "Green" to 0xFF017C1C.toInt(),
+    )
+
+    /** `accent-text` for [accent]: the swatch itself in dark, its darker light-theme value in light. */
+    fun textFor(accent: Int, dark: Boolean): Int = if (dark) accent else LIGHT_TEXT[nameOf(accent)] ?: accent
 
     const val DIM = 0.25f
     const val MID = 0.47f

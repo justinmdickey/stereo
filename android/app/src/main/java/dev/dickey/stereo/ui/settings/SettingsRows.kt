@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import dev.dickey.stereo.R
 import dev.dickey.stereo.ui.components.StereoSwitch
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.AccentColor
 import dev.dickey.stereo.ui.theme.AccentState
 import dev.dickey.stereo.ui.theme.OnAccent
@@ -170,7 +171,7 @@ fun SliderRow(
         RowFrame(title, titleColor = if (enabled) TextPrimary else TextMuted) { Value(valueText) }
         Slider(
             value = value, onValueChange = onChange, enabled = enabled, valueRange = range, steps = steps,
-            colors = SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent, inactiveTrackColor = Track),
+            colors = SliderDefaults.colors(thumbColor = AccentText, activeTrackColor = AccentText, inactiveTrackColor = Track),
             modifier = Modifier.padding(horizontal = 16.dp).height(40.dp),
         )
     }
@@ -199,7 +200,7 @@ fun ServerRow(name: String, host: String, status: ServerStatus, onClick: () -> U
 fun ActionRow(title: String, second: String? = null, secondIsError: Boolean = false, destructive: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     RowFrame(
         title, second, secondIsError,
-        titleColor = when { !enabled -> TextMuted; destructive -> MaterialTheme.colorScheme.error; else -> Accent },
+        titleColor = when { !enabled -> TextMuted; destructive -> MaterialTheme.colorScheme.error; else -> AccentText },
         titleWeight = FontWeight.Medium, onClick = if (enabled) onClick else null,
     )
 }
@@ -243,14 +244,12 @@ fun AccentRow(onPick: (Int) -> Unit) {
 fun StatusDot(status: ServerStatus, modifier: Modifier = Modifier) {
     val base = modifier.size(8.dp).clip(CircleShape)
     when (status) {
-        ServerStatus.Connected -> Box(base.background(SUCCESS))
+        ServerStatus.Connected -> Box(base.background(dev.dickey.stereo.ui.theme.Success))
         ServerStatus.CantConnect -> Box(base.background(MaterialTheme.colorScheme.error))
         ServerStatus.NotSet -> Box(base.border(1.5.dp, Track, CircleShape))
         ServerStatus.Checking -> Box(base.background(TextMuted))
     }
 }
-
-private val SUCCESS = Color(0xFF6CC56F)
 
 // ---- dialogs ----
 
@@ -265,7 +264,7 @@ fun <T> PickerDialog(title: String, options: List<T>, selected: T, label: (T) ->
                 if (note != null) Text(note, color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(bottom = 8.dp))
                 options.forEach { o ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onPick(o); onDismiss() }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = o == selected, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = Accent))
+                        RadioButton(selected = o == selected, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = AccentText))
                         Text(label(o), Modifier.padding(start = 12.dp))
                     }
                 }
@@ -291,7 +290,7 @@ fun EditDialog(
                 SettingsField(text, { text = it }, label, placeholder = placeholder, secret = secret)
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(text); onDismiss() }, enabled = text.isNotBlank()) { Text("Save", color = Accent) } },
+        confirmButton = { TextButton(onClick = { onSave(text); onDismiss() }, enabled = text.isNotBlank()) { Text("Save", color = AccentText) } },
         dismissButton = {
             Row {
                 if (remove != null) TextButton(onClick = { remove(); onDismiss() }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
@@ -324,8 +323,8 @@ fun SettingsField(
         visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = keyboard, shape = RoundedCornerShape(10.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = Surface, unfocusedContainerColor = Surface, unfocusedBorderColor = Track, focusedBorderColor = Accent,
-            focusedLabelColor = Accent, cursorColor = Accent,
+            focusedContainerColor = Surface, unfocusedContainerColor = Surface, unfocusedBorderColor = Track, focusedBorderColor = AccentText,
+            focusedLabelColor = AccentText, cursorColor = AccentText,
         ),
         modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
     )

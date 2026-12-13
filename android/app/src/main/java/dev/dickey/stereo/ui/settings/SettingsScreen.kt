@@ -34,6 +34,9 @@ import dev.dickey.stereo.playback.StreamQuality
 import dev.dickey.stereo.radio.AiEndpoint
 import dev.dickey.stereo.ui.UiPrefs
 import dev.dickey.stereo.ui.theme.AccentPrefs
+import dev.dickey.stereo.ui.theme.ThemeMode
+import dev.dickey.stereo.ui.theme.ThemePrefs
+import dev.dickey.stereo.ui.theme.ThemeState
 import dev.dickey.stereo.update.UpdateState
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
@@ -201,12 +204,21 @@ private fun NotificationsSection() {
 private fun AppearanceSection() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var pickingTheme by remember { mutableStateOf(false) }
+    val theme = ThemeState.mode
     SettingsSection("Appearance") {
+        ChoiceRow("Theme", theme.label) { pickingTheme = true }
         AccentRow { argb ->
             AccentPrefs.save(UiPrefs.of(context), argb)
             // The widgets are drawn by another process path: redraw them in the new colour.
             scope.launch { dev.dickey.stereo.widget.WidgetUpdater.redraw(context.applicationContext) }
         }
+    }
+    if (pickingTheme) {
+        PickerDialog("Theme", ThemeMode.entries, theme, { it.label }, {
+            ThemePrefs.save(UiPrefs.of(context), it)
+            scope.launch { dev.dickey.stereo.widget.WidgetUpdater.redraw(context.applicationContext) }
+        }, { pickingTheme = false })
     }
 }
 

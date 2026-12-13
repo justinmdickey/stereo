@@ -59,6 +59,7 @@ import dev.dickey.stereo.playback.QueueOps
 import dev.dickey.stereo.ui.components.SongThumb
 import dev.dickey.stereo.ui.components.StereoIconButton
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.Error
 import dev.dickey.stereo.ui.theme.Raised
@@ -155,7 +156,7 @@ fun QueueList(modifier: Modifier = Modifier, nested: androidx.compose.ui.input.n
                                 TextButton(onClick = {
                                     val removed = playback.clearUpcoming()
                                     if (removed.isNotEmpty()) showUndo(QueueOps.clearedMessage(removed.size)) { playback.restoreUpcoming(removed) }
-                                }) { Text("Clear", color = Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                                }) { Text("Clear", color = AccentText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
                             }
                         }
                     }
@@ -195,7 +196,7 @@ fun QueueList(modifier: Modifier = Modifier, nested: androidx.compose.ui.input.n
                 }
             }
             SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).padding(8.dp)) { data ->
-                Snackbar(data, containerColor = Raised, contentColor = TextPrimary, actionColor = Accent)
+                Snackbar(data, containerColor = Raised, contentColor = TextPrimary, actionColor = AccentText)
             }
         }
     }
@@ -207,7 +208,7 @@ private fun SongLine(item: UpNextItem, accent: Boolean, modifier: Modifier = Mod
     val e = item.entry
     SongThumb(e.coverArt)
     Column(modifier.padding(horizontal = 12.dp)) {
-        Text(e.title, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (accent) Accent else TextPrimary)
+        Text(e.title, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (accent) AccentText else TextPrimary)
         Text(e.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, color = TextSecondary, fontSize = 14.sp)
     }
     e.durationSec?.let { Text(TimeFormat.clock(it * 1000L), color = TextSecondary, fontSize = 14.sp) }

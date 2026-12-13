@@ -1,5 +1,6 @@
 package dev.dickey.stereo.ui.radio
 
+import dev.dickey.stereo.ui.theme.Track
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,11 +52,11 @@ import dev.dickey.stereo.ui.theme.TextPrimary
 /** Quick request chips from the mockup; tapping one calls in with its label. */
 private val quickRequests = listOf("More like this", "Less like this", "Pick it up", "Slow it down", "Surprise me", "Only favourites")
 
-/** The on-air chat bubble background (station side) from the mockup. */
-private val StationBubble = Color(0xFF222222)
+/** The on-air chat bubble background (station side). */
+private val StationBubble: Color @Composable get() = Raised
 
-/** Quick-chip and text-field border from the mockup. */
-private val SheetHairline = Color(0xFF2E2E2E)
+/** Quick-chip and text-field border. */
+private val SheetHairline: Color @Composable get() = Track
 
 /** The "Call the station" sheet: the chat so far, quick requests, and a text field to say more. */
 @OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -151,7 +152,7 @@ private fun Bubble(line: ChatLine) {
                 .background(if (line.fromListener) Accent else StationBubble)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             fontSize = 14.sp, lineHeight = 20.sp,
-            color = if (line.fromListener) Background else TextPrimary,
+            color = if (line.fromListener) OnAccent else TextPrimary,
         )
     }
 }

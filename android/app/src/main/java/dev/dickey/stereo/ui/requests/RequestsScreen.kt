@@ -53,6 +53,7 @@ import dev.dickey.stereo.radio.Requests
 import dev.dickey.stereo.ui.components.StereoIconButton
 import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.StereoIcons
 import dev.dickey.stereo.ui.theme.TextMuted
@@ -85,12 +86,12 @@ fun RequestsScreen(onBack: () -> Unit, onAlbum: (String) -> Unit) {
         when {
             vm.unavailable -> Text("Lidarr isn't set up on the server", color = TextSecondary, modifier = Modifier.padding(20.dp))
             items == null && vm.loading -> Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(color = Accent, modifier = Modifier.height(24.dp), strokeWidth = 2.dp)
+                CircularProgressIndicator(color = AccentText, modifier = Modifier.height(24.dp), strokeWidth = 2.dp)
                 Text("Loading...", color = TextSecondary, modifier = Modifier.padding(start = 12.dp))
             }
             items == null -> Column(Modifier.padding(20.dp)) {
                 Text(Requests.LOAD_ERROR, color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = { vm.load(api) }) { Text("Retry", color = Accent) }
+                TextButton(onClick = { vm.load(api) }) { Text("Retry", color = AccentText) }
             }
             else -> {
                 val tab = vm.tab ?: Requests.defaultTab(items)
@@ -148,11 +149,11 @@ private fun RequestRow(item: ReqItem, busy: Boolean, onOpen: () -> Unit, onRetry
                 Requests.rowSubtitle(item)?.let { Text(it, color = TextSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 Pill(item.statusText.ifBlank { item.status }, pillTone(item.status), Modifier.padding(top = 4.dp))
                 Requests.progressFraction(item)?.let {
-                    LinearProgressIndicator(progress = { it }, color = Accent, trackColor = Raised, modifier = Modifier.padding(top = 6.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)))
+                    LinearProgressIndicator(progress = { it }, color = AccentText, trackColor = Raised, modifier = Modifier.padding(top = 6.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)))
                 }
             }
             if (item.canRetry) OutlinedButton(onClick = onRetry, enabled = !busy, modifier = Modifier.semantics { contentDescription = "Retry ${item.name}" }) {
-                Text("Retry", color = Accent)
+                Text("Retry", color = AccentText)
             }
         }
         DropdownMenu(menu, onDismissRequest = { menu = false }, containerColor = Raised) {

@@ -47,6 +47,7 @@ import dev.dickey.stereo.ui.stats.MiniBars
 import dev.dickey.stereo.ui.stats.StatButton
 import dev.dickey.stereo.ui.stats.Tabular
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.StereoIcons
 import dev.dickey.stereo.ui.theme.TextMuted
@@ -91,7 +92,7 @@ fun WrappedScreen(period: String, onClose: () -> Unit) {
                     StatButton("Close", onClose)
                 }
             }
-            else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
+            else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = AccentText) }
         }
     }
 }
@@ -152,7 +153,7 @@ private fun Player(deck: WrappedDeck, onClose: () -> Unit) {
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(WrappedContent.title(deck), Modifier.weight(1f).padding(start = 8.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Accent)
+                Text(WrappedContent.title(deck), Modifier.weight(1f).padding(start = 8.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AccentText)
                 StereoIconButton(StereoIcons.Close, "Close", onClose)
             }
         }
@@ -176,7 +177,7 @@ private fun CardBody(card: WrappedCard, t: WText, reduce: Boolean, key: Int) {
             Text(t.kicker, fontSize = 20.sp, color = TextSecondary)
             if (t.bigNumber != null) Text(StatsFormat.grouped(n), Modifier.padding(top = 12.dp), style = Tabular, fontSize = 72.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
             else if (t.big != null) Text(t.big, Modifier.padding(top = 12.dp), fontSize = if (t.big.length > 14) 40.sp else 60.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary, maxLines = 3)
-            t.bigLabel?.let { Text(it, fontSize = 22.sp, color = Accent, modifier = Modifier.padding(top = 4.dp)) }
+            t.bigLabel?.let { Text(it, fontSize = 22.sp, color = AccentText, modifier = Modifier.padding(top = 4.dp)) }
             if (card.type == "minutes" && !card.months.isNullOrEmpty()) MiniBars(card.months.map { it.minutes }, Modifier.fillMaxWidth().height(72.dp).padding(top = 20.dp))
             if (card.type == "clock" && card.grid.size == 7) ClockGrid(dev.dickey.stereo.stats.ClockData(card.grid, card.busiestHour, card.busiestWeekday), Modifier.padding(top = 20.dp))
             Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

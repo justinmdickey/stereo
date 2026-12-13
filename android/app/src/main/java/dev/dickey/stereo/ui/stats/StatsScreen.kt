@@ -38,6 +38,7 @@ import dev.dickey.stereo.stats.Summary
 import dev.dickey.stereo.ui.components.StereoIconButton
 import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.StereoIcons
 import dev.dickey.stereo.ui.theme.TextMuted
@@ -69,12 +70,12 @@ fun StatsScreen(nav: StatsNav) {
     Column(Modifier.fillMaxSize()) {
         StereoIconButton(StereoIcons.Back, "Back", nav.onBack, Modifier.padding(start = 8.dp, top = 4.dp))
         when (ui.phase) {
-            StatsUi.Phase.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
+            StatsUi.Phase.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = AccentText) }
             StatsUi.Phase.NeedsConnection -> Column(
                 Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("Stats need a connection the first time.", color = TextSecondary, textAlign = TextAlign.Center)
-                TextButton(onClick = vm::retry) { Text("Try again", color = Accent) }
+                TextButton(onClick = vm::retry) { Text("Try again", color = AccentText) }
             }
             StatsUi.Phase.Ready -> StatsPage(ui, vm, nav, onPicker = { sheet = true })
         }
@@ -111,9 +112,9 @@ private fun StatsPage(ui: StatsUi, vm: StatsViewModel, nav: StatsNav, onPicker: 
                     val custom = ui.range is RangeChoice.Custom
                     NoteCard(Modifier.padding(top = 16.dp)) {
                         Text(if (custom) "Custom dates need a connection" else "This range needs a connection", color = TextPrimary, fontSize = 15.sp)
-                        TextButton(onClick = vm::retry) { Text("Try again", color = Accent) }
+                        TextButton(onClick = vm::retry) { Text("Try again", color = AccentText) }
                     }
-                } else Box(Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
+                } else Box(Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = AccentText) }
             }
             return@LazyColumn
         }

@@ -1,4 +1,6 @@
 package dev.dickey.stereo.ui.nowplaying
+import dev.dickey.stereo.ui.theme.ScrimAlpha
+import dev.dickey.stereo.ui.theme.ScrimBase
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import dev.dickey.stereo.ui.queue.QueueList
@@ -83,6 +85,7 @@ import dev.dickey.stereo.data.TimeFormat
 import dev.dickey.stereo.ui.components.CoverImage
 import dev.dickey.stereo.ui.components.StereoIconButton
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.AccentDim
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.TextMuted
@@ -228,7 +231,7 @@ fun NowPlayingScreen(onClose: () -> Unit, onAlbum: (String) -> Unit = {}, onArti
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val height = constraints.maxHeight.toFloat().coerceAtLeast(1f)
     // It's an overlay over the page you came from: a dimming scrim that clears as the sheet slides down.
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f * (1f - drag / height).coerceIn(0f, 1f))))
+    Box(Modifier.fillMaxSize().background(ScrimBase.copy(alpha = ScrimAlpha * (1f - drag / height).coerceIn(0f, 1f))))
     Box(
         Modifier.fillMaxSize()
             .offset { IntOffset(0, drag.roundToInt()) }
@@ -324,7 +327,7 @@ fun NowPlayingScreen(onClose: () -> Unit, onAlbum: (String) -> Unit = {}, onArti
                         SleepChoice.entries.forEach { choice ->
                             val on = (choice == SleepChoice.END_OF_SONG && sleep.endOfSong)
                             DropdownMenuItem(
-                                text = { Text(choice.label, color = if (on) Accent else TextPrimary) },
+                                text = { Text(choice.label, color = if (on) AccentText else TextPrimary) },
                                 onClick = {
                                     menu = false
                                     playback.setSleepTimer(choice)
@@ -414,7 +417,7 @@ fun NowPlayingScreen(onClose: () -> Unit, onAlbum: (String) -> Unit = {}, onArti
                                 }
                             }
                         },
-                        tint = if (s.starred) Accent else TextSecondary,
+                        tint = if (s.starred) AccentText else TextSecondary,
                     )
                 }
             },
@@ -451,7 +454,7 @@ fun NowPlayingScreen(onClose: () -> Unit, onAlbum: (String) -> Unit = {}, onArti
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            StereoIconButton(StereoIcons.Shuffle, if (s.shuffle) "Shuffle on" else "Shuffle off", playback::toggleShuffle, tint = if (s.shuffle) Accent else TextSecondary)
+            StereoIconButton(StereoIcons.Shuffle, if (s.shuffle) "Shuffle on" else "Shuffle off", playback::toggleShuffle, tint = if (s.shuffle) AccentText else TextSecondary)
             StereoIconButton(StereoIcons.Previous, "Previous track", playback::previous, tint = TextPrimary, size = 48.dp, iconSize = 28.dp)
             Box(
                 Modifier.size(56.dp).clip(CircleShape).background(TextPrimary)
@@ -461,7 +464,7 @@ fun NowPlayingScreen(onClose: () -> Unit, onAlbum: (String) -> Unit = {}, onArti
                 Icon(
                     if (s.playing) StereoIcons.Pause else StereoIcons.Play,
                     contentDescription = if (s.playing) "Pause" else "Play",
-                    tint = Color.Black,
+                    tint = Background,
                     modifier = Modifier.size(24.dp),
                 )
             }
@@ -472,9 +475,9 @@ fun NowPlayingScreen(onClose: () -> Unit, onAlbum: (String) -> Unit = {}, onArti
                 else -> "Repeat off"
             }
             Box(contentAlignment = Alignment.Center) {
-                StereoIconButton(StereoIcons.Repeat, repeatLabel, playback::cycleRepeat, tint = if (s.repeatMode == Player.REPEAT_MODE_OFF) TextSecondary else Accent)
+                StereoIconButton(StereoIcons.Repeat, repeatLabel, playback::cycleRepeat, tint = if (s.repeatMode == Player.REPEAT_MODE_OFF) TextSecondary else AccentText)
                 if (s.repeatMode == Player.REPEAT_MODE_ONE) {
-                    Text("1", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Accent)
+                    Text("1", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = AccentText)
                 }
             }
         }
@@ -484,7 +487,7 @@ fun NowPlayingScreen(onClose: () -> Unit, onAlbum: (String) -> Unit = {}, onArti
             BottomLabel("Lyrics", active = subOpen && subKind == SubView.Lyrics) { tapLabel(SubView.Lyrics) }
             Box(Modifier.weight(1f).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
                 if (sleep.active) key(tick) {
-                    Text(SleepTimerText.status(sleep, SystemClock.elapsedRealtime()), fontSize = 13.sp, color = Accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(SleepTimerText.status(sleep, SystemClock.elapsedRealtime()), fontSize = 13.sp, color = AccentText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             BottomLabel("Queue", active = subOpen && subKind == SubView.Queue) { tapLabel(SubView.Queue) }
@@ -502,7 +505,7 @@ private fun lerpF(a: Float, b: Float, t: Float) = a + (b - a) * t
 /** A plain text label: secondary colour, accent while its sub-view is the one showing. 44 dp tall, flush to the screen padding. */
 @Composable
 private fun BottomLabel(label: String, active: Boolean, onClick: () -> Unit) {
-    val color by androidx.compose.animation.animateColorAsState(if (active) Accent else TextSecondary, tween(Motion.QUICK), label = "labelColor")
+    val color by androidx.compose.animation.animateColorAsState(if (active) AccentText else TextSecondary, tween(Motion.QUICK), label = "labelColor")
     Box(
         Modifier.heightIn(min = 44.dp).clickable(onClickLabel = if (active) "Back to cover" else "Open $label", role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -524,7 +527,7 @@ private fun DjBreakPanel(text: String, modifier: Modifier = Modifier) {
     val bars = listOf(18, 30, 46, 62, 40, 54, 70, 48, 34, 58, 66, 38, 26, 44, 20)
     Column(
         modifier.clip(RoundedCornerShape(12.dp))
-            .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(AccentDim, androidx.compose.ui.graphics.Color(0xFF141414))))
+            .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(AccentDim, Raised)))
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
@@ -532,7 +535,7 @@ private fun DjBreakPanel(text: String, modifier: Modifier = Modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(70.dp)) {
             bars.forEach { h -> Box(Modifier.width(6.dp).height(h.dp).clip(RoundedCornerShape(3.dp)).background(Accent)) }
         }
-        Text("DJ BREAK", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.14.em, color = Accent)
+        Text("DJ BREAK", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.14.em, color = AccentText)
         if (text.isNotEmpty()) Text("\u201C$text\u201D", fontSize = 18.sp, lineHeight = 27.sp, color = TextPrimary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }

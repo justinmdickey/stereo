@@ -1,5 +1,8 @@
 package dev.dickey.stereo.ui.radio
 
+import dev.dickey.stereo.ui.theme.IconInk
+import dev.dickey.stereo.ui.theme.OnAccent
+import dev.dickey.stereo.ui.theme.AccentDim
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -57,6 +60,7 @@ import dev.dickey.stereo.radio.RadioSession
 import dev.dickey.stereo.ui.components.CoverImage
 import dev.dickey.stereo.ui.components.SongThumb
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.StereoIcons
@@ -75,7 +79,7 @@ internal object RadioIcons {
             .addPath(
                 pathData = addPathNodes(path),
                 fill = null,
-                stroke = SolidColor(Color.Black),
+                stroke = SolidColor(IconInk),
                 strokeLineWidth = 2f,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
@@ -96,8 +100,8 @@ internal object RadioIcons {
     val Send = line("M22 2L11 13M22 2l-7 20-4-9-9-4z")
 }
 
-/** The "more <name>" accent chip border from the mockup. */
-private val ChipAccentBorder = Color(0xFF5C4818)
+/** The "more <name>" accent chip border from the mockup: the accent dimmed over the ground. */
+private val ChipAccentBorder: Color @Composable get() = AccentDim
 
 @Composable
 fun RadioScreen() {
@@ -140,15 +144,15 @@ private fun StartScreen(container: AppContainer, loading: Boolean, error: String
             Button(
                 onClick = { container.radio.start(vibe, fresh = true) }, enabled = !loading,
                 modifier = Modifier.height(44.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Background),
+                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
             ) {
-                if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = Background, strokeWidth = 2.dp)
+                if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = OnAccent, strokeWidth = 2.dp)
                 else Text("Start new station", fontWeight = FontWeight.SemiBold)
             }
             val hasSaved by produceState(false) { value = container.radio.hasSavedStation() }
             if (hasSaved && !loading) {
                 Text(
-                    "Resume last station", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Accent,
+                    "Resume last station", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AccentText,
                     modifier = Modifier.clickable { container.radio.start(null, fresh = false) }.padding(vertical = 10.dp),
                 )
             }
@@ -175,14 +179,14 @@ private fun OnAirScreen(
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(Accent))
-                    Text("ON AIR", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Accent, letterSpacing = 1.3.sp)
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(AccentText))
+                    Text("ON AIR", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AccentText, letterSpacing = 1.3.sp)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(radio.title ?: RadioSession.STATION_NAME, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = TextPrimary, letterSpacing = (-0.6).sp, modifier = Modifier.weight(1f))
                     // Back to the start screen to tune a different station; the music keeps playing meanwhile.
                     Text(
-                        "New station", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Accent,
+                        "New station", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AccentText,
                         modifier = Modifier.clickable { container.radio.stop() }.padding(8.dp),
                     )
                 }
@@ -192,7 +196,7 @@ private fun OnAirScreen(
             if (radio.title == null) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Raised).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("TONIGHT'S VIBE", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextMuted, letterSpacing = 0.9.sp, modifier = Modifier.weight(1f))
-                    Text("Change", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Accent, modifier = Modifier.clickable { onCallIn() })
+                    Text("Change", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AccentText, modifier = Modifier.clickable { onCallIn() })
                 }
                 if (!radio.vibe.isNullOrBlank()) {
                     Text(radio.vibe!!, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary, lineHeight = 23.sp)
@@ -205,7 +209,7 @@ private fun OnAirScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         chips.forEach { (label, accent) ->
-                            Chip(label, if (accent) Accent else TextSecondary, if (accent) ChipAccentBorder else Track)
+                            Chip(label, if (accent) AccentText else TextSecondary, if (accent) ChipAccentBorder else Track)
                         }
                     }
                 }
@@ -220,7 +224,7 @@ private fun OnAirScreen(
                     Text(artist, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, color = TextSecondary)
                     val reason = mediaId?.let { radio.reasons[it] }
                     if (reason != null) {
-                        Text(reason, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, color = Accent)
+                        Text(reason, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, color = AccentText)
                     }
                 }
             }
@@ -268,11 +272,11 @@ private fun OnAirScreen(
 @Composable
 private fun UpcomingDjRow(entry: QueueEntry, text: String?) {
     Row(Modifier.fillMaxWidth().height(50.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF2E2410)), contentAlignment = Alignment.Center) {
-            Icon(RadioIcons.Mic, contentDescription = null, modifier = Modifier.size(18.dp), tint = Accent)
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(4.dp)).background(AccentDim), contentAlignment = Alignment.Center) {
+            Icon(RadioIcons.Mic, contentDescription = null, modifier = Modifier.size(18.dp), tint = AccentText)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Accent)
+            Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = AccentText)
             if (!text.isNullOrBlank()) {
                 Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, color = TextMuted)
             }
@@ -291,7 +295,7 @@ private fun UpcomingSongRow(entry: QueueEntry, reason: String?) {
                     append(entry.artist)
                     if (reason != null) {
                         append(" · ")
-                        withStyle(SpanStyle(color = Accent)) { append(reason) }
+                        withStyle(SpanStyle(color = AccentText)) { append(reason) }
                     }
                 },
                 maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, color = TextMuted,

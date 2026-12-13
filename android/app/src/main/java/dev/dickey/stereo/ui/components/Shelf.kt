@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.TextMuted
 import dev.dickey.stereo.ui.theme.TextSecondary
 
@@ -76,7 +77,7 @@ fun <T> Shelf(
                     }
                 }
                 if (items.size > fit) TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 44.dp)) {
-                    Text(if (expanded) "Show less" else "Show more", color = Accent)
+                    Text(if (expanded) "Show less" else "Show more", color = AccentText)
                 }
             }
         }

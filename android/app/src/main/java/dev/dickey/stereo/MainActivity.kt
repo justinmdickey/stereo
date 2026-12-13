@@ -6,7 +6,12 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import android.graphics.drawable.ColorDrawable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.toArgb
+import dev.dickey.stereo.ui.theme.ThemeState
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -71,6 +76,15 @@ class MainActivity : ComponentActivity() {
         ) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
 
         setContent {
+            val dark = ThemeState.isDark
+            val ground = Background.toArgb()
+            // System bar icons and the window behind the first frame follow the theme (dark icons on the light ground).
+            DisposableEffect(dark, ground) {
+                val bars = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+                window.setBackgroundDrawable(ColorDrawable(ground))
+                onDispose { }
+            }
             CompositionLocalProvider(LocalContainer provides container) {
                 StereoTheme { AppRoot() }
             }

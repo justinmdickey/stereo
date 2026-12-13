@@ -39,6 +39,7 @@ import dev.dickey.stereo.data.MixInfo
 import dev.dickey.stereo.ui.components.LoadView
 import dev.dickey.stereo.ui.components.StereoIconButton
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.StereoIcons
 import dev.dickey.stereo.ui.theme.TextMuted
 import dev.dickey.stereo.ui.theme.TextPrimary
@@ -112,7 +113,7 @@ private fun SmartRow(info: MixInfo, count: Int?, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)).background(info.swatch.bgColor()), contentAlignment = Alignment.Center) {
-            info.icon?.let { Icon(it.vector(), contentDescription = null, tint = Accent, modifier = Modifier.size(24.dp)) }
+            info.icon?.let { Icon(it.vector(), contentDescription = null, tint = AccentText, modifier = Modifier.size(24.dp)) }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(info.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)

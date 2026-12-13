@@ -1,5 +1,9 @@
 package dev.dickey.stereo.ui.components
 
+import androidx.compose.ui.graphics.toArgb
+import dev.dickey.stereo.ui.theme.TextPrimary
+import dev.dickey.stereo.ui.theme.Surface
+import dev.dickey.stereo.ui.theme.ScrimBase
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset
@@ -71,6 +75,7 @@ import dev.dickey.stereo.data.ArtistSections
 import dev.dickey.stereo.data.Load
 import dev.dickey.stereo.data.subtitle
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.CoverRadius
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.TextSecondary
@@ -169,6 +174,12 @@ private val noteShape: Path by lazy { PathParser().parsePathString(NOTE_PATH).to
  */
 @Composable
 fun NoCoverArt(modifier: Modifier = Modifier) {
+    val dark = dev.dickey.stereo.ui.theme.ThemeState.isDark
+    val noteBase = dev.dickey.stereo.ui.theme.AccentColor.textFor(dev.dickey.stereo.ui.theme.AccentState.argb, dark)
+    val ground = dev.dickey.stereo.ui.theme.Background
+    val groundArgb = ground.toArgb()
+    val noteTop = Color(dev.dickey.stereo.ui.theme.AccentColor.shade(noteBase, if (dark) 0.86f else 1f, groundArgb))
+    val noteBottom = Color(dev.dickey.stereo.ui.theme.AccentColor.shade(noteBase, if (dark) 0.6f else 0.78f, groundArgb))
     Canvas(modifier.fillMaxSize()) {
         val unit = size.minDimension / 100f
         withTransform({
@@ -176,7 +187,7 @@ fun NoCoverArt(modifier: Modifier = Modifier) {
             scale(unit, unit, pivot = Offset.Zero)
         }) {
             val box = Size(100f, 100f)
-            drawRect(Brush.verticalGradient(listOf(Color(0xFF141414), Color(0xFF0A0A0A)), 0f, 100f), size = box)
+            drawRect(Brush.verticalGradient(listOf(Raised, Surface), 0f, 100f), size = box)
             drawRect(
                 Brush.radialGradient(listOf(Accent.copy(alpha = 0.05f), Color.Transparent), center = Offset(50f, 56f), radius = 46f),
                 size = box,
@@ -184,8 +195,8 @@ fun NoCoverArt(modifier: Modifier = Modifier) {
             translate(50f, 50f) {
                 scale(0.62f, 0.62f, pivot = Offset.Zero) {
                     translate(-51f, -50f) {
-                        translate(0f, 2.2f) { drawPath(noteShape, Color.Black.copy(alpha = 0.7f)) }
-                        drawPath(noteShape, Brush.verticalGradient(listOf(Color(0xFFC9A04A), Color(0xFF8C6A26)), 24f, 78f))
+                        translate(0f, 2.2f) { drawPath(noteShape, ScrimBase.copy(alpha = 0.7f * (if (dark) 1f else 0.25f))) }
+                        drawPath(noteShape, Brush.verticalGradient(listOf(noteTop, noteBottom), 24f, 78f))
                     }
                 }
             }
@@ -198,7 +209,7 @@ fun InitialAvatar(name: String, coverArt: String?, size: Dp = 44.dp, sizePx: Int
     Box(Modifier.size(size).clip(CircleShape).background(Raised), contentAlignment = Alignment.Center) {
         val initial: @Composable () -> Unit = {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(ArtistSections.initial(name), color = Accent, style = MaterialTheme.typography.titleMedium)
+                Text(ArtistSections.initial(name), color = AccentText, style = MaterialTheme.typography.titleMedium)
             }
         }
         if (coverArt != null) CoverImage(coverArt, Modifier.fillMaxSize(), sizePx = sizePx, radius = size / 2, fallback = initial)
@@ -228,11 +239,11 @@ fun AlbumTile(
     Column(modifier.combinedClickable(onLongClick = onLongClick ?: { adding = true }, onClick = onClick).padding(bottom = 4.dp)) {
         Box {
             CoverImage(album.artId, Modifier.fillMaxWidth().aspectRatio(1f))
-            if (scrim > 0f) Box(Modifier.matchParentSize().clip(RoundedCornerShape(CoverRadius)).background(Color.Black.copy(alpha = scrim)))
+            if (scrim > 0f) Box(Modifier.matchParentSize().clip(RoundedCornerShape(CoverRadius)).background(ScrimBase.copy(alpha = scrim)))
             if (badge > 0f) {
                 Box(
                     Modifier.align(Alignment.TopEnd).padding(8.dp).size(26.dp).graphicsLayer { alpha = badge }
-                        .clip(CircleShape).background(if (selected) Accent else Color.Black.copy(alpha = 0.5f)),
+                        .clip(CircleShape).background(if (selected) Accent else ScrimBase.copy(alpha = 0.5f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (selected) Icon(StereoIcons.Check, contentDescription = "Selected", tint = OnAccent, modifier = Modifier.size(16.dp))
@@ -268,7 +279,7 @@ fun AlbumRow(
         Box(contentAlignment = Alignment.Center) {
             CoverImage(album.artId, Modifier.size(56.dp), sizePx = 168)
             if (selected) Box(Modifier.size(56.dp).clip(RoundedCornerShape(CoverRadius)).background(Accent.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
-                Icon(StereoIcons.Check, contentDescription = "Selected", tint = Color.Black, modifier = Modifier.size(22.dp))
+                Icon(StereoIcons.Check, contentDescription = "Selected", tint = OnAccent, modifier = Modifier.size(22.dp))
             }
         }
         Spacer(Modifier.width(12.dp))
@@ -299,14 +310,14 @@ fun <T> LoadView(state: Load<T>, onRetry: () -> Unit, content: @Composable (T) -
         label = "loadView",
     ) { s ->
         when (s) {
-            Load.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
+            Load.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = AccentText) }
             is Load.Failed -> Column(
                 Modifier.fillMaxSize().padding(24.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(s.message, color = TextSecondary, textAlign = TextAlign.Center)
-                TextButton(onClick = onRetry) { Text("Try again", color = Accent) }
+                TextButton(onClick = onRetry) { Text("Try again", color = AccentText) }
             }
             is Load.Ready -> content(s.value)
         }
@@ -333,14 +344,15 @@ fun StereoSwitch(
     )
 }
 
-/** The Stereo wordmark: white letters, with the e's and the arch in the live accent. */
+/** The Stereo wordmark: letters in the primary text colour, with the e's and the arch in the live accent text colour. */
 @Composable
 fun Wordmark(modifier: Modifier = Modifier) {
     Box(modifier.aspectRatio(96f / 27f)) {
-        androidx.compose.foundation.Image(painterResource(dev.dickey.stereo.R.drawable.wordmark_letters), contentDescription = "Stereo", modifier = Modifier.matchParentSize())
+        androidx.compose.foundation.Image(painterResource(dev.dickey.stereo.R.drawable.wordmark_letters), contentDescription = "Stereo", modifier = Modifier.matchParentSize(),
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(TextPrimary))
         androidx.compose.foundation.Image(
             painterResource(dev.dickey.stereo.R.drawable.wordmark_accent), contentDescription = null, modifier = Modifier.matchParentSize(),
-            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Accent),
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(AccentText),
         )
     }
 }

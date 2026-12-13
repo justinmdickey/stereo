@@ -58,6 +58,7 @@ import kotlinx.coroutines.launch
 import dev.dickey.stereo.ui.components.CoverImage
 import dev.dickey.stereo.ui.components.LoadView
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.TextPrimary
 import dev.dickey.stereo.ui.theme.TextSecondary
@@ -127,7 +128,7 @@ fun AlbumScreen(albumId: String, onArtist: (String) -> Unit = {}) {
                     leading = {
                         Text(
                             (song.track ?: (index + 1)).toString(), Modifier.width(32.dp),
-                            color = if (playing.mediaId == song.id) Accent else TextSecondary, style = MaterialTheme.typography.bodyMedium,
+                            color = if (playing.mediaId == song.id) AccentText else TextSecondary, style = MaterialTheme.typography.bodyMedium,
                         )
                     },
                     trailing = {

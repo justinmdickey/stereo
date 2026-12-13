@@ -45,6 +45,7 @@ import dev.dickey.stereo.ui.components.SongThumb
 import dev.dickey.stereo.ui.components.StereoIconButton
 import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.StereoIcons
 import dev.dickey.stereo.ui.theme.TextMuted
@@ -89,7 +90,7 @@ private fun PromptScreen(vm: AiPlaylistViewModel, onBack: () -> Unit) {
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             EXAMPLES.forEach { ex ->
                 Text(
-                    ex, color = Accent, style = MaterialTheme.typography.bodySmall,
+                    ex, color = AccentText, style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.clickable(enabled = !vm.loading) { vm.prompt = ex }.padding(vertical = 4.dp),
                 )
             }
@@ -112,7 +113,7 @@ private fun PromptScreen(vm: AiPlaylistViewModel, onBack: () -> Unit) {
         vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp)) }
         if (vm.loading) {
             Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(color = Accent, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                CircularProgressIndicator(color = AccentText, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                 Text("Building your playlist...", modifier = Modifier.padding(start = 12.dp).weight(1f))
                 TextButton(onClick = vm::cancel) { Text("Cancel", color = TextSecondary) }
             }
@@ -165,7 +166,7 @@ private fun DraftScreen(vm: AiPlaylistViewModel, onSaved: (String) -> Unit) {
             StereoIconButton(StereoIcons.Back, "Back to prompt", vm::discardDraft)
             Text("Draft", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f).padding(start = 4.dp))
             StereoIconButton(StereoIcons.Refresh, "Regenerate", { if (vm.edited) confirmRegen = true else regenerate() })
-            TextButton(onClick = ::save, enabled = !vm.saving && songs.isNotEmpty() && vm.name.isNotBlank()) { Text("Save", color = Accent) }
+            TextButton(onClick = ::save, enabled = !vm.saving && songs.isNotEmpty() && vm.name.isNotBlank()) { Text("Save", color = AccentText) }
         }
         OutlinedTextField(
             vm.name, { vm.name = it }, singleLine = true, label = { Text("Name") },
@@ -179,7 +180,7 @@ private fun DraftScreen(vm: AiPlaylistViewModel, onSaved: (String) -> Unit) {
         vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) }
         if (vm.loading) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(color = Accent, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                CircularProgressIndicator(color = AccentText, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                 Text("Building your playlist...", modifier = Modifier.padding(start = 12.dp).weight(1f))
                 TextButton(onClick = vm::cancel) { Text("Cancel", color = TextSecondary) }
             }
@@ -212,7 +213,7 @@ private fun DraftScreen(vm: AiPlaylistViewModel, onSaved: (String) -> Unit) {
             onDismissRequest = { confirmRegen = false }, containerColor = Raised,
             title = { Text("Regenerate?") },
             text = { Text("Your changes to this draft will be replaced.", color = TextSecondary) },
-            confirmButton = { TextButton(onClick = { confirmRegen = false; regenerate() }) { Text("Regenerate", color = Accent) } },
+            confirmButton = { TextButton(onClick = { confirmRegen = false; regenerate() }) { Text("Regenerate", color = AccentText) } },
             dismissButton = { TextButton(onClick = { confirmRegen = false }) { Text("Cancel", color = TextSecondary) } },
         )
     }

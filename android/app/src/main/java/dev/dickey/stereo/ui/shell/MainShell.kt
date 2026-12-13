@@ -1,5 +1,6 @@
 package dev.dickey.stereo.ui.shell
 
+import dev.dickey.stereo.ui.theme.ScrimBase
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.dickey.stereo.ui.theme.StereoIcons
 import androidx.activity.compose.BackHandler
@@ -90,6 +91,7 @@ import androidx.compose.runtime.setValue
 import dev.dickey.stereo.ui.search.SearchScreen
 import dev.dickey.stereo.ui.settings.SettingsScreen
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.MiniPlayerRadius
 import dev.dickey.stereo.ui.theme.Raised
@@ -163,7 +165,7 @@ private fun AnimatedContentScope.Page(content: @Composable () -> Unit) {
     Box(
         Modifier.fillMaxSize().background(Background).drawWithContent {
             drawContent()
-            if (dim > 0f) drawRect(Color.Black.copy(alpha = dim))
+            if (dim > 0f) drawRect(ScrimBase.copy(alpha = dim))
         },
     ) { content() }
 }
@@ -368,7 +370,7 @@ private fun TabBar(tabs: List<Tab>, currentTab: String, onTab: (String) -> Unit)
                 icon = { Icon(tab.icon, contentDescription = null) },
                 label = { Text(tab.label) },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Accent, selectedTextColor = Accent,
+                    selectedIconColor = AccentText, selectedTextColor = AccentText,
                     unselectedIconColor = TextSecondary, unselectedTextColor = TextSecondary,
                     indicatorColor = Color.Transparent,
                 ),
@@ -398,7 +400,7 @@ private fun MiniPlayer(p: PlayerState, onOpen: () -> Unit) {
         }
         // thin progress line
         Box(Modifier.fillMaxWidth().height(2.dp).background(Track)) {
-            Box(Modifier.fillMaxWidth(TimeFormat.progress(p.positionMs, p.durationMs)).height(2.dp).background(Accent))
+            Box(Modifier.fillMaxWidth(TimeFormat.progress(p.positionMs, p.durationMs)).height(2.dp).background(AccentText))
         }
     }
 }
@@ -418,7 +420,7 @@ private fun ResumeBanner() {
             "Continue from ${o.from}: ${o.title} · ${TimeFormat.clock(o.positionMs)}",
             Modifier.weight(1f).padding(vertical = 10.dp), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
         )
-        TextButton(onClick = playback::resumeOffered) { Text("Resume", color = Accent) }
+        TextButton(onClick = playback::resumeOffered) { Text("Resume", color = AccentText) }
         TextButton(onClick = playback::dismissOffer) { Text("Dismiss", color = TextSecondary) }
     }
 }
@@ -443,7 +445,7 @@ private fun UpdateBanner() {
     ) {
         Text("$text", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         if (action != null) {
-            TextButton(onClick = updates::onTap) { Text(action, color = Accent) }
+            TextButton(onClick = updates::onTap) { Text(action, color = AccentText) }
             if (state is UpdateState.AwaitingConfirmation) TextButton(onClick = updates::cancelInstall) { Text("Cancel", color = TextSecondary) }
             else TextButton(onClick = updates::dismiss) { Text("Later", color = TextSecondary) }
         }

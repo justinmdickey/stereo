@@ -1,5 +1,6 @@
 package dev.dickey.stereo.ui.nowplaying
 
+import dev.dickey.stereo.ui.theme.ScrimBase
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.CubicBezierEasing
@@ -71,6 +72,7 @@ import dev.dickey.stereo.lyrics.Query
 import dev.dickey.stereo.lyrics.currentLine
 import dev.dickey.stereo.lyrics.displayIndex
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.LyricNextAlpha
 import dev.dickey.stereo.ui.theme.LyricPastAlpha
 import dev.dickey.stereo.ui.theme.Raised
@@ -181,7 +183,7 @@ private fun Message(icon: androidx.compose.ui.graphics.vector.ImageVector, text:
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(icon, contentDescription = null, tint = TextMuted, modifier = Modifier.size(40.dp))
         Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
-        if (onRetry != null) TextButton(onClick = onRetry, modifier = Modifier.padding(top = 8.dp), colors = ButtonDefaults.textButtonColors(contentColor = Accent)) {
+        if (onRetry != null) TextButton(onClick = onRetry, modifier = Modifier.padding(top = 8.dp), colors = ButtonDefaults.textButtonColors(contentColor = AccentText)) {
             Text("Try again", style = MaterialTheme.typography.labelLarge)
         }
         if (credit) Credit(Modifier.padding(top = 16.dp))
@@ -200,7 +202,7 @@ private fun Modifier.edgeFade(top: androidx.compose.ui.unit.Dp, bottom: androidx
         val h = size.height
         val t = top.toPx().coerceAtMost(h / 2)
         val b = bottom.toPx().coerceAtMost(h / 2)
-        val stops = arrayOf(0f to Color.Transparent, (t / h) to Color.Black, ((h - b) / h) to Color.Black, 1f to Color.Transparent)
+        val stops = arrayOf(0f to Color.Transparent, (t / h) to ScrimBase, ((h - b) / h) to ScrimBase, 1f to Color.Transparent)
         drawRect(Brush.verticalGradient(colorStops = stops), blendMode = BlendMode.DstIn)
     }
 
@@ -316,8 +318,8 @@ private fun CurrentLinePill(pointsUp: Boolean, onClick: () -> Unit) {
     ) {
         Surface(shape = RoundedCornerShape(18.dp), color = Raised, border = BorderStroke(1.dp, Track), modifier = Modifier.height(36.dp)) {
             Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(if (pointsUp) StereoIcons.ArrowUp else StereoIcons.ArrowDown, contentDescription = null, tint = Accent, modifier = Modifier.size(18.dp))
-                Text("Current line", style = MaterialTheme.typography.labelLarge, color = Accent)
+                Icon(if (pointsUp) StereoIcons.ArrowUp else StereoIcons.ArrowDown, contentDescription = null, tint = AccentText, modifier = Modifier.size(18.dp))
+                Text("Current line", style = MaterialTheme.typography.labelLarge, color = AccentText)
             }
         }
     }

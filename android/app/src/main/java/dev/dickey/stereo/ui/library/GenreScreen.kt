@@ -1,5 +1,6 @@
 package dev.dickey.stereo.ui.library
 
+import dev.dickey.stereo.ui.theme.Track
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,6 +62,7 @@ import dev.dickey.stereo.ui.components.StereoIconButton
 import dev.dickey.stereo.ui.mixes.bgColor
 import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.StereoIcons
 import dev.dickey.stereo.ui.theme.TextMuted
@@ -140,7 +142,7 @@ fun GenreScreen(genre: String, onBack: () -> Unit, onAlbum: (String) -> Unit, on
                     ) {
                         StereoIconButton(StereoIcons.Back, "Back", onBack, Modifier.padding(start = 0.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("GENRE", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = Accent)
+                            Text("GENRE", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = AccentText)
                             Text(data.title, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                             Text(subtitle(data), fontSize = 13.sp, color = TextSecondary)
                         }
@@ -169,8 +171,8 @@ fun GenreScreen(genre: String, onBack: () -> Unit, onAlbum: (String) -> Unit, on
                                 Icon(StereoIcons.Shuffle, contentDescription = null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp)); Text("Shuffle all")
                             }
-                            OutlinedButton(onClick = { onMix("genre:${data.mixGenre}") }, modifier = Modifier.height(44.dp), border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFF3A3A3A))) {
-                                Icon(StereoIcons.Sparkle, contentDescription = null, Modifier.size(18.dp), tint = Accent)
+                            OutlinedButton(onClick = { onMix("genre:${data.mixGenre}") }, modifier = Modifier.height(44.dp), border = BorderStroke(1.dp, Track)) {
+                                Icon(StereoIcons.Sparkle, contentDescription = null, Modifier.size(18.dp), tint = AccentText)
                                 Spacer(Modifier.width(8.dp)); Text("${data.title} mix", color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
@@ -211,7 +213,7 @@ fun GenreScreen(genre: String, onBack: () -> Unit, onAlbum: (String) -> Unit, on
                             Text("${i + 1}", Modifier.width(20.dp), fontSize = 13.sp, color = TextMuted)
                             SongThumb(song.coverArt)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(song.title ?: "Unknown title", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (current) Accent else TextPrimary)
+                                Text(song.title ?: "Unknown title", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (current) AccentText else TextPrimary)
                                 Text("${song.artist ?: "Unknown artist"} · ${MixRecipes.plays(song.playCount ?: 0)}", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, color = TextMuted)
                             }
                         }

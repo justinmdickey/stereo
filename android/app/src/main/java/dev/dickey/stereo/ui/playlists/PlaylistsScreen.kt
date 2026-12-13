@@ -72,6 +72,7 @@ import dev.dickey.stereo.ui.components.SongThumb
 import dev.dickey.stereo.ui.components.LoadView
 import dev.dickey.stereo.ui.components.StereoIconButton
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Background
 import dev.dickey.stereo.ui.theme.Hairline
 import dev.dickey.stereo.ui.theme.Raised
@@ -126,7 +127,7 @@ private fun DeletePlaylistDialog(name: String, onDismiss: () -> Unit, onConfirm:
         containerColor = Raised,
         title = { Text("Delete “$name”?") },
         text = { Text("This removes it from Navidrome for every app. The songs stay in your library.", color = TextSecondary) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("Delete", color = Accent) } },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("Delete", color = AccentText) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) } },
     )
 }
@@ -172,8 +173,8 @@ fun PlaylistsScreen(onPlaylist: (String) -> Unit, onAiPlaylist: () -> Unit = {})
             onClick = onAiPlaylist,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
-            Icon(StereoIcons.Sparkle, contentDescription = null, tint = Accent, modifier = Modifier.size(18.dp))
-            Text("New AI playlist", color = Accent, modifier = Modifier.padding(start = 8.dp))
+            Icon(StereoIcons.Sparkle, contentDescription = null, tint = AccentText, modifier = Modifier.size(18.dp))
+            Text("New AI playlist", color = AccentText, modifier = Modifier.padding(start = 8.dp))
         }
         LoadView(state, onRetry = vm::reload) { loaded ->
             val data = loaded.copy(items = loaded.items.without(hidden))
@@ -308,7 +309,7 @@ fun PlaylistScreen(playlistId: String, onDeleted: () -> Unit) {
                 ) {
                     SongThumb(song.coverArt)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(song.title ?: "Unknown title", maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (current) Accent else TextPrimary)
+                        Text(song.title ?: "Unknown title", maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (current) AccentText else TextPrimary)
                         Text(
                             listOfNotNull(song.artist, song.duration?.let { TimeFormat.clock(it * 1000L) }).joinToString(" · "),
                             maxLines = 1, overflow = TextOverflow.Ellipsis, color = TextSecondary, style = MaterialTheme.typography.bodySmall,
@@ -355,7 +356,7 @@ fun NameDialog(title: String, initial: String, confirm: String, onDismiss: () ->
         containerColor = Raised,
         title = { Text(title) },
         text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Name") }) },
-        confirmButton = { TextButton(onClick = { onConfirm(name.trim()) }, enabled = name.isNotBlank()) { Text(confirm, color = Accent) } },
+        confirmButton = { TextButton(onClick = { onConfirm(name.trim()) }, enabled = name.isNotBlank()) { Text(confirm, color = AccentText) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) } },
     )
 }
@@ -398,13 +399,13 @@ fun AddToPlaylistDialog(label: String, onDismiss: () -> Unit, songIds: suspend (
             val hiddenNow by container.hiddenPlaylists.ids.collectAsState()
             val l = lists?.without(hiddenNow)
             if (l == null) {
-                Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
+                Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = AccentText) }
             } else {
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     item {
                         Row(Modifier.fillMaxWidth().clickable { creating = true }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(StereoIcons.Plus, contentDescription = null, tint = Accent)
-                            Text("New playlist", color = Accent, modifier = Modifier.padding(start = 12.dp))
+                            Icon(StereoIcons.Plus, contentDescription = null, tint = AccentText)
+                            Text("New playlist", color = AccentText, modifier = Modifier.padding(start = 12.dp))
                         }
                         HorizontalDivider(color = Hairline)
                     }

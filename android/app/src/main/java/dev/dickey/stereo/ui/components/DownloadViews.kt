@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import dev.dickey.stereo.R
 import dev.dickey.stereo.download.PinStatus
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.TextSecondary
 import dev.dickey.stereo.ui.theme.Track
 
@@ -34,15 +35,15 @@ fun DownloadToggle(status: PinStatus, onClick: () -> Unit, modifier: Modifier = 
     IconButton(onClick = onClick, modifier = (if (circle) modifier.size(ActionCircleSize).clip(CircleShape).background(Raised) else modifier.size(size)).semantics { contentDescription = label }) {
         when (status) {
             PinStatus.None -> Icon(painterResource(R.drawable.ic_download), contentDescription = null, tint = TextSecondary)
-            PinStatus.Done -> Icon(painterResource(R.drawable.ic_download_done), contentDescription = null, tint = Accent)
+            PinStatus.Done -> Icon(painterResource(R.drawable.ic_download_done), contentDescription = null, tint = AccentText)
             is PinStatus.Syncing -> Box(contentAlignment = Alignment.Center) {
                 if (status.total > 0) {
                     CircularProgressIndicator(
                         progress = { status.have.toFloat() / status.total }, modifier = Modifier.size(22.dp),
-                        color = Accent, trackColor = Track, strokeWidth = 2.dp,
+                        color = AccentText, trackColor = Track, strokeWidth = 2.dp,
                     )
                 } else {
-                    CircularProgressIndicator(Modifier.size(22.dp), color = Accent, strokeWidth = 2.dp)
+                    CircularProgressIndicator(Modifier.size(22.dp), color = AccentText, strokeWidth = 2.dp)
                 }
             }
         }
@@ -54,6 +55,6 @@ fun DownloadToggle(status: PinStatus, onClick: () -> Unit, modifier: Modifier = 
 fun DownloadedMark(modifier: Modifier = Modifier) {
     Icon(
         painterResource(R.drawable.ic_download_done), contentDescription = "Downloaded",
-        modifier = modifier.size(14.dp), tint = Accent,
+        modifier = modifier.size(14.dp), tint = AccentText,
     )
 }

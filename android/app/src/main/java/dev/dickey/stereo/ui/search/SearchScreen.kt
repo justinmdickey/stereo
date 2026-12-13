@@ -51,6 +51,7 @@ import dev.dickey.stereo.ui.components.CoverImage
 import dev.dickey.stereo.ui.components.SongThumb
 import dev.dickey.stereo.ui.components.SectionTitle
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.radio.ReqSearchUi
 import dev.dickey.stereo.radio.ReqSearchResponse
 import dev.dickey.stereo.radio.Requests
@@ -108,7 +109,7 @@ fun SearchScreen(onArtist: (String) -> Unit, onAlbum: (String) -> Unit, focusReq
         Box(Modifier.fillMaxSize()) {
             when (val s = ui) {
                 SearchUi.Idle -> {}
-                SearchUi.Searching -> CircularProgressIndicator(Modifier.align(Alignment.TopCenter).padding(24.dp).size(28.dp), color = Accent, strokeWidth = 2.dp)
+                SearchUi.Searching -> CircularProgressIndicator(Modifier.align(Alignment.TopCenter).padding(24.dp).size(28.dp), color = AccentText, strokeWidth = 2.dp)
                 is SearchUi.Failed -> Text(s.message, color = TextSecondary, modifier = Modifier.padding(16.dp))
                 is SearchUi.Results -> {
                     val r = s.result

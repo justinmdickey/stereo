@@ -58,6 +58,7 @@ import dev.dickey.stereo.radio.Requests
 import dev.dickey.stereo.ui.components.StereoIconButton
 import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.StereoIcons
 import dev.dickey.stereo.ui.theme.TextMuted
@@ -80,10 +81,10 @@ fun RequestArtistScreen(mbid: String, onBack: () -> Unit) {
         }
         val page = vm.page
         when {
-            page == null && vm.loading -> CircularProgressIndicator(color = Accent, modifier = Modifier.padding(24.dp).size(28.dp), strokeWidth = 2.dp)
+            page == null && vm.loading -> CircularProgressIndicator(color = AccentText, modifier = Modifier.padding(24.dp).size(28.dp), strokeWidth = 2.dp)
             page == null -> Column(Modifier.padding(20.dp)) {
                 Text("Couldn't load this artist", color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = { vm.load(api, mbid) }) { Text("Retry", color = Accent) }
+                TextButton(onClick = { vm.load(api, mbid) }) { Text("Retry", color = AccentText) }
             }
             else -> {
                 fun stateOf(a: ReqAlbum) = if (a.state == "none" && (a.mbid in vm.requestedAlbums || a.mbid in sessionRequested)) "requested" else a.state
@@ -121,7 +122,7 @@ fun RequestArtistScreen(mbid: String, onBack: () -> Unit) {
                                 val pill = Requests.pill(st)
                                 if (pill != null) Pill(pill, if (st == "requested") PillTone.ACCENT else PillTone.READY)
                                 else IconButton(onClick = { vm.openSheet(api, a) }, modifier = Modifier.semantics { contentDescription = "Request ${a.title}" }) {
-                                    Icon(StereoIcons.Plus, contentDescription = null, tint = Accent)
+                                    Icon(StereoIcons.Plus, contentDescription = null, tint = AccentText)
                                 }
                             }
                         }
@@ -171,7 +172,7 @@ private fun AddSheet(
             Text("What should Stereo get?", color = TextSecondary, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
             Requests.monitorOptions(from != null).forEach { m ->
                 Row(Modifier.fillMaxWidth().clickable { monitor = m }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = monitor == m, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = Accent))
+                    RadioButton(selected = monitor == m, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = AccentText))
                     Column(Modifier.padding(start = 12.dp)) {
                         Text(m.title)
                         Text(Requests.monitorSubtitle(m, from?.title), color = TextSecondary, style = MaterialTheme.typography.bodySmall)

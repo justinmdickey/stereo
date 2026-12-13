@@ -27,6 +27,7 @@ import dev.dickey.stereo.stats.ItemDetail
 import dev.dickey.stereo.stats.StatsFormat
 import dev.dickey.stereo.ui.components.StereoIconButton
 import dev.dickey.stereo.ui.theme.Accent
+import dev.dickey.stereo.ui.theme.AccentText
 import dev.dickey.stereo.ui.theme.StereoIcons
 import dev.dickey.stereo.ui.theme.TextPrimary
 import dev.dickey.stereo.ui.theme.TextSecondary
@@ -74,7 +75,7 @@ fun ItemStatsScreen(kind: String, ident: String, nav: StatsNav) {
                 Text("This needs a connection.", color = TextSecondary)
                 StatButton("Try again", { attempt++ }, Modifier.padding(top = 12.dp))
             }
-            else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
+            else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = AccentText) }
         }
     }
 }
