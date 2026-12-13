@@ -354,7 +354,7 @@ fn wordmark() -> gtk::DrawingArea {
         cr.translate(-X0, -Y0);
         cr.set_line_width(7.0);
         cr.set_line_join(gtk::cairo::LineJoin::Round);
-        let colour = |gold: bool| if gold { super::tokens::rgb(super::tokens::accent()) } else { (0xF2 as f64 / 255.0, 0xF2 as f64 / 255.0, 0xF2 as f64 / 255.0) };
+        let colour = |gold: bool| if gold { super::tokens::rgb(super::tokens::accent()) } else { super::tokens::rgb(super::tokens::text()) };
         for shape in SHAPES.iter() {
             let (r, g, b) = colour(shape.3);
             cr.set_source_rgb(r, g, b);

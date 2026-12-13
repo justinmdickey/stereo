@@ -210,7 +210,7 @@ fn t0(c: &Ctx, ht: f64) -> f64 {
 }
 
 fn kicker(c: &Ctx, s: &str, y: f64) {
-    ch::text(c.cr, &s.to_uppercase(), M, y, 13.0, true, tok::TEXT_SECONDARY, 0);
+    ch::text(c.cr, &s.to_uppercase(), M, y, 13.0, true, crate::theme::DARK.text_secondary, 0);
 }
 
 fn big(c: &Ctx, s: &str, y: f64, size: f64, hex: &str) -> f64 {
@@ -244,13 +244,13 @@ fn count(v: f64, anim: f64) -> String {
 
 /// A dark rounded panel.
 fn tile(c: &Ctx, x: f64, y: f64, w: f64, h: f64) {
-    tok::set(c.cr, tok::SURFACE);
+    tok::set(c.cr, crate::theme::DARK.raised);
     ch::rounded(c.cr, x, y, w, h, 12.0);
     let _ = c.cr.fill();
 }
 
 fn cap(c: &Ctx, s: &str, x: f64, y: f64) {
-    ch::text(c.cr, &s.to_uppercase(), x, y, 12.0, true, tok::TEXT_SECONDARY, 0);
+    ch::text(c.cr, &s.to_uppercase(), x, y, 12.0, true, crate::theme::DARK.text_secondary, 0);
 }
 
 /// A panel with a small caption, a bold value and optional second line.
@@ -259,9 +259,9 @@ fn stat_tile(c: &Ctx, y: f64, h: f64, label: &str, value: &str, sub: &str) {
     let (cy, vy) = if sub.is_empty() { (22.0, 46.0) } else { (26.0, 54.0) };
     cap(c, label, M + 16.0, y + cy);
     let vs = fit_size(c.cr, value, 20.0, DW - 2.0 * M - 32.0, true);
-    ch::text(c.cr, &ch::fit(c.cr, value, vs, true, DW - 2.0 * M - 32.0), M + 16.0, y + vy, vs, true, tok::TEXT, 0);
+    ch::text(c.cr, &ch::fit(c.cr, value, vs, true, DW - 2.0 * M - 32.0), M + 16.0, y + vy, vs, true, crate::theme::DARK.text, 0);
     if !sub.is_empty() {
-        ch::text(c.cr, &ch::fit(c.cr, sub, 14.0, false, DW - 2.0 * M - 32.0), M + 16.0, y + 74.0, 14.0, false, tok::TEXT_SECONDARY, 0);
+        ch::text(c.cr, &ch::fit(c.cr, sub, 14.0, false, DW - 2.0 * M - 32.0), M + 16.0, y + 74.0, 14.0, false, crate::theme::DARK.text_secondary, 0);
     }
 }
 
@@ -281,13 +281,13 @@ fn art_rows(c: &Ctx, items: &[&Value], first: usize, mut y: f64, row_h: f64, art
         let tw = DW - M - tx - rw;
         let s = sub(it);
         let (ny, sy) = if s.is_empty() { (y + row_h / 2.0 + 6.0, 0.0) } else { (y + row_h / 2.0 - 2.0, y + row_h / 2.0 + 18.0) };
-        ch::text(c.cr, &ch::fit(c.cr, &name, 16.0, true, tw), tx, ny, 16.0, true, tok::TEXT, 0);
+        ch::text(c.cr, &ch::fit(c.cr, &name, 16.0, true, tw), tx, ny, 16.0, true, crate::theme::DARK.text, 0);
         if !s.is_empty() {
-            ch::text(c.cr, &ch::fit(c.cr, &s, 13.0, false, tw), tx, sy, 13.0, false, tok::TEXT_SECONDARY, 0);
+            ch::text(c.cr, &ch::fit(c.cr, &s, 13.0, false, tw), tx, sy, 13.0, false, crate::theme::DARK.text_secondary, 0);
         }
         if plays > 0.0 {
-            ch::text(c.cr, &group(plays), DW - M, y + row_h / 2.0 - 2.0, 16.0, true, tok::TEXT, 2);
-            ch::text(c.cr, "plays", DW - M, y + row_h / 2.0 + 16.0, 12.0, false, tok::MUTED, 2);
+            ch::text(c.cr, &group(plays), DW - M, y + row_h / 2.0 - 2.0, 16.0, true, crate::theme::DARK.text, 2);
+            ch::text(c.cr, "plays", DW - M, y + row_h / 2.0 + 16.0, 12.0, false, crate::theme::DARK.muted, 2);
         }
         y += row_h;
     }
@@ -298,8 +298,8 @@ fn card_opening(c: &Ctx, v: &Value) {
     let t = t0(c, 540.0);
     kicker(c, "Stereo Wrapped", t);
     big(c, &format!("{}", num(v, "year") as i64), t + 108.0, 112.0, tok::accent());
-    big(c, "Wrapped", t + 160.0, 48.0, tok::TEXT);
-    lines(c, "Your year in music, from what you played in Stereo.", M, t + 200.0, 18.0, false, tok::TEXT_SECONDARY, 2, 1.35);
+    big(c, "Wrapped", t + 160.0, 48.0, crate::theme::DARK.text);
+    lines(c, "Your year in music, from what you played in Stereo.", M, t + 200.0, 18.0, false, crate::theme::DARK.text_secondary, 2, 1.35);
     // a mosaic of the year's albums
     let cell = (DW - 2.0 * M - 16.0) / 3.0;
     let top = t + 270.0;
@@ -317,15 +317,15 @@ fn card_minutes(c: &Ctx, v: &Value) {
     let minutes = num(v, "minutes");
     let s = count(minutes, c.anim);
     let size = big(c, &s, t + 92.0, 88.0, tok::accent());
-    ch::text(c.cr, "minutes", M, t + 92.0 + size * 0.5, 36.0, true, tok::TEXT, 0);
+    ch::text(c.cr, "minutes", M, t + 92.0 + size * 0.5, 36.0, true, crate::theme::DARK.text, 0);
     let days = num(v, "days");
     let mut y = t + 188.0;
     if days >= 1.0 {
-        y = lines(c, &format!("That is {} days of music.", days), M, y, 20.0, true, tok::TEXT, 2, 1.3);
+        y = lines(c, &format!("That is {} days of music.", days), M, y, 20.0, true, crate::theme::DARK.text, 2, 1.3);
     } else {
-        y = lines(c, &format!("That is {} hours of music.", num(v, "hours")), M, y, 20.0, true, tok::TEXT, 2, 1.3);
+        y = lines(c, &format!("That is {} hours of music.", num(v, "hours")), M, y, 20.0, true, crate::theme::DARK.text, 2, 1.3);
     }
-    y = lines(c, &format!("Across {}.", fmt_plays(num(v, "plays"))), M, y, 16.0, false, tok::TEXT_SECONDARY, 1, 1.3);
+    y = lines(c, &format!("Across {}.", fmt_plays(num(v, "plays"))), M, y, 16.0, false, crate::theme::DARK.text_secondary, 1, 1.3);
     if !months.is_empty() {
         let vals: Vec<f64> = months.iter().map(|m| num(m, "minutes")).collect();
         let labels: Vec<Option<String>> = months.iter().map(|m| Some(month_name(&strv(m, "month")).chars().next().map(|c| c.to_string()).unwrap_or_default())).collect();
@@ -339,7 +339,7 @@ fn card_minutes(c: &Ctx, v: &Value) {
         // the bar that is highlighted is the one named, so take the month from the same numbers
         if let Some(pi) = ch::peak_index(&vals) {
             let txt = format!("Biggest month: {}, {} minutes", month_name(&strv(months[pi], "month")), group(vals[pi]));
-            lines(c, &txt, M, top + 16.0 + ch_h + 36.0, 16.0, true, tok::TEXT, 2, 1.3);
+            lines(c, &txt, M, top + 16.0 + ch_h + 36.0, 16.0, true, crate::theme::DARK.text, 2, 1.3);
         }
     } else {
         // a monthly recap has no month bars: show the totals as tiles instead
@@ -354,7 +354,7 @@ fn card_minutes(c: &Ctx, v: &Value) {
             tile(c, x, top, w, 96.0);
             let vs = fit_size(c.cr, val, 28.0, w - 20.0, true);
             ch::text(c.cr, val, x + 14.0, top + 46.0, vs, true, tok::accent(), 0);
-            ch::text(c.cr, label, x + 14.0, top + 72.0, 14.0, false, tok::TEXT_SECONDARY, 0);
+            ch::text(c.cr, label, x + 14.0, top + 72.0, 14.0, false, crate::theme::DARK.text_secondary, 0);
         }
     }
 }
@@ -369,11 +369,11 @@ fn card_top_artist(c: &Ctx, v: &Value) {
     cover(c, cover_id(&a, true).as_deref(), &name, (DW - d) / 2.0, t + 24.0, d, true);
     let mut y = t + 24.0 + d + 44.0;
     let size = fit_size(c.cr, &name, 34.0, DW - 2.0 * M, true);
-    ch::text(c.cr, &ch::fit(c.cr, &name, size, true, DW - 2.0 * M), DW / 2.0, y, size, true, tok::TEXT, 1);
+    ch::text(c.cr, &ch::fit(c.cr, &name, size, true, DW - 2.0 * M), DW / 2.0, y, size, true, crate::theme::DARK.text, 1);
     y += 28.0;
     let hours = num(v, "hours");
     let hs = format!("{} {}", (hours * c.anim.clamp(0.0, 1.0) * 10.0).round() / 10.0, if hours == 1.0 { "hour" } else { "hours" });
-    ch::text(c.cr, &format!("{} plays \u{00b7} {}", group(num(&a, "plays")), hs), DW / 2.0, y, 16.0, false, tok::TEXT_SECONDARY, 1);
+    ch::text(c.cr, &format!("{} plays \u{00b7} {}", group(num(&a, "plays")), hs), DW / 2.0, y, 16.0, false, crate::theme::DARK.text_secondary, 1);
     let (n, m) = (num(v, "number_one_months"), num(v, "months_in_year"));
     if n > 0.0 && m > 0.0 {
         y += 28.0;
@@ -381,7 +381,7 @@ fn card_top_artist(c: &Ctx, v: &Value) {
     }
     if !next.is_empty() {
         y += 26.0;
-        tok::set(c.cr, "#1A1A1A");
+        tok::set(c.cr, crate::theme::DARK.hairline);
         c.cr.rectangle(M, y, DW - 2.0 * M, 1.0);
         let _ = c.cr.fill();
         let rows: Vec<&Value> = next.iter().take(4).cloned().collect();
@@ -397,9 +397,9 @@ fn art_rows_small(c: &Ctx, items: &[&Value], mut y: f64) {
         cover(c, cover_id(it, true).as_deref(), &name, M + 26.0, y + 4.0, 36.0, true);
         let plays = num(it, "plays");
         let rw = if plays > 0.0 { 84.0 } else { 0.0 };
-        ch::text(c.cr, &ch::fit(c.cr, &name, 15.0, true, DW - M - (M + 74.0) - rw), M + 74.0, y + 28.0, 15.0, true, tok::TEXT, 0);
+        ch::text(c.cr, &ch::fit(c.cr, &name, 15.0, true, DW - M - (M + 74.0) - rw), M + 74.0, y + 28.0, 15.0, true, crate::theme::DARK.text, 0);
         if plays > 0.0 {
-            ch::text(c.cr, &format!("{} plays", group(plays)), DW - M, y + 28.0, 13.0, false, tok::TEXT_SECONDARY, 2);
+            ch::text(c.cr, &format!("{} plays", group(plays)), DW - M, y + 28.0, 13.0, false, crate::theme::DARK.text_secondary, 2);
         }
         y += 44.0;
     }
@@ -408,34 +408,34 @@ fn art_rows_small(c: &Ctx, items: &[&Value], mut y: f64) {
 fn card_songs(c: &Ctx, v: &Value) {
     let items = arr(v, "songs");
     let t = t0(c, 520.0);
-    ch::text(c.cr, "Your top songs", M, t + 20.0, 32.0, true, tok::TEXT, 0);
+    ch::text(c.cr, "Your top songs", M, t + 20.0, 32.0, true, crate::theme::DARK.text, 0);
     let end = art_rows(c, &items.iter().take(5).cloned().collect::<Vec<_>>(), 0, t + 44.0, 76.0, false, |i| strv(i, "artist"));
     if let Some(b) = v.get("number_one_best_month").filter(|b| !b.is_null()) {
-        lines(c, &format!("Your number one peaked in {} with {}.", month_name(&strv(b, "month")), fmt_plays(num(b, "plays"))), M, end + 28.0, 16.0, false, tok::TEXT_SECONDARY, 3, 1.35);
+        lines(c, &format!("Your number one peaked in {} with {}.", month_name(&strv(b, "month")), fmt_plays(num(b, "plays"))), M, end + 28.0, 16.0, false, crate::theme::DARK.text_secondary, 3, 1.35);
     }
 }
 
 fn card_artists(c: &Ctx, v: &Value) {
     let items = arr(v, "artists");
     let t = t0(c, 470.0);
-    ch::text(c.cr, "Your top artists", M, t + 20.0, 32.0, true, tok::TEXT, 0);
+    ch::text(c.cr, "Your top artists", M, t + 20.0, 32.0, true, crate::theme::DARK.text, 0);
     art_rows(c, &items.iter().take(5).cloned().collect::<Vec<_>>(), 0, t + 44.0, 82.0, true, |_| String::new());
 }
 
 fn card_albums(c: &Ctx, v: &Value) {
     let items = arr(v, "albums");
     let t = t0(c, 530.0);
-    ch::text(c.cr, "Your top albums", M, t + 20.0, 32.0, true, tok::TEXT, 0);
+    ch::text(c.cr, "Your top albums", M, t + 20.0, 32.0, true, crate::theme::DARK.text, 0);
     let Some(first) = items.first() else { return };
     let d = 140.0;
     let name = name_of(first);
     cover(c, cover_id(first, false).as_deref(), &name, (DW - d) / 2.0, t + 44.0, d, false);
     let mut y = t + 44.0 + d + 30.0;
     let size = fit_size(c.cr, &name, 22.0, DW - 2.0 * M, true);
-    ch::text(c.cr, &ch::fit(c.cr, &name, size, true, DW - 2.0 * M), DW / 2.0, y, size, true, tok::TEXT, 1);
+    ch::text(c.cr, &ch::fit(c.cr, &name, size, true, DW - 2.0 * M), DW / 2.0, y, size, true, crate::theme::DARK.text, 1);
     y += 24.0;
     let sub = format!("{} \u{00b7} {} plays", strv(first, "artist"), group(num(first, "plays")));
-    ch::text(c.cr, &ch::fit(c.cr, &sub, 14.0, false, DW - 2.0 * M), DW / 2.0, y, 14.0, false, tok::TEXT_SECONDARY, 1);
+    ch::text(c.cr, &ch::fit(c.cr, &sub, 14.0, false, DW - 2.0 * M), DW / 2.0, y, 14.0, false, crate::theme::DARK.text_secondary, 1);
     let rest: Vec<&Value> = items.iter().skip(1).take(4).cloned().collect();
     art_rows(c, &rest, 1, y + 14.0, 62.0, false, |i| strv(i, "artist"));
 }
@@ -448,13 +448,13 @@ fn card_genres(c: &Ctx, v: &Value) {
     if let Some(g) = genres.first() {
         let size = big(c, &name_of(g), y, 52.0, tok::accent());
         y += size * 0.45 + 14.0;
-        y = lines(c, &format!("was your top genre, {}% of plays.", (num(g, "share") * 100.0).round()), M, y + 8.0, 17.0, false, tok::TEXT_SECONDARY, 2, 1.3);
+        y = lines(c, &format!("was your top genre, {}% of plays.", (num(g, "share") * 100.0).round()), M, y + 8.0, 17.0, false, crate::theme::DARK.text_secondary, 2, 1.3);
     }
     y += 22.0;
     let first = genres.first().map(|g| num(g, "share")).unwrap_or(0.0);
     for g in genres.iter().skip(1).take(4) {
-        ch::text(c.cr, &ch::fit(c.cr, &name_of(g), 17.0, true, 240.0), M, y, 17.0, true, tok::TEXT, 0);
-        ch::text(c.cr, &format!("{}%", (num(g, "share") * 100.0).round()), DW - M, y, 15.0, false, tok::TEXT_SECONDARY, 2);
+        ch::text(c.cr, &ch::fit(c.cr, &name_of(g), 17.0, true, 240.0), M, y, 17.0, true, crate::theme::DARK.text, 0);
+        ch::text(c.cr, &format!("{}%", (num(g, "share") * 100.0).round()), DW - M, y, 15.0, false, crate::theme::DARK.text_secondary, 2);
         c.cr.save().ok();
         c.cr.translate(M, y + 10.0);
         ch::bar(c.cr, DW - 2.0 * M, 8.0, bar_fraction(num(g, "share"), first), tok::data_high());
@@ -474,10 +474,10 @@ fn card_genres(c: &Ctx, v: &Value) {
         y += 14.0 + 90.0 + 30.0;
     }
     if let Some(ty) = v.get("top_year").and_then(|t| t.as_i64()) {
-        y = lines(c, &format!("Your year sounded like {ty}."), M, y, 17.0, true, tok::TEXT, 2, 1.3);
+        y = lines(c, &format!("Your year sounded like {ty}."), M, y, 17.0, true, crate::theme::DARK.text, 2, 1.3);
     }
     if let Some(d) = decades.iter().max_by(|a, b| num(a, "share").partial_cmp(&num(b, "share")).unwrap()) {
-        lines(c, &format!("Most of it came from the {}s.", num(d, "decade") as i64), M, y + 2.0, 15.0, false, tok::TEXT_SECONDARY, 2, 1.3);
+        lines(c, &format!("Most of it came from the {}s.", num(d, "decade") as i64), M, y + 2.0, 15.0, false, crate::theme::DARK.text_secondary, 2, 1.3);
     }
 }
 
@@ -492,7 +492,7 @@ fn card_clock(c: &Ctx, v: &Value) {
         None => (String::new(), read.clone()),
     };
     let size = fit_size(c.cr, &read, 34.0, DW - 2.0 * M, true);
-    let w = ch::text(c.cr, &head, M, t + 50.0, size, true, tok::TEXT, 0);
+    let w = ch::text(c.cr, &head, M, t + 50.0, size, true, crate::theme::DARK.text, 0);
     ch::text(c.cr, &last, M + w, t + 50.0, size, true, tok::accent(), 0);
     let grid: Vec<Vec<f64>> = arr(v, "grid").iter().map(|r| r.as_array().map(|a| a.iter().map(|x| x.as_f64().unwrap_or(0.0)).collect()).unwrap_or_default()).collect();
     c.cr.save().ok();
@@ -528,10 +528,10 @@ fn card_streaks(c: &Ctx, v: &Value) {
     let ls = v.get("longest_streak").cloned().unwrap_or(Value::Null);
     let days = num(&ls, "days");
     let size = big(c, &count(days, c.anim), t + 92.0, 88.0, tok::accent());
-    ch::text(c.cr, if days == 1.0 { "day in a row" } else { "days in a row" }, M, t + 92.0 + size * 0.45, 26.0, true, tok::TEXT, 0);
+    ch::text(c.cr, if days == 1.0 { "day in a row" } else { "days in a row" }, M, t + 92.0 + size * 0.45, 26.0, true, crate::theme::DARK.text, 0);
     let mut y = t + 92.0 + size * 0.45 + 32.0;
     if !strv(&ls, "from").is_empty() {
-        y = lines(c, &date_span(&strv(&ls, "from"), &strv(&ls, "to")), M, y, 16.0, false, tok::TEXT_SECONDARY, 1, 1.3);
+        y = lines(c, &date_span(&strv(&ls, "from"), &strv(&ls, "to")), M, y, 16.0, false, crate::theme::DARK.text_secondary, 1, 1.3);
     }
     y += 22.0;
     let md = |s: &str| Day::parse(s).map(short_date).unwrap_or_default();
@@ -554,7 +554,7 @@ fn card_discoveries(c: &Ctx, v: &Value) {
     let mut y = t + 40.0;
     if let Some(n) = v.get("new_artists").and_then(|n| n.as_f64()) {
         let size = big(c, &count(n, c.anim), t + 112.0, 88.0, tok::accent());
-        ch::text(c.cr, if n == 1.0 { "new artist" } else { "new artists" }, M, t + 112.0 + size * 0.45, 26.0, true, tok::TEXT, 0);
+        ch::text(c.cr, if n == 1.0 { "new artist" } else { "new artists" }, M, t + 112.0 + size * 0.45, 26.0, true, crate::theme::DARK.text, 0);
         y = t + 112.0 + size * 0.45 + 36.0;
     }
     let person = |label: &str, name: &str, sub: &str, y: f64| {
@@ -562,8 +562,8 @@ fn card_discoveries(c: &Ctx, v: &Value) {
         cover(c, None, name, M + 16.0, y + 24.0, 56.0, true);
         cap(c, label, M + 88.0, y + 32.0);
         let tw = DW - M - 16.0 - (M + 88.0);
-        ch::text(c.cr, &ch::fit(c.cr, name, 20.0, true, tw), M + 88.0, y + 58.0, 20.0, true, tok::TEXT, 0);
-        ch::text(c.cr, &ch::fit(c.cr, sub, 14.0, false, tw), M + 88.0, y + 80.0, 14.0, false, tok::TEXT_SECONDARY, 0);
+        ch::text(c.cr, &ch::fit(c.cr, name, 20.0, true, tw), M + 88.0, y + 58.0, 20.0, true, crate::theme::DARK.text, 0);
+        ch::text(c.cr, &ch::fit(c.cr, sub, 14.0, false, tw), M + 88.0, y + 80.0, 14.0, false, crate::theme::DARK.text_secondary, 0);
     };
     if let Some(s) = v.get("stuck").filter(|s| !s.is_null()) {
         let sub = match Day::parse(&strv(v, "first_play")) {
@@ -588,13 +588,13 @@ fn card_how(c: &Ctx, v: &Value) {
         let share = num(&sk, "finished_share");
         let pct = (share * 100.0 * c.anim.clamp(0.0, 1.0)).round();
         let size = big(c, &format!("{pct}%"), t + 112.0, 88.0, tok::accent());
-        ch::text(c.cr, "of songs finished", M, t + 112.0 + size * 0.42, 24.0, true, tok::TEXT, 0);
+        ch::text(c.cr, "of songs finished", M, t + 112.0 + size * 0.42, 24.0, true, crate::theme::DARK.text, 0);
         y = t + 112.0 + size * 0.42 + 30.0;
         c.cr.save().ok();
         c.cr.translate(M, y);
         ch::bar(c.cr, DW - 2.0 * M, 10.0, share, tok::accent());
         c.cr.restore().ok();
-        y = lines(c, &format!("You skipped {} of {} starts.", group(num(&sk, "skipped")), group(num(&sk, "started"))), M, y + 38.0, 16.0, false, tok::TEXT_SECONDARY, 2, 1.3);
+        y = lines(c, &format!("You skipped {} of {} starts.", group(num(&sk, "skipped")), group(num(&sk, "started"))), M, y + 38.0, 16.0, false, crate::theme::DARK.text_secondary, 2, 1.3);
     }
     if !li.is_null() {
         y += 14.0;
@@ -605,7 +605,7 @@ fn card_how(c: &Ctx, v: &Value) {
         for (label, share) in rows {
             tile(c, M, y, DW - 2.0 * M, 80.0);
             cap(c, label, M + 16.0, y + 26.0);
-            ch::text(c.cr, &format!("{}%", (share * 100.0).round()), M + 16.0, y + 60.0, 26.0, true, tok::TEXT, 0);
+            ch::text(c.cr, &format!("{}%", (share * 100.0).round()), M + 16.0, y + 60.0, 26.0, true, crate::theme::DARK.text, 0);
             c.cr.save().ok();
             c.cr.translate(M + 110.0, y + 46.0);
             ch::bar(c.cr, DW - 2.0 * M - 110.0 - 16.0, 8.0, share, tok::data_high());
@@ -628,7 +628,7 @@ fn card_summary(c: &Ctx, v: &Value) {
         cover(c, cover_id(a, false).as_deref(), &name, (DW - d) / 2.0, y, d, false);
         y += d + 24.0;
         let line = format!("{} \u{00b7} {}", name, strv(a, "artist"));
-        ch::text(c.cr, &ch::fit(c.cr, &line, 14.0, false, DW - 2.0 * M), DW / 2.0, y, 14.0, false, tok::TEXT_SECONDARY, 1);
+        ch::text(c.cr, &ch::fit(c.cr, &line, 14.0, false, DW - 2.0 * M), DW / 2.0, y, 14.0, false, crate::theme::DARK.text_secondary, 1);
         y += 34.0;
     } else {
         y += 20.0;
@@ -640,7 +640,7 @@ fn card_summary(c: &Ctx, v: &Value) {
         let mut yy = y + 26.0;
         for (i, it) in arr(v, k).iter().take(5).enumerate() {
             ch::text(c.cr, &(i + 1).to_string(), x, yy, 14.0, true, tok::accent(), 0);
-            ch::text(c.cr, &ch::fit(c.cr, &name_of(it), 14.0, true, col_w - 20.0), x + 18.0, yy, 14.0, true, tok::TEXT, 0);
+            ch::text(c.cr, &ch::fit(c.cr, &name_of(it), 14.0, true, col_w - 20.0), x + 18.0, yy, 14.0, true, crate::theme::DARK.text, 0);
             yy += 26.0;
         }
     }
@@ -649,24 +649,24 @@ fn card_summary(c: &Ctx, v: &Value) {
     let minutes = group(num(v, "minutes"));
     cap(c, "Minutes listened", M, y);
     let vs = fit_size(c.cr, &minutes, 28.0, col_w, true);
-    ch::text(c.cr, &minutes, M, y + 32.0, vs, true, tok::TEXT, 0);
+    ch::text(c.cr, &minutes, M, y + 32.0, vs, true, crate::theme::DARK.text, 0);
     if let Some(g) = genre {
         cap(c, "Top genre", M + col_w + 16.0, y);
         let gs = fit_size(c.cr, g, 28.0, col_w, true);
-        ch::text(c.cr, &ch::fit(c.cr, g, gs, true, col_w), M + col_w + 16.0, y + 32.0, gs, true, tok::TEXT, 0);
+        ch::text(c.cr, &ch::fit(c.cr, g, gs, true, col_w), M + col_w + 16.0, y + 32.0, gs, true, crate::theme::DARK.text, 0);
     }
     y += 64.0;
-    tok::set(c.cr, "#1A1A1A");
+    tok::set(c.cr, crate::theme::DARK.hairline);
     c.cr.rectangle(M, y, DW - 2.0 * M, 1.0);
     let _ = c.cr.fill();
-    ch::text(c.cr, "Stereo", M, y + 40.0, 26.0, true, tok::TEXT, 0);
+    ch::text(c.cr, "Stereo", M, y + 40.0, 26.0, true, crate::theme::DARK.text, 0);
     ch::text(c.cr, &label, DW - M, y + 38.0, 22.0, true, tok::accent(), 2);
 }
 
 /// Draws card `v` of a deck on `cr`, which is `w` x `h` device pixels: black ground, content in design units. `art`
 /// holds the covers fetched so far; a missing one is drawn as a placeholder.
 pub fn draw_card(cr: &Context, w: f64, h: f64, deck: &Deck, v: &Value, anim: f64, art: &ArtMap) {
-    tok::set(cr, tok::BG);
+    tok::set(cr, crate::theme::DARK.bg);
     cr.rectangle(0.0, 0.0, w, h);
     let _ = cr.fill();
     let k = w / DW;
@@ -700,9 +700,9 @@ pub fn draw_card(cr: &Context, w: f64, h: f64, deck: &Deck, v: &Value, anim: f64
     }
     // header: what this deck is (the close button sits at the right)
     let head = if deck.kind == "month" { c.period.to_uppercase() } else { format!("{} WRAPPED", c.period) };
-    ch::text(cr, &head, M, 50.0, 12.5, true, tok::TEXT_SECONDARY, 0);
+    ch::text(cr, &head, M, 50.0, 12.5, true, crate::theme::DARK.text_secondary, 0);
     if ty != "summary" {
-        ch::text(cr, "STEREO", M, c.h - 26.0, 11.0, true, tok::MUTED, 0);
+        ch::text(cr, "STEREO", M, c.h - 26.0, 11.0, true, crate::theme::DARK.muted, 0);
     }
     cr.restore().ok();
 }
@@ -907,7 +907,7 @@ fn present(app: &Rc<App>, deck: Deck, index: usize) {
             let sw = (w as f64 - 24.0 - gap * (n as f64 - 1.0)) / n as f64;
             for i in 0..n {
                 let x = 12.0 + i as f64 * (sw + gap);
-                tok::set(cr, tok::TRACK);
+                tok::set(cr, crate::theme::DARK.track);
                 ch::rounded(cr, x, 8.0, sw, 3.0, 1.5);
                 let _ = cr.fill();
                 let fill = if i < p.index.get() { 1.0 } else if i == p.index.get() { if p.animate { (p.elapsed.get() / ADVANCE.as_secs_f64()).clamp(0.0, 1.0) } else { 1.0 } } else { 0.0 };

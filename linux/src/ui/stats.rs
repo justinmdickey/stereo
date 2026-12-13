@@ -572,7 +572,7 @@ impl Page {
             if let Some(d) = &s.deltas {
                 let line = comparison_line(Some((d.ms.change, d.ms.pct)), &s.from, &s.to);
                 if let Some(l) = line {
-                    let c = if d.ms.change.abs() < 30_000.0 { tok::TEXT_SECONDARY } else if d.ms.change > 0.0 { tok::accent() } else { tok::TEXT_SECONDARY };
+                    let c = if d.ms.change.abs() < 30_000.0 { tok::text_secondary() } else if d.ms.change > 0.0 { tok::accent() } else { tok::text_secondary() };
                     let lab = label(&l, &["stat-compare"]);
                     let _ = c;
                     hero.append(&lab);
@@ -1419,6 +1419,6 @@ fn week_card(app: &Rc<App>, cache: &StatsCache) -> Option<gtk::Widget> {
 pub fn chart_icon() -> gtk::Image {
     let img = gtk::Image::new();
     img.set_pixel_size(24);
-    img.set_paintable(super::tabbar::icon("M5 21V11M12 21V4M19 21V14", tok::TEXT).as_ref());
+    img.set_paintable(super::tabbar::icon("M5 21V11M12 21V4M19 21V14", tok::text()).as_ref());
     img
 }

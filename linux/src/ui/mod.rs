@@ -46,6 +46,7 @@ use adw::prelude::*;
 use gtk::{gdk, gio, glib};
 
 use crate::accent;
+use crate::theme;
 use crate::api::Client;
 use crate::config::{self, Config};
 use crate::player::Player;
@@ -255,7 +256,10 @@ thread_local! {
 /// Pages built later pick it up as they are built.
 pub fn apply_accent(app: &App, name: &str) {
     accent::set_index(accent::index_of(Some(name)));
-    STYLE.with(|p| p.load_from_string(&accent::css()));
+    reload_style(app);
+}
+
+fn redraw_all() {
     fn redraw(w: &gtk::Widget) {
         if w.is::<gtk::DrawingArea>() {
             w.queue_draw();
@@ -269,14 +273,47 @@ pub fn apply_accent(app: &App, name: &str) {
     for win in gtk::Window::list_toplevels() {
         redraw(win.upcast_ref());
     }
+}
+
+fn reload_style(app: &App) {
+    STYLE.with(|p| p.load_from_string(&accent::css()));
+    redraw_all();
     if let Some(sh) = app.shell() {
         sh.tabbar.refresh_accent();
     }
 }
 
-pub fn setup_style(saved: Option<&str>) {
+/// Make `mode` the live theme: libadwaita's colour scheme (force dark / force light / follow the desktop), our own
+/// palette flag, the stylesheet, and every custom-drawn widget. `System` is re-resolved whenever the desktop flips.
+pub fn apply_theme(app: &App, mode: theme::Mode) {
+    resolve_theme(mode);
+    reload_style(app);
+    // Registered once; it re-reads the saved mode, so a later pick needs no new handler.
+    thread_local!(static WATCHING: Cell<bool> = const { Cell::new(false) });
+    if !WATCHING.with(|w| w.replace(true)) {
+        adw::StyleManager::default().connect_dark_notify(|sm| {
+            if theme::Mode::from_name(config::load_config().theme.as_deref()) == theme::Mode::System {
+                theme::set_dark(sm.is_dark());
+                STYLE.with(|p| p.load_from_string(&accent::css()));
+                redraw_all();
+            }
+        });
+    }
+}
+
+fn resolve_theme(mode: theme::Mode) {
+    let sm = adw::StyleManager::default();
+    sm.set_color_scheme(match mode {
+        theme::Mode::System => adw::ColorScheme::Default,
+        theme::Mode::Light => adw::ColorScheme::ForceLight,
+        theme::Mode::Dark => adw::ColorScheme::ForceDark,
+    });
+    theme::set_dark(mode.resolve(sm.is_dark()));
+}
+
+pub fn setup_style(saved: Option<&str>, saved_theme: Option<&str>) {
     accent::set_index(accent::index_of(saved));
-    adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
+    resolve_theme(theme::Mode::from_name(saved_theme));
     let provider = STYLE.with(|p| p.clone());
     provider.load_from_string(&accent::css());
     if let Some(display) = gdk::Display::default() {

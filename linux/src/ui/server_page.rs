@@ -51,19 +51,19 @@ fn set_dot(area: &gtk::DrawingArea, st: Rc<Cell<Status>>) {
         cr.arc(cx, cy, r, 0.0, std::f64::consts::TAU);
         match st.get() {
             Status::Connected => {
-                tokens::set(cr, "#6CC56F");
+                tokens::set(cr, crate::theme::palette().success);
                 let _ = cr.fill();
             }
             Status::CantConnect => {
-                tokens::set(cr, "#CF6679");
+                tokens::set(cr, crate::theme::palette().error);
                 let _ = cr.fill();
             }
             Status::Checking => {
-                tokens::set(cr, tokens::MUTED);
+                tokens::set(cr, tokens::muted());
                 let _ = cr.fill();
             }
             Status::NotSet => {
-                tokens::set(cr, tokens::TRACK);
+                tokens::set(cr, tokens::track());
                 cr.set_line_width(1.5);
                 let _ = cr.stroke();
             }

@@ -54,6 +54,8 @@ pub struct Config {
     pub requests_last_alert: HashMap<String, i64>,
     /// Accent swatch name (Preferences > Appearance). `None` = never chosen = Gold.
     pub accent: Option<String>,
+    /// Theme name (Preferences > Appearance): System, Light or Dark. `None` or an unknown name = Dark.
+    pub theme: Option<String>,
 }
 
 impl Config {
@@ -282,6 +284,22 @@ mod tests {
         assert_eq!(c.radio_url(), radio_api::DEFAULT_URL);
         // The file never holds a password field.
         assert!(!fs::read_to_string(&p).unwrap().to_lowercase().contains("password"));
+    }
+
+    #[test]
+    fn theme_choice_persists_and_unknown_is_dark() {
+        use crate::theme::Mode;
+        assert_eq!(Config::default().theme, None);
+        assert_eq!(Mode::from_name(Config::default().theme.as_deref()), Mode::Dark);
+        let dir = std::env::temp_dir().join(format!("stereo-theme-{}", std::process::id()));
+        let p = dir.join("config.json");
+        let _ = std::fs::create_dir_all(&dir);
+        let c = Config { theme: Some("Light".into()), ..Default::default() };
+        std::fs::write(&p, serde_json::to_string(&c).unwrap()).unwrap();
+        assert_eq!(Mode::from_name(load_config_from(&p).theme.as_deref()), Mode::Light);
+        std::fs::write(&p, r#"{"theme":"Sepia"}"#).unwrap();
+        assert_eq!(Mode::from_name(load_config_from(&p).theme.as_deref()), Mode::Dark);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

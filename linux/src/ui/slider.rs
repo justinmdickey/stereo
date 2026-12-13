@@ -12,7 +12,6 @@ use gtk::cairo;
 use gtk::glib;
 use gtk::prelude::*;
 
-const TRACK: (f64, f64, f64) = (0x26 as f64 / 255.0, 0x26 as f64 / 255.0, 0x26 as f64 / 255.0);
 
 struct State {
     value: Cell<f64>,
@@ -98,7 +97,8 @@ impl Slider {
                     let _ = cr.fill();
                 }
                 if inactive_start < w {
-                    cr.set_source_rgba(TRACK.0, TRACK.1, TRACK.2, alpha);
+                    let t = super::tokens::rgb(super::tokens::track());
+                    cr.set_source_rgba(t.0, t.1, t.2, alpha);
                     round_rect(cr, inactive_start, top, w - inactive_start, st.bar_h);
                     let _ = cr.fill();
                 }

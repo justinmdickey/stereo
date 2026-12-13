@@ -280,7 +280,7 @@ fn draw(st: &St, cr: &gtk::cairo::Context) {
         let (ax, ay) = st.to_screen(g.fams[e.a].x, g.fams[e.a].y);
         let (bx, by) = st.to_screen(g.fams[e.b].x, g.fams[e.b].y);
         let r = e.w / wmax;
-        hex_alpha(cr, tok::TEXT_SECONDARY, (0.16 + 0.34 * r) * a);
+        hex_alpha(cr, tok::text_secondary(), (0.16 + 0.34 * r) * a);
         cr.set_line_width(1.0 + 4.0 * r);
         cr.move_to(ax, ay);
         cr.line_to(bx, by);
@@ -304,7 +304,7 @@ fn draw(st: &St, cr: &gtk::cairo::Context) {
             cr.set_line_width(1.0 + 2.0 * e.w);
         } else {
             let base = if focus.is_some() { 0.10 } else { (0.18 + 0.35 * e.w) * (1.0 - 0.4 * gk) };
-            hex_alpha(cr, tok::TEXT_SECONDARY, base * fade * vis);
+            hex_alpha(cr, tok::text_secondary(), base * fade * vis);
             cr.set_line_width((0.8 + 2.0 * e.w) * if e.weak { 0.7 } else { 1.0 });
         }
         cr.move_to(ax, ay);
@@ -323,7 +323,7 @@ fn draw(st: &St, cr: &gtk::cairo::Context) {
         hex_alpha(cr, gm::FAMILY_COLORS[f.color], (if hot { 1.0 } else { 0.95 }) * a);
         cr.arc(x, y, r, 0.0, std::f64::consts::TAU);
         let _ = cr.fill();
-        hex_alpha(cr, tok::BG, 0.35 * a);
+        hex_alpha(cr, tok::bg(), 0.35 * a);
         cr.set_line_width(2.0);
         cr.arc(x, y, r, 0.0, std::f64::consts::TAU);
         let _ = cr.stroke();
@@ -346,7 +346,7 @@ fn draw(st: &St, cr: &gtk::cairo::Context) {
         cr.arc(x, y, r, 0.0, std::f64::consts::TAU);
         let _ = cr.fill();
         if focus == Some(i) {
-            set(cr, tok::TEXT);
+            set(cr, tok::text());
             cr.set_line_width(2.0);
             cr.arc(x, y, r + 2.5, 0.0, std::f64::consts::TAU);
             let _ = cr.stroke();
@@ -410,10 +410,10 @@ fn draw(st: &St, cr: &gtk::cairo::Context) {
         // a dark halo keeps the label readable over edges
         cr.move_to(lx, ly + 12.5);
         cr.text_path(&texts[k]);
-        hex_alpha(cr, tok::BG, 0.85 * alpha);
+        hex_alpha(cr, tok::bg(), 0.85 * alpha);
         cr.set_line_width(3.5);
         let _ = cr.stroke_preserve();
-        let (r, gg, b) = tok::rgb(if bold || nearest.map(|m| m.0) == Some(c) { tok::TEXT } else { tok::TEXT_SECONDARY });
+        let (r, gg, b) = tok::rgb(if bold || nearest.map(|m| m.0) == Some(c) { tok::text() } else { tok::text_secondary() });
         cr.set_source_rgba(r, gg, b, alpha);
         let _ = cr.fill();
     }
