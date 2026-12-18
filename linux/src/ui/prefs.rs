@@ -797,6 +797,39 @@ fn playback_group(app: &Rc<App>) -> adw::PreferencesGroup {
     g.add(&mode_row);
     g.add(&preamp);
     g.add(&clip);
+
+    // Buffer ahead: the next songs of the queue are fetched while playing, so a dropped connection does not stop the music.
+    let counts: Vec<String> = crate::buffer::CHOICES.iter().map(|n| crate::buffer::label(*n)).collect();
+    let count_refs: Vec<&str> = counts.iter().map(|s| s.as_str()).collect();
+    let buffer_row = adw::ComboRow::builder().title("Buffer ahead").model(&gtk::StringList::new(&count_refs)).build();
+    buffer_row.set_tooltip_text(Some("Fetches the next songs in the queue while you listen, so playback keeps going if the connection drops. Uses a little storage and is cleared automatically."));
+    buffer_row.set_selected(crate::buffer::CHOICES.iter().position(|n| *n == app.config.borrow().buffer_count()).unwrap_or(0) as u32);
+    let mobile_row = adw::SwitchRow::builder().title("Buffer on mobile data").active(app.config.borrow().buffer_mobile).build();
+    mobile_row.set_sensitive(app.config.borrow().buffer_count() > 0);
+    let apply_buffer = {
+        let (app, buffer_row, mobile_row) = (app.clone(), buffer_row.clone(), mobile_row.clone());
+        Rc::new(move || {
+            let count = crate::buffer::CHOICES.get(buffer_row.selected() as usize).copied().unwrap_or(crate::buffer::DEFAULT_COUNT);
+            mobile_row.set_sensitive(count > 0);
+            let mobile = mobile_row.is_active();
+            let mut c = app.config.borrow_mut();
+            if c.buffer_count() == count && c.buffer_mobile == mobile {
+                return;
+            }
+            c.buffer_ahead = Some(count);
+            c.buffer_mobile = mobile;
+            config::save_config(&c);
+            drop(c);
+            app.player.set_buffer(count, mobile);
+        })
+    };
+    {
+        let apply = apply_buffer.clone();
+        buffer_row.connect_selected_notify(move |_| apply());
+    }
+    mobile_row.connect_active_notify(move |_| apply_buffer());
+    g.add(&buffer_row);
+    g.add(&mobile_row);
     g
 }
 

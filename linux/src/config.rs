@@ -33,6 +33,10 @@ pub struct Config {
     pub nav_rail: Option<bool>,
     /// Streaming quality (Preferences). Original = the untouched file.
     pub stream_quality: crate::quality::StreamQuality,
+    /// "Buffer ahead" (Preferences > Playback): songs of the queue fetched in advance. `None` = never chosen = 5; 0 = Off.
+    pub buffer_ahead: Option<u32>,
+    /// "Buffer on mobile data": also buffer on a metered connection. Default off.
+    pub buffer_mobile: bool,
     /// The last other-device play queue the user answered (resumed or dismissed), so it is not offered twice.
     pub handled_queue: Option<String>,
     /// The Stats range picked on this device ("30d", "2026-11", "custom:2026-11-08:2026-12-07").
@@ -59,6 +63,10 @@ pub struct Config {
 }
 
 impl Config {
+    pub fn buffer_count(&self) -> u32 {
+        self.buffer_ahead.filter(|n| crate::buffer::CHOICES.contains(n)).unwrap_or(crate::buffer::DEFAULT_COUNT)
+    }
+
     pub fn notifies_requests(&self) -> bool {
         self.notify_requests.unwrap_or(true)
     }

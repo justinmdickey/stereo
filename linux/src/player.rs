@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use rand::seq::SliceRandom;
 
 use crate::api::{Client, Song};
+use crate::buffer::{self, Buffer};
 use crate::config::{self, SavedEntry, SavedQueue};
 use crate::listen::{self, ListenState};
 use crate::quality::{self, StreamQuality};
@@ -406,6 +407,11 @@ struct State {
     volume: f64,
     /// Streaming quality; applies to every stream opened from now on.
     quality: StreamQuality,
+    /// "Buffer ahead": songs fetched in advance (0 = Off), and whether a metered connection may be used.
+    buffer_ahead: u32,
+    buffer_mobile: bool,
+    /// The current song plays from its buffered file, not a stream.
+    cached: bool,
     /// The current stream is a server-side transcode (no length, no byte ranges): seeking reloads it with `timeOffset`.
     transcoded: bool,
     /// Where the current transcoded stream starts (ms into the song); the pipeline position is relative to it.
@@ -448,6 +454,8 @@ pub struct Player {
     /// Linear gain of the song the pipeline glides into (gapless); the filter picks it up at the stream change.
     gain_next: Arc<Mutex<Option<f64>>>,
     gain_log: bool,
+    /// The background fetcher of "Buffer ahead"; made when the setting is first applied.
+    buffer: RefCell<Option<Buffer>>,
 }
 
 impl Player {
@@ -523,6 +531,9 @@ impl Player {
                 ticks: 0,
                 volume: 1.0,
                 quality: StreamQuality::Original,
+                buffer_ahead: 0,
+                buffer_mobile: false,
+                cached: false,
                 transcoded: false,
                 offset_ms: 0,
                 pending_reload: None,
@@ -539,6 +550,7 @@ impl Player {
             vol,
             gain_next,
             gain_log: std::env::var("STEREO_LOG_GAIN").is_ok(),
+            buffer: RefCell::new(None),
             listeners: RefCell::new(vec![]),
             on_transition: RefCell::new(None),
             next_uri,
@@ -605,6 +617,7 @@ impl Player {
 
     pub fn set_client(&self, client: Option<Client>) {
         self.s.borrow_mut().client = client;
+        self.refresh_buffer();
     }
 
     pub fn set_radio_api(&self, api: Option<RadioApi>) {
@@ -787,7 +800,9 @@ impl Player {
             s.position_ms = 0;
             s.duration_ms = 0;
             s.offset_ms = 0;
-            s.transcoded = s.queue.get(next).map(|t| Self::will_transcode(&s, t)).unwrap_or(false);
+            let upcoming = s.queue.get(next).and_then(|t| Self::stream_for(&s, t, None));
+            s.cached = upcoming.as_ref().is_some_and(|u| u.3);
+            s.transcoded = upcoming.is_some_and(|u| u.1);
             s.tracker.reset();
             s.stream_tags = None;
         }
@@ -949,10 +964,11 @@ impl Player {
                 let frac = if natural || s.duration_ms == 0 { if natural { 1.0 } else { 0.0 } } else { s.position_ms as f64 / s.duration_ms as f64 };
                 (t.id.clone(), frac)
             });
-            let (url, transcoded, offset) = match Self::stream_for(&s, &track, seek_ms) {
-                Some((u, t, o)) => (Some(u), t, o),
-                None => (None, false, 0),
+            let (url, transcoded, offset, cached) = match Self::stream_for(&s, &track, seek_ms) {
+                Some((u, t, o, c)) => (Some(u), t, o, c),
+                None => (None, false, 0, false),
             };
+            s.cached = cached;
             s.index = Some(idx);
             s.playing = play;
             s.loaded = url.is_some();
@@ -1006,16 +1022,22 @@ impl Player {
         !t.is_dj() && quality::will_transcode(t.suffix.as_deref(), t.bit_rate, s.quality)
     }
 
-    /// `(url, transcoded, offset_ms)` for a track. A transcoded stream that should start part-way in carries
-    /// `timeOffset` (whole seconds), and the returned offset is what that rounds to.
-    fn stream_for(s: &State, t: &Track, start_ms: Option<u64>) -> Option<(String, bool, u64)> {
+    /// `(url, transcoded, offset_ms, cached)` for a track. A transcoded stream that should start part-way in carries
+    /// `timeOffset` (whole seconds), and the returned offset is what that rounds to. A song whose whole stream is in the
+    /// buffer plays from that file (`cached`), which seeks like any file, so it is not "transcoded" for seeking.
+    fn stream_for(s: &State, t: &Track, start_ms: Option<u64>) -> Option<(String, bool, u64, bool)> {
         if let Some(path) = &t.dj_audio {
-            return s.radio.as_ref().map(|r| (r.dj_audio_url(path), false, 0));
+            return s.radio.as_ref().map(|r| (r.dj_audio_url(path), false, 0, false));
         }
         let c = s.client.as_ref()?;
         let transcode = Self::will_transcode(s, t);
+        if let Some(p) = buffer::cached_path(&buffer::dir(), &buffer::file_name(&t.id, transcode, s.quality)) {
+            if let Ok(uri) = glib::filename_to_uri(&p, None) {
+                return Some((uri.to_string(), false, 0, true));
+            }
+        }
         let secs = if transcode { (start_ms.unwrap_or(0) / 1000) as u32 } else { 0 };
-        Some((c.stream_url_q(&t.id, transcode, s.quality, secs), transcode, secs as u64 * 1000))
+        Some((c.stream_url_q(&t.id, transcode, s.quality, secs), transcode, secs as u64 * 1000, false))
     }
 
     /// The ReplayGain this song plays at in the current state. Album mode uses the album gain only while the song plays
@@ -1057,7 +1079,7 @@ impl Player {
     }
 
     fn url_for(s: &State, t: &Track) -> Option<String> {
-        Self::stream_for(s, t, None).map(|(u, _, _)| u)
+        Self::stream_for(s, t, None).map(|(u, _, _, _)| u)
     }
 
     /// Applies to every stream opened from now on (the one playing keeps going as it is).
@@ -1069,7 +1091,8 @@ impl Player {
     /// `Some(quality)` while the current stream is a server-side transcode, for the honest format line.
     pub fn transcoding(&self) -> Option<StreamQuality> {
         let s = self.s.borrow();
-        s.transcoded.then_some(s.quality)
+        let playing_transcode = s.transcoded || (s.cached && s.index.and_then(|i| s.queue.get(i)).is_some_and(|t| Self::will_transcode(&s, t)));
+        playing_transcode.then_some(s.quality)
     }
 
     fn cancel_reload(&self) {
@@ -1093,6 +1116,60 @@ impl Player {
         if let Ok(mut g) = self.gain_next.lock() {
             *g = gain;
         }
+        self.refresh_buffer();
+    }
+
+    /// "Buffer ahead" setting (Preferences): how many songs to fetch in advance (0 = Off) and whether a metered connection
+    /// may be used. The first call starts the fetcher.
+    pub fn set_buffer(self: &Rc<Self>, count: u32, mobile_data: bool) {
+        {
+            let mut s = self.s.borrow_mut();
+            s.buffer_ahead = count;
+            s.buffer_mobile = mobile_data;
+        }
+        use gtk::gio::prelude::NetworkMonitorExt;
+        if self.buffer.borrow().is_none() {
+            *self.buffer.borrow_mut() = Some(Buffer::new(buffer::dir()));
+            // Leaving Wi-Fi or coming back online changes what may be buffered.
+            let weak = Rc::downgrade(self);
+            gtk::gio::NetworkMonitor::default().connect_network_changed(move |_, _| {
+                if let Some(p) = weak.upgrade() {
+                    p.refresh_buffer();
+                }
+            });
+        }
+        self.refresh_buffer();
+    }
+
+    /// Tells the fetcher what to have ready: the next few songs, in play order, while playing and the network allows it.
+    fn refresh_buffer(&self) {
+        use gtk::gio::prelude::NetworkMonitorExt;
+        let guard = self.buffer.borrow();
+        let Some(buf) = guard.as_ref() else { return };
+        let monitor = gtk::gio::NetworkMonitor::default();
+        let plan = {
+            let s = self.s.borrow();
+            let mut plan = buffer::Plan { cap: if s.buffer_ahead == 0 { 0 } else { buffer::MAX_BYTES }, ..Default::default() };
+            let name_of = |t: &Track| buffer::file_name(&t.id, Self::will_transcode(&s, t), s.quality);
+            if let Some(t) = s.index.and_then(|i| s.queue.get(i)) {
+                plan.keep.insert(name_of(t));
+            }
+            let on = s.buffer_ahead > 0 && s.playing && buffer::allowed(monitor.is_network_available(), monitor.is_network_metered(), s.buffer_mobile);
+            if let (true, Some(idx), Some(c)) = (on, s.index, s.client.as_ref()) {
+                for i in buffer::upcoming(s.queue.len(), idx, s.repeat, s.buffer_ahead as usize) {
+                    let t = &s.queue[i];
+                    if t.is_dj() {
+                        continue;
+                    }
+                    let transcode = Self::will_transcode(&s, t);
+                    let name = name_of(t);
+                    plan.keep.insert(name.clone());
+                    plan.fetch.push(buffer::Want { url: c.stream_url_q(&t.id, transcode, s.quality, 0), name });
+                }
+            }
+            plan
+        };
+        buf.set_plan(plan);
     }
 
     pub fn play(&self) {
@@ -1105,6 +1182,7 @@ impl Player {
             self.sync_soon();
             let was_playing = std::mem::replace(&mut self.s.borrow_mut().playing, true);
             let _ = self.playbin.set_state(gst::State::Playing);
+            self.refresh_buffer();
             self.emit(Event::State);
             // Resuming (e.g. a restored queue) also tells the server what is on now.
             if !was_playing {
@@ -1121,6 +1199,7 @@ impl Player {
         if self.s.borrow().loaded {
             self.s.borrow_mut().playing = false;
             let _ = self.playbin.set_state(gst::State::Paused);
+            self.refresh_buffer();
             self.emit(Event::State);
             self.save_queue();
             self.s.borrow_mut().user_active = true;
@@ -1145,6 +1224,7 @@ impl Player {
             s.loaded = false;
             s.position_ms = 0;
         }
+        self.refresh_buffer();
         self.emit(Event::State);
         self.emit(Event::Position);
     }
@@ -1231,7 +1311,7 @@ impl Player {
             let mut s = self.s.borrow_mut();
             let Some(ms) = s.pending_reload.take() else { return };
             let Some(track) = s.index.and_then(|i| s.queue.get(i)).cloned() else { return };
-            let Some((url, transcoded, offset)) = Self::stream_for(&s, &track, Some(ms)) else { return };
+            let Some((url, transcoded, offset, _)) = Self::stream_for(&s, &track, Some(ms)) else { return };
             s.transcoded = transcoded;
             s.offset_ms = offset;
             s.position_ms = offset;
