@@ -29,6 +29,7 @@ import dev.dickey.stereo.LocalContainer
 import dev.dickey.stereo.download.DownloadPolicy
 import dev.dickey.stereo.playback.Mode
 import dev.dickey.stereo.playback.PREAMP_MAX
+import dev.dickey.stereo.playback.QueueBuffer
 import dev.dickey.stereo.playback.PREAMP_MIN
 import dev.dickey.stereo.playback.StreamQuality
 import dev.dickey.stereo.radio.AiEndpoint
@@ -137,7 +138,9 @@ private fun PlaybackSection() {
     val prefs = container.replayGainPrefs
     val rgVersion by prefs.version.collectAsState()
     val st = remember(rgVersion) { prefs.settings }
-    var picking by remember { mutableStateOf<String?>(null) } // "wifi" | "mobile" | "loudness"
+    var picking by remember { mutableStateOf<String?>(null) } // "wifi" | "mobile" | "loudness" | "buffer"
+    val buffer = container.bufferPrefs
+    val bufferVersion by buffer.version.collectAsState()
     val on = st.mode != Mode.Off
     SettingsSection("Playback") {
         // `version` is read so the rows redraw after a change.
@@ -149,11 +152,14 @@ private fun PlaybackSection() {
             steps = ((PREAMP_MAX - PREAMP_MIN) / 0.5).toInt() - 1, enabled = on,
         ) { prefs.settings = st.copy(preampDb = Math.round(it * 2) / 2.0) }
         ToggleRow("Prevent clipping", st.preventClipping, enabled = on) { prefs.settings = st.copy(preventClipping = it) }
+        ChoiceRow("Buffer ahead", QueueBuffer.label(buffer.count).also { bufferVersion }) { picking = "buffer" }
+        ToggleRow("Buffer on mobile data", buffer.mobileData.also { bufferVersion }, enabled = buffer.count > 0) { buffer.mobileData = it }
     }
     val qualityNote = "Lower qualities use less data. Downloads are never converted."
     when (picking) {
         "wifi" -> PickerDialog("Wi-Fi quality", StreamQuality.entries, policy.wifi, { it.description }, { policy.wifi = it }, { picking = null }, note = qualityNote)
         "mobile" -> PickerDialog("Mobile quality", StreamQuality.entries, policy.mobile, { it.description }, { policy.mobile = it }, { picking = null }, note = qualityNote)
+        "buffer" -> PickerDialog("Buffer ahead", QueueBuffer.CHOICES, buffer.count, { QueueBuffer.label(it) }, { buffer.count = it }, { picking = null }, note = "Fetches the next songs in the queue while you listen, so playback keeps going if the connection drops. Uses a little storage and is cleared automatically.")
         "loudness" -> PickerDialog("Loudness", Mode.entries, st.mode, { it.label }, { prefs.settings = st.copy(mode = it) }, { picking = null }, note = "Uses ReplayGain tags. Album keeps an album's own balance.")
     }
 }

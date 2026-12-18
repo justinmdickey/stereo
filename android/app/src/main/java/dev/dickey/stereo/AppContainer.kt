@@ -113,6 +113,10 @@ class AppContainer(val context: Context) {
     /** Streaming quality (Wi-Fi / mobile settings) and the network check; used by the player's data source. */
     val streamPolicy: dev.dickey.stereo.playback.StreamPolicy by lazy { dev.dickey.stereo.playback.StreamPolicy(context) }
 
+    /** "Buffer ahead" settings, and the bounded on-disk cache the player and the prefetcher share (one instance per process). */
+    val bufferPrefs: dev.dickey.stereo.playback.BufferPrefs by lazy { dev.dickey.stereo.playback.BufferPrefs(context) }
+    val queueBuffer: dev.dickey.stereo.playback.QueueBufferCache by lazy { dev.dickey.stereo.playback.QueueBufferCache(context) }
+
     /** Steady loudness (ReplayGain) settings; the player service reads them, Settings writes them. */
     val replayGainPrefs: dev.dickey.stereo.playback.ReplayGainPrefs by lazy { dev.dickey.stereo.playback.ReplayGainPrefs(context) }
 

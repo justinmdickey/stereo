@@ -43,6 +43,12 @@ class StreamPolicy(private val context: Context) {
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
+    /** True on a metered or cellular network (the buffer only uses these when "Buffer on mobile data" is on). */
+    fun metered(): Boolean {
+        val caps = runCatching { cm.getNetworkCapabilities(cm.activeNetwork) }.getOrNull() ?: return false
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+    }
+
     /** What each song's stream was actually opened as, newest last (the format line must not guess). */
     private val opened = object : LinkedHashMap<String, StreamUrls.Resolved>(16, 0.75f, false) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, StreamUrls.Resolved>?) = size > 16
@@ -57,7 +63,7 @@ class StreamPolicy(private val context: Context) {
         if (StreamUrls.isStreamUrl(uri)) {
             val r = StreamUrls.resolve(uri, current())
             record(r)
-            spec.withUri(android.net.Uri.parse(r.url))
+            spec.buildUpon().setUri(android.net.Uri.parse(r.url)).setKey(r.cacheKey).build()
         } else spec
     }
 
