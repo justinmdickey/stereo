@@ -47,7 +47,10 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         val policy = (application as StereoApp).container.streamPolicy
         // Stream URLs are rewritten as the data source opens them (quality for the current network, seek offset).
-        val sources = DefaultMediaSourceFactory(this).setDataSourceFactory(ResolvingDataSource.Factory(DefaultDataSource.Factory(this), policy.resolver))
+        val appContainer = (application as StereoApp).container
+        val network = DefaultDataSource.Factory(this)
+        // Resolver outermost (it sets the cache key), then the buffer cache, then the network.
+        val sources = DefaultMediaSourceFactory(this).setDataSourceFactory(ResolvingDataSource.Factory(appContainer.queueBuffer.factory(network), policy.resolver))
         val gain = GainProcessor()
         val gainLog: (String) -> Unit = { line -> android.util.Log.i(GAIN_LOG_TAG, line) }
         val renderers = GainRenderersFactory(this, gain, gainLog)
@@ -72,6 +75,12 @@ class PlaybackService : MediaSessionService() {
         scope.launch { rgPrefs.version.collect { rg.apply("settings") } } // applies to the song playing at once
         player.addListener(scrobbleListener(player, seekable))
         widgetUpdater = dev.dickey.stereo.widget.WidgetUpdater(applicationContext, player).also { player.addListener(it) }
+        // "Buffer ahead": fetch the next songs of the queue into the cache while playing.
+        prefetcher = QueuePrefetcher(
+            scope, player, policy, container.bufferPrefs, container.queueBuffer,
+            network,
+            networkAllowed = { QueueBuffer.networkAllowed(policy.online(), policy.metered(), container.bufferPrefs.mobileData) },
+        ).also { it.start() }
         watchConnection(container)
         session = MediaSession.Builder(this, SkipPlaysPlayer(seekable)).setCallback(callback(player)).build()
         // Retry plays that could not be reported: now (app start), then every 5 minutes.
@@ -238,11 +247,16 @@ class PlaybackService : MediaSessionService() {
         runCatching {
             cm.registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: android.net.Network) {
+                    scope.launch { prefetcher?.onNetworkChanged() }
                     scope.launch(Dispatchers.IO) { runCatching { container.awaitClient(); container.playReporter.flush() } }
+                }
+                override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) {
+                    scope.launch { prefetcher?.onNetworkChanged() } // Wi-Fi <-> mobile changes what may be buffered
                 }
             }.also { connectionCallback = it })
         }
     }
+    private var prefetcher: QueuePrefetcher? = null
     private var connectionCallback: android.net.ConnectivityManager.NetworkCallback? = null
 
     companion object {
@@ -271,6 +285,7 @@ class PlaybackService : MediaSessionService() {
             }
         }
         runCatching { connectionCallback?.let { (getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).unregisterNetworkCallback(it) } }
+        prefetcher?.stop()
         widgetUpdater?.onServiceStopped() // the widget must not keep showing "playing" once the service is gone
         scope.cancel()
         session?.run {

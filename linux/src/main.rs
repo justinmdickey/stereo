@@ -3,6 +3,7 @@ mod accent;
 mod theme;
 mod api;
 mod art;
+mod buffer;
 mod config;
 mod daily_genres;
 mod discover;

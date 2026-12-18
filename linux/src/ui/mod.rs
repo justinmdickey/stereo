@@ -180,6 +180,10 @@ impl App {
         *self.radio.borrow_mut() = Some(radio::RadioSession::new(self));
         self.player.set_quality(self.config.borrow().stream_quality);
         self.player.set_replay_gain(self.config.borrow().replay_gain);
+        {
+            let c = self.config.borrow();
+            self.player.set_buffer(c.buffer_count(), c.buffer_mobile);
+        }
         // Plays that couldn't be reported earlier: try now and every 5 minutes.
         {
             let c = client.clone();

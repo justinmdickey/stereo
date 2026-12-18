@@ -70,7 +70,11 @@ object StreamUrls {
     private fun fragmentParam(url: String, key: String): String? =
         url.substringAfter('#', "").split('&').firstOrNull { it.startsWith("$key=") }?.substringAfter('=')
 
-    data class Resolved(val url: String, val songId: String?, val transcoded: Boolean, val quality: StreamQuality)
+    data class Resolved(
+        val url: String, val songId: String?, val transcoded: Boolean, val quality: StreamQuality,
+        /** What the queue buffer stores this stream under (see [QueueBuffer.key]); null = never cached. */
+        val cacheKey: String? = null,
+    )
 
     /**
      * The final URL for [url] (a `/rest/stream` URL with hints) under [quality]. A URL that already names a
@@ -91,7 +95,8 @@ object StreamUrls {
         } else {
             b.addQueryParameter("format", "raw")
         }
-        return Resolved(b.build().toString(), songId, plan.transcode, quality)
+        val offset = if (plan.transcode) offsetSeconds(url) else 0
+        return Resolved(b.build().toString(), songId, plan.transcode, quality, QueueBuffer.key(songId, plan.transcode, quality, offset))
     }
 
     /** True for the plain stream endpoint (the only URL the data source rewrites). */

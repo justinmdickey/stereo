@@ -112,6 +112,18 @@ resizing, Android gestures) are the only accepted differences.
   `TranscodeSeekPlayer`, Linux in `player.rs` (300 ms debounce). Gapless is unchanged: the next track is queued
   with the same rules. A change of setting applies to the next track opened. **Downloads are always the original
   file** (Android offline downloads use `format=raw`).
+- **Buffer ahead:** while a song plays, the next songs of the queue (in play order, so shuffle and repeat are honoured)
+  are fetched into a bounded cache, one at a time, so playback goes on through a connection drop. Setting **Buffer
+  ahead** in Playback: Off, 3, 5 (default), 10 songs; **Buffer on mobile data** (default off, greyed while Off): without
+  it only an unmetered network is used. A song is stored as what is actually played (the raw file, or Opus at the
+  chosen rate), so a quality change never serves the wrong bytes; a transcoded stream is kept only if the whole of it
+  arrived (the server ignores Range there), and a transcoded tail after a seek is never kept. A song already stored
+  is not fetched again, the list is recomputed when the queue, shuffle, repeat, quality, setting or network changes
+  (a fetch whose song is no longer wanted is dropped), and a fetch needs playback to be running. The cache is capped at
+  512 MB, least recently used out first, and never touches the songs that are playing or wanted. Android: Media3
+  `SimpleCache` in the app cache directory, the player reads through it (`QueueBufferCache`, `QueuePrefetcher`), explicit
+  downloads are separate files and never enter it. Linux: files in `~/.cache/stereo/buffer` (`buffer.rs`), played as local
+  files when whole (they seek like any file); Linux has no downloads.
 - **Song lists with thumbnails:** every song list that is not an album page (playlists, search results, mixes, genre
   lists, favourites, the Up next queue) shows a square cover thumbnail on the left (48dp on Android, 48px on Linux,
   radius 6, requested from `getCoverArt` at 128 px on Android and 96 px on Linux), then the title with the artist
@@ -1212,6 +1224,7 @@ muted caps label on the black page above one rounded card (surface `#0E0E0E`, 14
 | Playback | Wi-Fi quality + Mobile quality (Android) / Quality (Linux) | choice |
 | | Loudness (Off, Track, Album) | choice |
 | | Preamp; Prevent clipping | slider, toggle; greyed while Loudness is Off |
+| | Buffer ahead (Off, 3, 5, 10 songs); Buffer on mobile data | choice, toggle; the toggle is greyed while Off |
 | Downloads | Use mobile data | toggle |
 | | Remove all downloads (second line: songs and size) | destructive, confirms |
 | Notifications | Requests | toggle |
