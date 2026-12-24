@@ -500,7 +500,6 @@ fn card_clock(c: &Ctx, v: &Value) {
     ch::clock(c.cr, DW - 2.0 * M, 180.0, &grid);
     c.cr.restore().ok();
     let mut y = t + 84.0 + 180.0 + 26.0;
-    let md = |s: &str| Day::parse(s).map(short_date).unwrap_or_default();
     let hour = |h: i64| match h {
         0 => "12 AM".to_string(),
         1..=11 => format!("{h} AM"),
@@ -518,7 +517,7 @@ fn card_clock(c: &Ctx, v: &Value) {
         }
     }
     if let Some(n) = v.get("latest_night").filter(|n| !n.is_null()) {
-        stat_tile(c, y, 58.0, "Latest night", &format!("{} on {}", strv(n, "time"), md(&strv(n, "day"))), "");
+        stat_tile(c, y, 58.0, "Latest night", &latest_night(&strv(n, "time"), &strv(n, "day")), "");
     }
 }
 

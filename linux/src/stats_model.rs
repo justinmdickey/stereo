@@ -65,6 +65,14 @@ pub fn long_date(d: Day) -> String {
     format!("{}, {y}", short_date(d))
 }
 
+/// The latest play before 5 am, in the same words on Stats, on the Wrapped card and in the Android app: "2:14 AM, Nov 3".
+pub fn latest_night(time: &str, day: &str) -> String {
+    match Day::parse(day) {
+        Some(d) => format!("{time}, {}", short_date(d)),
+        None => time.to_string(),
+    }
+}
+
 /// The dates printed under the chip row: "Nov 8 to Dec 7, 2026"; across a year boundary both carry their year.
 pub fn date_span(from: &str, to: &str) -> String {
     let (Some(a), Some(b)) = (Day::parse(from), Day::parse(to)) else { return String::new() };
@@ -570,6 +578,12 @@ mod tests {
 
     fn d(s: &str) -> Day {
         Day::parse(s).unwrap()
+    }
+
+    #[test]
+    fn latest_night_reads_like_android() {
+        assert_eq!(latest_night("2:14 AM", "2026-11-03"), "2:14 AM, Nov 3");
+        assert_eq!(latest_night("2:14 AM", ""), "2:14 AM");
     }
 
     #[test]

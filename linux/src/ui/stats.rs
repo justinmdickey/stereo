@@ -734,7 +734,7 @@ impl Page {
                 lines.push(("Most plays in a day".into(), format!("{} on {}", group(d.plays), Day::parse(&d.day).map(short_date).unwrap_or_default())));
             }
             if let Some(d) = &s.records.latest_night {
-                lines.push(("Latest night".into(), format!("{} on {}", d.time, Day::parse(&d.day).map(short_date).unwrap_or_default())));
+                lines.push(("Latest night".into(), latest_night(&d.time, &d.day)));
             }
             if let Some(d) = &s.records.most_replayed {
                 lines.push(("Most replayed".into(), format!("{} by {}, {} plays in a day", d.title, d.artist, group(d.plays))));
