@@ -130,7 +130,7 @@ pub fn install(app: &Rc<App>) -> gtk::Revealer {
     }
     row.append(&fav);
     let clear_btn = gtk::Button::with_label("Clear");
-    clear_btn.add_css_class("flat");
+    clear_btn.add_css_class("line-btn");
     clear_btn.set_tooltip_text(Some("Clear selection (Esc)"));
     clear_btn.connect_clicked(|_| clear());
     row.append(&clear_btn);

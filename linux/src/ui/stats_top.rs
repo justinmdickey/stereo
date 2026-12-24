@@ -152,7 +152,7 @@ pub fn top_page(app: &Rc<App>, kind: &'static str, range: Range) -> adw::Navigat
     sort.add_css_class("library-tabs");
     sort.set_margin_top(4);
     col.append(&sort);
-    let list = vbox(2);
+    let list = row_group();
     col.append(&list);
     let status = label("", &["stat-sub"]);
     col.append(&status);

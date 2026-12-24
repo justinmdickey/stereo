@@ -1,5 +1,6 @@
 package dev.dickey.stereo.ui.aiplaylist
 
+import dev.dickey.stereo.ui.components.groupRow
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -192,7 +193,7 @@ private fun DraftScreen(vm: AiPlaylistViewModel, onSaved: (String) -> Unit) {
         // the list and the song that moved up disappears above the viewport.
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             itemsIndexed(songs) { i, s ->
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 0.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.groupRow(i, songs.size).fillMaxWidth().padding(start = 12.dp, end = 0.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     SongThumb(s.coverArt)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(s.title.ifBlank { "Unknown title" }, maxLines = 1, overflow = TextOverflow.Ellipsis, color = TextPrimary)

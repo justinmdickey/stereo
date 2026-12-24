@@ -1,5 +1,6 @@
 package dev.dickey.stereo.ui.album
 
+import dev.dickey.stereo.ui.components.groupRow
 import dev.dickey.stereo.ui.theme.StereoIcons
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -122,20 +123,22 @@ fun AlbumScreen(albumId: String, onArtist: (String) -> Unit = {}) {
                 }
             }
             itemsIndexed(album.song, key = { _, s -> s.id }) { index, song ->
-                SongRow(
-                    id = song.id, title = song.title ?: "Unknown title", subtitle = null, selection = selection,
-                    current = playing.mediaId == song.id, onPlay = { start(index) }, song = song,
-                    leading = {
-                        Text(
-                            (song.track ?: (index + 1)).toString(), Modifier.width(32.dp),
-                            color = if (playing.mediaId == song.id) AccentText else TextSecondary, style = MaterialTheme.typography.bodyMedium,
-                        )
-                    },
-                    trailing = {
-                        if (song.id in downloaded) DownloadedMark(Modifier.padding(end = 8.dp))
-                        song.duration?.let { Text(TimeFormat.clock(it * 1000L), color = TextSecondary, style = MaterialTheme.typography.bodySmall) }
-                    },
-                )
+                Box(Modifier.groupRow(index, album.song.size)) {
+                    SongRow(
+                        id = song.id, title = song.title ?: "Unknown title", subtitle = null, selection = selection,
+                        current = playing.mediaId == song.id, onPlay = { start(index) }, song = song,
+                        leading = {
+                            Text(
+                                (song.track ?: (index + 1)).toString(), Modifier.width(32.dp),
+                                color = if (playing.mediaId == song.id) AccentText else TextSecondary, style = MaterialTheme.typography.bodyMedium,
+                            )
+                        },
+                        trailing = {
+                            if (song.id in downloaded) DownloadedMark(Modifier.padding(end = 8.dp))
+                            song.duration?.let { Text(TimeFormat.clock(it * 1000L), color = TextSecondary, style = MaterialTheme.typography.bodySmall) }
+                        },
+                    )
+                }
             }
         }
         }

@@ -237,7 +237,7 @@ fn section(app: &Rc<App>, found: Option<rq::Search>) -> gtk::Widget {
                 l.set_wrap(true);
                 col.append(&l);
             }
-            let list = vbox(0);
+            let list = row_group();
             list.set_margin_start(12);
             list.set_margin_end(12);
             for a in &s.artists {
@@ -255,8 +255,7 @@ fn section(app: &Rc<App>, found: Option<rq::Search>) -> gtk::Widget {
     foot.set_margin_top(8);
     foot.append(&label(rq::FOOTNOTE, &["dim", "caption"]));
     let go = gtk::Button::with_label("Requests");
-    go.add_css_class("flat");
-    go.add_css_class("caption");
+    go.add_css_class("line-btn");
     go.set_tooltip_text(Some("See what you asked for"));
     let app2 = app.clone();
     go.connect_clicked(move |_| open(&app2));
@@ -449,7 +448,7 @@ fn render_preview(app: &Rc<App>, state: &Rc<RefCell<rq::Preview>>, holder: &adw:
         h.set_margin_top(18);
         h.set_margin_bottom(6);
         col.append(&h);
-        let list = vbox(0);
+        let list = row_group();
         list.set_margin_start(12);
         list.set_margin_end(12);
         for a in albums {
@@ -479,7 +478,7 @@ fn overview(text: &str) -> gtk::Widget {
     // Short texts have nothing to expand.
     if text.trim().chars().count() > 240 {
         let more = gtk::Button::with_label("More");
-        more.add_css_class("flat");
+        more.add_css_class("line-btn");
         more.set_halign(gtk::Align::Start);
         let (l2, open) = (l.clone(), Cell::new(false));
         more.connect_clicked(move |b| {
@@ -495,10 +494,10 @@ fn overview(text: &str) -> gtk::Widget {
 
 fn preview_album_row(app: &Rc<App>, state: &Rc<RefCell<rq::Preview>>, holder: &adw::Bin, a: &rq::PreviewAlbum) -> gtk::Widget {
     let row = hbox(12);
-    row.set_margin_top(4);
-    row.set_margin_bottom(4);
-    row.set_margin_start(8);
-    row.set_margin_end(8);
+    row.set_margin_top(8);
+    row.set_margin_bottom(8);
+    row.set_margin_start(14);
+    row.set_margin_end(14);
     row.append(&thumb(app, a.cover_url.as_deref(), &a.title, 44, false));
     let text = vbox(1);
     text.set_valign(gtk::Align::Center);
@@ -991,7 +990,7 @@ fn list_view(app: &Rc<App>, list: &rq::List, tab: Tab, load: &Rc<dyn Fn(bool)>) 
     let col = vbox(0);
     col.set_margin_bottom(24);
     let rows = list.tab(tab);
-    let box_ = vbox(0);
+    let box_ = if rows.is_empty() { vbox(0) } else { row_group() };
     super::shell::page_margin(&box_);
     if rows.is_empty() {
         let l = label("Nothing here.", &["dim"]);
@@ -1032,6 +1031,7 @@ fn request_row(app: &Rc<App>, it: &rq::ReqItem, load: &Rc<dyn Fn(bool)>) -> gtk:
         Some(id) => {
             main.set_tooltip_text(Some(&format!("Open {}", it.name)));
             let (app, id) = (app.clone(), id.clone());
+            inner.append(&chevron());
             main.connect_clicked(move |_| app.go_album(&id));
         }
         None => main.set_focus_on_click(false),

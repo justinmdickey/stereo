@@ -1,5 +1,6 @@
 package dev.dickey.stereo.ui.library
 
+import dev.dickey.stereo.ui.components.groupRow
 import dev.dickey.stereo.ui.theme.Track
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -207,7 +208,7 @@ fun GenreScreen(genre: String, onBack: () -> Unit, onAlbum: (String) -> Unit, on
                     itemsIndexed(data.topSongs, key = { _, s -> s.id }) { i, song ->
                         val current = playing.mediaId == song.id
                         Row(
-                            Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { playSongs(data.topSongs, i) }.padding(horizontal = 20.dp, vertical = 4.dp),
+                            Modifier.groupRow(i, data.topSongs.size).fillMaxWidth().heightIn(min = 52.dp).clickable { playSongs(data.topSongs, i) }.padding(horizontal = 12.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Text("${i + 1}", Modifier.width(20.dp), fontSize = 13.sp, color = TextMuted)

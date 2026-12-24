@@ -1,5 +1,8 @@
 package dev.dickey.stereo.ui.search
 
+import dev.dickey.stereo.ui.components.Chevron
+import dev.dickey.stereo.ui.components.groupRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import dev.dickey.stereo.ui.playlists.AddToPlaylistDialog
@@ -118,36 +121,39 @@ fun SearchScreen(onArtist: (String) -> Unit, onAlbum: (String) -> Unit, focusReq
                     } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
                         if (r.artist.isNotEmpty()) {
                             item { SectionTitle("Artists") }
-                            items(r.artist, key = { "ar-${it.id}" }) { ArtistRow(it, onArtist) }
+                            itemsIndexed(r.artist, key = { _, it -> "ar-${it.id}" }) { i, it -> Box(Modifier.groupRow(i, r.artist.size)) { ArtistRow(it, onArtist) } }
                         }
                         if (r.album.isNotEmpty()) {
                             item { SectionTitle("Albums") }
-                            items(r.album, key = { "al-${it.id}" }) { album ->
+                            itemsIndexed(r.album, key = { _, it -> "al-${it.id}" }) { i, album ->
                                 var adding by remember { mutableStateOf(false) }
                                 if (adding) AddToPlaylistDialog(album.name, onDismiss = { adding = false }) { SongIds.album(container.requireClient(), album.id) }
                                 Row(
-                                    Modifier.fillMaxWidth().combinedClickable(onLongClick = { adding = true }) { onAlbum(album.id) }.padding(horizontal = 16.dp, vertical = 6.dp),
+                                    Modifier.groupRow(i, r.album.size).fillMaxWidth().combinedClickable(onLongClick = { adding = true }) { onAlbum(album.id) }.padding(horizontal = 16.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     CoverImage(album.artId, Modifier.size(48.dp), sizePx = 150)
-                                    Column(Modifier.padding(start = 12.dp)) {
+                                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                         Text(album.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(album.artist.orEmpty(), color = TextSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                     }
+                                    Chevron(Modifier.padding(start = 8.dp))
                                 }
                             }
                         }
                         if (r.song.isNotEmpty()) {
                             item { SectionTitle("Songs") }
                             items(r.song.size, key = { "so-${r.song[it].id}" }) { i ->
-                                val song = r.song[i]
-                                SongRow(
-                                    id = song.id, title = song.title ?: "Unknown title",
-                                    subtitle = listOfNotNull(song.artist, song.album).joinToString(" · "),
-                                    selection = selection, current = playing.mediaId == song.id,
-                                    onPlay = { play(container, r.song, i) }, song = song,
-                                    leading = { SongThumb(song.coverArt) },
-                                )
+                                Box(Modifier.groupRow(i, r.song.size)) {
+                                    val song = r.song[i]
+                                    SongRow(
+                                        id = song.id, title = song.title ?: "Unknown title",
+                                        subtitle = listOfNotNull(song.artist, song.album).joinToString(" · "),
+                                        selection = selection, current = playing.mediaId == song.id,
+                                        onPlay = { play(container, r.song, i) }, song = song,
+                                        leading = { SongThumb(song.coverArt) },
+                                    )
+                                }
                             }
                         }
                         notInLibrary(

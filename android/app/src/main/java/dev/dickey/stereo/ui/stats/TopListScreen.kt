@@ -1,5 +1,6 @@
 package dev.dickey.stereo.ui.stats
 
+import dev.dickey.stereo.ui.components.groupRowIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -94,7 +95,7 @@ fun TopListScreen(kind: String, nav: StatsNav) {
             item {
                 Text(title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                 Caption(StatsFormat.pickedName(range) ?: RangeChoice.quickChips.firstOrNull { it.second == range }?.first.orEmpty(), Modifier.padding(top = 2.dp))
-                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.padding(top = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Chip("Plays", selected = sort == "plays", onClick = { sort = "plays" })
                     Chip("Time", selected = sort == "time", onClick = { sort = "time" })
                 }
@@ -103,21 +104,23 @@ fun TopListScreen(kind: String, nav: StatsNav) {
             if (kind == "genres") {
                 items(genres.size) { i ->
                     val g = genres[i]
-                    GenreLine(g.rank ?: (i + 1), g.name, g.plays, g.ms, (if (sort == "time") g.ms.toDouble() else g.plays), maxV, onClick = { nav.onGenre(g.name) })
+                    Box(Modifier.groupRowIn(20.dp, i, genres.size)) { GenreLine(g.rank ?: (i + 1), g.name, g.plays, g.ms, (if (sort == "time") g.ms.toDouble() else g.plays), maxV, onClick = { nav.onGenre(g.name) }) }
                 }
             } else {
                 items(items.size) { i ->
-                    val it = items[i]
-                    val v = if (sort == "time") it.ms.toDouble() else it.plays.toDouble()
-                    val open = openAction(kind, it, nav)
-                    StatRow(
-                        rank = it.rank ?: (i + 1), title = it.label, sub = it.subLine(kind), plays = it.plays, ms = it.ms,
-                        avatar = { ItemPicture(kind, it) }, caption = notInLibrary(it),
-                        bar = if (maxV > 0) (v / maxV).toFloat() else null,
-                        change = StatsFormat.rankChange(it.rank ?: (i + 1), it.previousRank, hasPrevious),
-                        onClick = open, onLongClick = itemAction(kind, it, nav),
-                        onClickLabel = if (open != null) "Open ${it.label}" else null,
-                    )
+                    Box(Modifier.groupRowIn(20.dp, i, items.size)) {
+                        val it = items[i]
+                        val v = if (sort == "time") it.ms.toDouble() else it.plays.toDouble()
+                        val open = openAction(kind, it, nav)
+                        StatRow(
+                            rank = it.rank ?: (i + 1), title = it.label, sub = it.subLine(kind), plays = it.plays, ms = it.ms,
+                            avatar = { ItemPicture(kind, it) }, caption = notInLibrary(it),
+                            bar = if (maxV > 0) (v / maxV).toFloat() else null,
+                            change = StatsFormat.rankChange(it.rank ?: (i + 1), it.previousRank, hasPrevious),
+                            onClick = open, onLongClick = itemAction(kind, it, nav),
+                            onClickLabel = if (open != null) "Open ${it.label}" else null,
+                        )
+                    }
                 }
             }
             item {

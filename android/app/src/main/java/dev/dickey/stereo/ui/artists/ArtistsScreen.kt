@@ -1,5 +1,9 @@
 package dev.dickey.stereo.ui.artists
 
+import androidx.compose.material3.OutlinedButton
+import dev.dickey.stereo.ui.components.GroupMargin
+import dev.dickey.stereo.ui.components.groupItem
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -212,7 +216,7 @@ fun ArtistsScreen(onArtist: (String) -> Unit, showTitle: Boolean = true) {
                             Text("  ${all.size}", fontSize = 14.sp, color = TextMuted)
                             Spacer(Modifier.weight(1f))
                             Box {
-                                TextButton(onClick = { sortMenu = true }, modifier = Modifier.heightIn(min = 44.dp)) {
+                                OutlinedButton(onClick = { sortMenu = true }, border = androidx.compose.foundation.BorderStroke(1.dp, Track)) {
                                     Icon(StereoIcons.Sort, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(16.dp))
                                     Text("  ${sort.label}", color = TextSecondary, fontSize = 13.sp)
                                 }
@@ -234,11 +238,11 @@ fun ArtistsScreen(onArtist: (String) -> Unit, showTitle: Boolean = true) {
                         }
                     }
                 }
-                items(
+                itemsIndexed(
                     entries,
-                    key = { if (it is ArtistEntry.Header) "h-${it.letter}" else (it as ArtistEntry.Item).artist.id },
-                    span = { if (it is ArtistEntry.Header || !grid) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
-                ) { entry ->
+                    key = { _, it -> if (it is ArtistEntry.Header) "h-${it.letter}" else (it as ArtistEntry.Item).artist.id },
+                    span = { _, it -> if (it is ArtistEntry.Header || !grid) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
+                ) { i, entry ->
                     when (entry) {
                         is ArtistEntry.Header ->
                             Text(entry.letter, color = AccentText, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
@@ -248,7 +252,10 @@ fun ArtistsScreen(onArtist: (String) -> Unit, showTitle: Boolean = true) {
                             if (grid) ArtistTile(artist, tap, onArtist, selecting, artist.id in picked) { toggle(artist.id) }
                             else {
                                 val listens = if (sort == ArtistListSort.POPULAR) Popularity.artistListens(artist, popularity) else null
-                                ArtistRow(artist, tap, subtitle = listens?.let { "${Popularity.compact(it)} listens" }, onArtist = onArtist, selecting = selecting, selected = artist.id in picked) { toggle(artist.id) }
+                                // One group per letter, or one for the whole list when it is not by letter.
+                                val first = entries.getOrNull(i - 1) !is ArtistEntry.Item
+                                val last = entries.getOrNull(i + 1) !is ArtistEntry.Item
+                                Box(Modifier.padding(horizontal = GroupMargin).groupItem(first, last)) { ArtistRow(artist, tap, subtitle = listens?.let { "${Popularity.compact(it)} listens" }, onArtist = onArtist, selecting = selecting, selected = artist.id in picked) { toggle(artist.id) } }
                             }
                         }
                     }
@@ -571,7 +578,7 @@ object AlbumSortChoice {
 private fun AlbumSortButton() {
     var open by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { open = true }) {
+        OutlinedButton(onClick = { open = true }, border = androidx.compose.foundation.BorderStroke(1.dp, Track)) {
             Text("Sort: " + AlbumSortChoice.current.label, color = AccentText)
             Spacer(Modifier.width(4.dp))
             Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, tint = AccentText, modifier = Modifier.size(18.dp))

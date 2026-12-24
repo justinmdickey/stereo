@@ -1,5 +1,6 @@
 package dev.dickey.stereo.ui.discover
 
+import dev.dickey.stereo.ui.components.LineButton
 import dev.dickey.stereo.ui.theme.Track
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -92,7 +93,7 @@ fun DiscoverScreen(onBack: () -> Unit, onRequests: () -> Unit = {}) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             StereoIconButton(StereoIcons.Back, "Back", onBack)
             Text("Discover", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 4.dp).weight(1f))
-            if (vm.canRequest) TextButton(onClick = onRequests, modifier = Modifier.semantics { contentDescription = "Open Requests" }) { Text("Requests", color = AccentText) }
+            if (vm.canRequest) LineButton("Requests", onRequests, Modifier.semantics { contentDescription = "Open Requests" })
             StereoIconButton(StereoIcons.Refresh, "Refresh", { vm.load(api, refresh = true) })
         }
         val shelves = vm.shelves
@@ -113,7 +114,7 @@ fun DiscoverScreen(onBack: () -> Unit, onRequests: () -> Unit = {}) {
                 if (vm.error && !vm.loading) item {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(Discover.LOAD_ERROR, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { vm.load(api) }) { Text("Retry", color = AccentText) }
+                        LineButton("Retry", { vm.load(api) })
                     }
                 }
                 if (shelves.isEmpty() && !vm.error) item {
@@ -170,7 +171,7 @@ fun DiscoverScreen(onBack: () -> Unit, onRequests: () -> Unit = {}) {
 private fun RetryBlock(failed: Boolean, onRetry: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.Start) {
         Text(if (failed) Discover.LOAD_ERROR else "Finding music...", color = if (failed) MaterialTheme.colorScheme.error else TextSecondary)
-        if (failed) TextButton(onClick = onRetry) { Text("Retry", color = AccentText) }
+        if (failed) LineButton("Retry", onRetry)
     }
 }
 

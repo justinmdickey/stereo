@@ -1,12 +1,8 @@
 package dev.dickey.stereo.ui.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import dev.dickey.stereo.ui.theme.Surface
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import dev.dickey.stereo.ui.components.RowGroup
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,7 +56,7 @@ fun ServerScreen(
     statusDetail: String? = null,
     connectEnabled: Boolean = true,
     header: (@Composable ColumnScope.() -> Unit)? = null,
-    footer: (@Composable ColumnScope.() -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxSize()) {
         SettingsHeader(title, onBack)
@@ -93,7 +89,7 @@ fun ServerScreen(
             }
             if (footer != null) {
                 Spacer(Modifier.height(24.dp))
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface), verticalArrangement = Arrangement.spacedBy(0.dp), content = footer)
+                RowGroup(Modifier.fillMaxWidth(), content = footer)
             }
         }
     }

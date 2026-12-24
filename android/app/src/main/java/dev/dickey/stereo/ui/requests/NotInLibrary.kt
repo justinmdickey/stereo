@@ -1,5 +1,9 @@
 package dev.dickey.stereo.ui.requests
 
+import dev.dickey.stereo.ui.components.LineButton
+import androidx.compose.foundation.layout.Box
+import dev.dickey.stereo.ui.components.groupRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -57,15 +61,16 @@ fun LazyListScope.notInLibrary(
         is ReqSearchUi.Failed -> item(key = "req-err") { Text(ui.message, color = TextSecondary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         is ReqSearchUi.Results -> {
             ui.message?.let { m -> item(key = "req-msg") { Text(m, color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) } }
-            items(ui.artists, key = { "rq-ar-${it.mbid}" }) { ArtistHit(it, requested, onArtist) }
-            items(ui.albums, key = { "rq-al-${it.mbid}" }) { AlbumHit(it, requested, it.mbid in requesting) { onAddAlbum(it) } }
+            val n = ui.artists.size + ui.albums.size // one group, artists first
+            itemsIndexed(ui.artists, key = { _, it -> "rq-ar-${it.mbid}" }) { i, it -> Box(Modifier.groupRow(i, n)) { ArtistHit(it, requested, onArtist) } }
+            itemsIndexed(ui.albums, key = { _, it -> "rq-al-${it.mbid}" }) { i, it -> Box(Modifier.groupRow(ui.artists.size + i, n)) { AlbumHit(it, requested, it.mbid in requesting) { onAddAlbum(it) } } }
         }
         else -> {}
     }
     item(key = "req-foot") {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(Requests.FOOTNOTE, color = TextMuted, fontSize = 12.sp)
-            TextButton(onClick = onRequests, modifier = Modifier.semantics { contentDescription = "Open Requests" }) { Text("Requests", color = AccentText) }
+            LineButton("Requests", onRequests, Modifier.padding(top = 4.dp).semantics { contentDescription = "Open Requests" })
         }
     }
 }
@@ -73,7 +78,7 @@ fun LazyListScope.notInLibrary(
 @Composable
 private fun ArtistHit(a: ReqArtist, requested: Set<String>, onArtist: (String) -> Unit) {
     val asked = a.state == "requested" || a.mbid in requested
-    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Preview ${a.name}") { onArtist(a.mbid) }.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Preview ${a.name}") { onArtist(a.mbid) }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         ReqCover(a.imageUrl, a.name, 48.dp, round = true)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(a.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -90,7 +95,7 @@ private fun ArtistHit(a: ReqArtist, requested: Set<String>, onArtist: (String) -
 @Composable
 private fun AlbumHit(a: ReqAlbum, requested: Set<String>, busy: Boolean, onAdd: () -> Unit) {
     val asked = a.state == "requested" || a.mbid in requested
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         ReqCover(a.coverUrl, a.title, 48.dp)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(a.title, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -316,8 +316,8 @@ fn render_album(app: &Rc<App>, album: Album) -> gtk::Widget {
             head.append(&t);
             if total > others.len() {
                 let all = gtk::Button::with_label("Show all");
-                all.add_css_class("flat");
-                all.add_css_class("accent");
+                all.add_css_class("line-btn");
+                all.set_valign(gtk::Align::Center);
                 let app2 = app.clone();
                 all.connect_clicked(move |_| app2.go_artist(&artist_id));
                 head.append(&all);

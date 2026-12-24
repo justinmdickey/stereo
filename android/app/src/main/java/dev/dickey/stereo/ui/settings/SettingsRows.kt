@@ -1,12 +1,13 @@
 package dev.dickey.stereo.ui.settings
 
+import dev.dickey.stereo.ui.theme.Surface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,6 +53,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.dickey.stereo.R
+import dev.dickey.stereo.ui.components.GroupMargin
+import dev.dickey.stereo.ui.components.RowGroup
 import dev.dickey.stereo.ui.components.StereoSwitch
 import dev.dickey.stereo.ui.theme.Accent
 import dev.dickey.stereo.ui.theme.AccentText
@@ -60,7 +63,6 @@ import dev.dickey.stereo.ui.theme.AccentState
 import dev.dickey.stereo.ui.theme.OnAccent
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.StereoIcons
-import dev.dickey.stereo.ui.theme.Surface
 import dev.dickey.stereo.ui.theme.TextMuted
 import dev.dickey.stereo.ui.theme.TextPrimary
 import dev.dickey.stereo.ui.theme.TextSecondary
@@ -69,8 +71,8 @@ import dev.dickey.stereo.ui.theme.Track
 /*
  * The suite settings standard: ten row types and the section card. Presentation only, no storage. Copy this file as is into
  * another app (it needs the theme tokens Accent, OnAccent, Surface, Raised, Track, TextPrimary/Secondary/Muted, a chevron
- * drawable and a themed switch). Rules: one line per row (a second line only for state), no dividers, no leading icons, no
- * paragraphs; explanations go into pickers and dialogs.
+ * drawable and a themed switch). Rules: one line per row (a second line only for state), a hairline around the card and between
+ * rows, no leading icons, no paragraphs; explanations go into pickers and dialogs.
  */
 
 /** A server's state as the dot and the status line show it. */
@@ -81,14 +83,14 @@ enum class ServerStatus(val line: String) {
     Checking("Checking…"),
 }
 
-/** One section: a muted capitals label on the page, then the rows on one rounded surface card with no dividers. */
+/** One section: a muted capitals label on the page, then the rows on one lifted group. */
 @Composable
-fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+fun SettingsSection(title: String, content: @Composable () -> Unit) {
     Text(
         title.uppercase(), color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.sp,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 4.dp),
     )
-    Column(Modifier.padding(horizontal = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface), content = content)
+    RowGroup(Modifier.padding(horizontal = GroupMargin).fillMaxWidth(), content = content)
 }
 
 /** The screen header: 48 dp, the title in 18 sp bold, a back arrow when the screen was pushed. */
@@ -224,8 +226,9 @@ fun AccentRow(onPick: (Int) -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             AccentColor.SWATCHES.forEach { (name, argb) ->
                 val on = argb == current
+                // 40 dp, or an eighth of the row where eight of those don't fit (a 360 dp phone).
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape)
+                    Modifier.weight(1f, fill = false).widthIn(max = 40.dp).fillMaxWidth().aspectRatio(1f).clip(CircleShape)
                         .then(if (on) Modifier.border(2.dp, TextPrimary, CircleShape) else Modifier)
                         .padding(5.dp).clip(CircleShape).background(Color(argb))
                         .semantics { contentDescription = if (on) "$name, selected" else name; role = Role.RadioButton; selected = on }
@@ -332,11 +335,13 @@ fun SettingsField(
 
 /** The one primary button of a Server screen: an accent pill, 34 dp tall inside a 48 dp target. */
 @Composable
-fun PillButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+fun PillButton(text: String, enabled: Boolean = true, wide: Boolean = true, onClick: () -> Unit) {
+    val width = if (wide) Modifier.fillMaxWidth() else Modifier
+    Box(width.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
         Box(
-            Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(17.dp))
-                .background(if (enabled) Accent else Track).then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
+            width.height(34.dp).clip(RoundedCornerShape(17.dp))
+                .background(if (enabled) Accent else Track).then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
+                .padding(horizontal = if (wide) 0.dp else 20.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(text, color = if (enabled) OnAccent else TextMuted, fontSize = 14.sp, fontWeight = FontWeight.Medium)

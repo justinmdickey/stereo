@@ -1,5 +1,8 @@
 package dev.dickey.stereo.ui.requests
 
+import dev.dickey.stereo.ui.components.LineButton
+import dev.dickey.stereo.ui.components.groupRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +87,7 @@ fun RequestArtistScreen(mbid: String, onBack: () -> Unit) {
             page == null && vm.loading -> CircularProgressIndicator(color = AccentText, modifier = Modifier.padding(24.dp).size(28.dp), strokeWidth = 2.dp)
             page == null -> Column(Modifier.padding(20.dp)) {
                 Text("Couldn't load this artist", color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = { vm.load(api, mbid) }) { Text("Retry", color = AccentText) }
+                LineButton("Retry", { vm.load(api, mbid) })
             }
             else -> {
                 fun stateOf(a: ReqAlbum) = if (a.state == "none" && (a.mbid in vm.requestedAlbums || a.mbid in sessionRequested)) "requested" else a.state
@@ -111,9 +114,9 @@ fun RequestArtistScreen(mbid: String, onBack: () -> Unit) {
                     }
                     for ((title, albums) in Requests.sections(page.albums)) {
                         item(key = "h-$title") { Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp)) }
-                        items(albums, key = { "$title-${it.mbid}" }) { a ->
+                        itemsIndexed(albums, key = { _, it -> "$title-${it.mbid}" }) { i, a ->
                             val st = stateOf(a)
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.groupRow(i, albums.size).fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 ReqCover(a.coverUrl, a.title, 48.dp)
                                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                     Text(a.title, maxLines = 1, overflow = TextOverflow.Ellipsis)

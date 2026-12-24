@@ -1,5 +1,8 @@
 package dev.dickey.stereo.ui.stats
 
+import androidx.compose.ui.draw.alpha
+import dev.dickey.stereo.ui.components.Chevron
+import dev.dickey.stereo.ui.components.group
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -97,7 +100,7 @@ fun StatRow(
     onClickLabel: String? = null,
 ) {
     val click = if (onClick != null || onLongClick != null) Modifier.combinedClickable(onClickLabel = onClickLabel, onLongClickLabel = if (onLongClick != null) "Show stats" else null, onLongClick = onLongClick, onClick = onClick ?: {}) else Modifier
-    Row(modifier.fillMaxWidth().heightIn(min = 64.dp).then(click).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().heightIn(min = 64.dp).then(click).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("$rank", Modifier.width(26.dp), style = Tabular, fontSize = 14.sp, color = TextMuted)
         avatar()
         Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -111,6 +114,8 @@ fun StatRow(
             Text(StatsFormat.plays(plays), style = Tabular, fontSize = 14.sp, color = TextPrimary)
             Text(StatsFormat.duration(ms), style = Tabular, fontSize = 13.sp, color = TextMuted)
         }
+        // Every row keeps the chevron's room, so the bars of a list line up.
+        Chevron(Modifier.padding(start = 4.dp).alpha(if (onClick != null) 1f else 0f))
     }
 }
 
@@ -272,7 +277,7 @@ fun DecadeBars(decades: List<DecadeShare>) {
 /** A raised card for notes (early data, empty states). */
 @Composable
 fun NoteCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Raised).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
+    Column(modifier.fillMaxWidth().group(Raised).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
 }
 
 /** Pill chip: accent when selected. [dim] for the offline-looking Time chip. */

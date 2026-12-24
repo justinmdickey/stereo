@@ -118,7 +118,7 @@ pub fn build(app: &Rc<App>, compact: bool) -> LyricsView {
     overlay.set_vexpand(true);
 
     let retry = gtk::Button::with_label("Try again");
-    retry.add_css_class("flat");
+    retry.add_css_class("line-btn");
     retry.add_css_class("accent");
     retry.set_halign(gtk::Align::Center);
     let status = adw::StatusPage::new();

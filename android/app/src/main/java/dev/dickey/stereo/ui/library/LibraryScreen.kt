@@ -1,5 +1,9 @@
 package dev.dickey.stereo.ui.library
 
+import androidx.compose.material3.OutlinedButton
+import dev.dickey.stereo.ui.components.LineButton
+import dev.dickey.stereo.ui.components.groupRowIn
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -245,7 +249,7 @@ private fun AlbumsTab(onAlbum: (String) -> Unit) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    TextButton(onClick = { sortMenu = true }, modifier = Modifier.heightIn(min = 44.dp)) {
+                    OutlinedButton(onClick = { sortMenu = true }, border = androidx.compose.foundation.BorderStroke(1.dp, Track)) {
                         Icon(StereoIcons.Sort, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(16.dp))
                         Text("  Sort: ${state.sort.label}", color = TextSecondary, fontSize = 13.sp)
                     }
@@ -267,14 +271,17 @@ private fun AlbumsTab(onAlbum: (String) -> Unit) {
                 )
             }
         }
-        items(state.albums, key = { it.id }) { if (asGrid) AlbumTile(it, onClick = { onAlbum(it.id) }) else AlbumRow(it, onClick = { onAlbum(it.id) }) }
+        itemsIndexed(state.albums, key = { _, it -> it.id }) { i, it ->
+            if (asGrid) AlbumTile(it, onClick = { onAlbum(it.id) })
+            else Box(Modifier.groupRowIn(16.dp, i, state.albums.size)) { AlbumRow(it, onClick = { onAlbum(it.id) }) }
+        }
         if (state.loading || state.error != null || (state.albums.isEmpty() && state.end)) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                     when {
                         state.error != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(state.error.orEmpty(), color = TextSecondary, textAlign = TextAlign.Center)
-                            TextButton(onClick = pager::loadMore) { Text("Try again", color = AccentText) }
+                            LineButton("Try again", pager::loadMore)
                         }
                         state.loading -> CircularProgressIndicator(color = AccentText, modifier = Modifier.size(28.dp))
                         else -> Text("No albums yet.", color = TextSecondary)

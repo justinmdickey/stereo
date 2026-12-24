@@ -66,7 +66,7 @@ fn page(app: &Rc<App>) -> adw::NavigationPage {
     title.set_hexpand(true);
     head.append(&title);
     let requests = gtk::Button::with_label("Requests");
-    requests.add_css_class("flat");
+    requests.add_css_class("line-btn");
     requests.set_valign(gtk::Align::Center);
     requests.set_visible(false);
     requests.set_tooltip_text(Some("What you asked for, and where it is"));
@@ -174,7 +174,7 @@ fn shelves(app: &Rc<App>, page: Rc<RefCell<Page>>) -> gtk::Widget {
     }
     // Undo for "Not interested": the Hidden list (also reachable when everything was hidden).
     let hidden = gtk::Button::with_label(&hidden_label(page.borrow().hidden_count));
-    hidden.add_css_class("flat");
+    hidden.add_css_class("line-btn");
     hidden.set_halign(gtk::Align::Start);
     hidden.set_margin_top(12);
     super::shell::page_margin(&hidden);

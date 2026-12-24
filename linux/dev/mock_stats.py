@@ -172,9 +172,9 @@ def summary(rng, frm=None, to=None, lib=None, full=True):
     has_prev = (not early) and label != "all" and f <= prev_end
     if has_prev:
         pr = rnd("prev", label)
-        prev_ms = ms * (0.7 + pr.random() * 0.6)
+        prev_ms = round(ms * (0.7 + pr.random() * 0.6))
         out["deltas"] = {"ms": {"previous": prev_ms, "change": ms - prev_ms, "pct": round((ms - prev_ms) / prev_ms * 100, 1)},
-                         "plays": {"previous": plays * 0.9, "change": plays * 0.1, "pct": 11.1}}
+                         "plays": {"previous": round(plays * 0.9), "change": plays - round(plays * 0.9), "pct": 11.1}}
     else:
         out["deltas"] = None
     out["activity"] = activity(a, b, label, per_day)

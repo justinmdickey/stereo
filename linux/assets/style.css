@@ -50,8 +50,7 @@ button.card-btn:hover { background: {{surface}}; }
 
 /* track rows */
 list.tracks { background: transparent; }
-list.tracks > row { background: transparent; border-radius: 8px; padding: 0; margin: 0 6px; }
-list.tracks > row:hover { background: {{surface}}; }
+list.tracks > row { padding: 0; margin: 0 6px; }
 list.tracks > row:selected { background: {{raised}}; }
 list.tracks .track-title.playing { color: {{accent_text}}; }
 .track-num { min-width: 28px; color: {{muted}}; font-variant-numeric: tabular-nums; }
@@ -154,16 +153,13 @@ columnview.track-table > listview > row:hover .thumb-play, columnview.track-tabl
 window.w-narrow .thumb-play, window.w-phone .thumb-play, window.w-narrow .num-play, window.w-phone .num-play { opacity: 0; }
 .now-pill { background: rgba(0,0,0,.72); color: {{accent}}; border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 600; } /*pic*/
 .album-row { padding: 6px 10px; }
-listview.rows > row { border-radius: 8px; background: transparent; }
-listview.rows > row:hover { background: {{surface}}; }
 .track-title.playing { color: {{accent_text}}; }
 
 /* track table */
 columnview.track-table { background: transparent; }
-columnview.track-table > header { background: transparent; border-bottom: 1px solid {{hairline}}; }
+columnview.track-table > header { background: transparent; border-bottom: none; }
 columnview.track-table > header > button, columnview.track-table > header > button label { color: {{muted}}; font-size: 12.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
-columnview.track-table > listview > row { border-radius: 8px; background: transparent; min-height: 50px; }
-columnview.track-table > listview > row:hover { background: {{surface}}; }
+columnview.track-table > listview > row { min-height: 50px; }
 columnview.track-table label.playing { color: {{accent_text}}; }
 columnview.track-table label.time { font-size: inherit; } /* same size as title and album (Justin 12-08) */
 columnview.track-table.with-thumbs > listview > row { min-height: 58px; }
@@ -178,9 +174,8 @@ button.heart { min-width: 28px; min-height: 28px; padding: 0; }
 /* under 720 px Now Playing is the whole window: no divider line */
 .w-narrow .now-panel, .w-phone .now-panel, .w-tiny .now-panel { border-left: none; background: {{bg}}; }
 listview.queue { background: transparent; }
-listview.queue > row { border-radius: 10px; background: transparent; padding: 0; }
-listview.queue > row:hover { background: {{surface}}; }
-.queue-row { padding: 5px 8px; border-radius: 10px; }
+listview.queue > row { padding: 0; }
+.queue-row { padding: 5px 8px; }
 .queue-row.current { background: {{raised}}; }
 .queue-row.drop-target { box-shadow: inset 0 2px 0 {{accent}}; }
 .queue-handle, .queue-remove { opacity: 0; color: {{muted}}; transition: opacity 120ms ease; }
@@ -251,7 +246,7 @@ button.tab-btn.selected label.tab-label { color: {{accent_text}}; }
 .mix-stereo { color: {{accent}}; font-weight: 700; }
 .mix-name { color: #F2F2F2; font-weight: 700; } /*pic*/
 .mix-number { color: {{accent}}; font-weight: 700; }
-button.mix-row { border-radius: 8px; padding: 2px 4px; }
+button.mix-row { padding: 8px 14px; }
 
 /* ---- Stats and Wrapped (2026-12) ---- */
 .stat-title { font-size: 28px; font-weight: 700; }
@@ -265,17 +260,16 @@ button.mix-row { border-radius: 8px; padding: 2px 4px; }
 .stat-change { color: {{text2}}; }
 .stat-rank { font-size: 15px; font-weight: 700; color: {{muted}}; }
 .stat-num { font-variant-numeric: tabular-nums; }
-.stat-card { background: {{raised}}; border-radius: 12px; padding: 14px 16px; }
+.stat-card { background: {{surface}}; border: 1px solid {{hairline}}; border-radius: 14px; padding: 14px 16px; }
 .stat-chips { padding: 0; }
-button.stat-row-btn { padding: 4px 6px; border-radius: 10px; min-height: 0; }
-button.stat-row-btn:hover { background: {{surface}}; }
+button.stat-row-btn { padding: 8px 14px; min-height: 0; }
 .cal-chip, menubutton.cal-chip > button { border-radius: 999px; background: {{raised}}; min-height: 34px; padding: 0 12px; }
 button.cal-chip.picked, menubutton.cal-chip.picked > button { background: {{accent}}; color: {{on_accent}}; }
 .wrapped-pill { border-radius: 999px; background: {{accent_wash}}; color: {{accent_text}}; font-weight: 700; min-height: 34px; padding: 0 14px; }
-.wrapped-banner { color: {{accent_text}}; font-weight: 600; padding-left: 0; }
 .wrapped-year { background: {{raised}}; border-radius: 10px; padding: 10px 14px; }
-.week-card { background: {{surface}}; border-radius: 14px; padding: 14px 16px; }
+.week-card { background: {{surface}}; border: 1px solid {{hairline}}; border-radius: 14px; padding: 14px 16px; }
 .week-card:hover { background: {{raised}}; }
+.week-card:active { background: {{track}}; }
 .week-time { font-size: 26px; font-weight: 800; }
 .offline-chip toggle:last-child { opacity: 0.45; }
 .wrapped-dialog { background: #000000; } /*pic*/
@@ -350,9 +344,52 @@ progressbar.rq-bar trough { background: rgba({{ink_rgb}},.12); }
 progressbar.rq-bar progress { background: {{accent}}; }
 togglebutton.rq-chip { border-radius: 999px; padding: 4px 16px; background: rgba({{ink_rgb}},.07); box-shadow: none; }
 togglebutton.rq-chip:checked { background: {{accent}}; color: {{on_accent}}; }
-.rq-row { padding: 6px 0; border-bottom: 1px solid rgba({{ink_rgb}},.06); }
-button.rq-row-btn { padding: 4px 6px; border-radius: 12px; }
+.rq-row { padding-right: 8px; }
+button.rq-row-btn { padding: 8px 14px; }
 .rq-checklist checkbutton { padding: 3px 0; }
 
 /* genre map: the focused genre's card */
 .genre-map-card { background: {{raised}}; border: 1px solid {{track}}; border-radius: 14px; padding: 10px 14px 10px 16px; box-shadow: 0 4px 16px rgba(0,0,0,.6); }
+
+/* ---- Groups (docs/design.md): rows never stand bare on the page. A lifted surface, radius 14, a hairline around it and
+   between its rows; hover and pressed on rows. Long lists draw it row by row, so it scrolls with them. ---- */
+.boxed-list, .row-group { background: {{surface}}; border: 1px solid {{hairline}}; border-radius: 14px; box-shadow: none; }
+.boxed-list > row { border-bottom: 1px solid {{hairline}}; }
+.boxed-list > row:last-child { border-bottom: none; }
+.boxed-list > row:first-child { border-top-left-radius: 13px; border-top-right-radius: 13px; }
+.boxed-list > row:last-child { border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; }
+.boxed-list > row.activatable:hover { background: {{raised}}; }
+.boxed-list > row.activatable:active { background: {{track}}; }
+dialog .boxed-list { background: {{raised}}; border-color: {{track}}; }
+dialog .boxed-list > row { border-bottom-color: {{track}}; }
+dialog .boxed-list > row.activatable:hover, dialog .boxed-list > row.activatable:active { background: {{track}}; }
+
+.row-group > * { border-radius: 0; border-bottom: 1px solid {{hairline}}; }
+.row-group > *:last-child { border-bottom: none; }
+.row-group button.flat { border-radius: 0; }
+.kv-row { padding: 10px 14px; }
+.row-group button.stat-row-btn:hover, .row-group button.mix-row:hover, .row-group button.rq-row-btn:hover { background: {{raised}}; }
+.row-group button.stat-row-btn:active, .row-group button.mix-row:active, .row-group button.rq-row-btn:active { background: {{track}}; }
+
+listview.rows > row, listview.queue > row, list.tracks > row, columnview.track-table > listview > row {
+  background: {{surface}}; border: 1px solid {{hairline}}; border-top-width: 0; border-radius: 0;
+}
+listview.rows > row:first-child, listview.queue > row:first-child, list.tracks > row:first-child, columnview.track-table > listview > row:first-child {
+  border-top-width: 1px; border-top-left-radius: 14px; border-top-right-radius: 14px;
+}
+listview.rows > row:last-child, listview.queue > row:last-child, list.tracks > row:last-child, columnview.track-table > listview > row:last-child {
+  border-bottom-left-radius: 14px; border-bottom-right-radius: 14px;
+}
+listview.rows > row:hover, listview.queue > row:hover, list.tracks > row:hover, columnview.track-table > listview > row:hover { background: {{raised}}; }
+listview.rows > row:active, listview.queue > row:active, list.tracks > row:active, columnview.track-table > listview > row:active { background: {{track}}; }
+
+/* a button that is not filled has an outline */
+button.line-btn { background: transparent; color: {{accent_text}}; border: 1px solid {{track}}; border-radius: 999px; box-shadow: none; min-height: 30px; padding: 0 14px; font-size: 14px; font-weight: 600; }
+button.line-btn:hover { background: {{raised}}; }
+button.line-btn:active { background: {{track}}; }
+
+/* Preferences: section headings, the update section, the dot on the main menu */
+.prefs preferencesgroup .header .heading { font-size: 12.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: {{muted}}; }
+row.failed .subtitle { color: {{error}}; opacity: 1; }
+button.pill-small { border-radius: 999px; min-height: 32px; padding: 0 18px; }
+menubutton.has-update > button { background-image: radial-gradient(circle, {{accent_text}} 60%, alpha({{accent_text}}, 0) 70%); background-size: 9px 9px; background-repeat: no-repeat; background-position: 85% 15%; }

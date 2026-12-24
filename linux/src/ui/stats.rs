@@ -220,6 +220,10 @@ pub fn item_row(app: &Rc<App>, kind: &'static str, it: &Item, o: RowOpts) -> gtk
     btn.add_css_class("flat");
     btn.add_css_class("stat-row-btn");
     btn.set_tooltip_text(Some(if item_kind.is_some() { "Open (right-click for its stats)" } else { "Open" }));
+    // Every row keeps the chevron's room, so the bars of a list line up.
+    let go = chevron();
+    go.set_opacity(if opens.is_some() { 1.0 } else { 0.0 });
+    row.append(&go);
     match opens {
         Some(f) => {
             btn.connect_clicked(move |_| f());
@@ -612,18 +616,20 @@ impl Page {
             h.set_hexpand(true);
             head.append(&h);
             let see = gtk::Button::with_label("See all");
-            see.add_css_class("flat");
-            see.add_css_class("accent");
+            see.add_css_class("line-btn");
+            see.set_valign(gtk::Align::Center);
             let a2 = app.clone();
             see.connect_clicked(move |_| a2.push(&stats_top::top_page(&a2, kind, range)));
             head.append(&see);
             b.append(&head);
             let first = items.first().map(|i| i.plays).unwrap_or(0.0);
             let has_prev = s.deltas.is_some();
+            let rows = row_group();
             for (i, it) in items.iter().take(5).enumerate() {
                 let change = rank_change(it.rank.or(Some(i as i64 + 1)), it.previous_rank, has_prev);
-                b.append(&item_row(&app, kind, it, RowOpts { rank: i + 1, first: Some(first), by_time: false, change }));
+                rows.append(&item_row(&app, kind, it, RowOpts { rank: i + 1, first: Some(first), by_time: false, change }));
             }
+            b.append(&rows);
             Some((b.upcast(), 40.0 + 56.0 * items.len().min(5) as f64))
         };
         let rr = *r;
@@ -638,15 +644,17 @@ impl Page {
             h.set_hexpand(true);
             head.append(&h);
             let see = gtk::Button::with_label("See all");
-            see.add_css_class("flat");
-            see.add_css_class("accent");
+            see.add_css_class("line-btn");
+            see.set_valign(gtk::Align::Center);
             let (a2, rr) = (app.clone(), *r);
             see.connect_clicked(move |_| a2.push(&stats_top::top_page(&a2, "genres", rr)));
             head.append(&see);
             b.append(&head);
             let first = s.top_genres.first().map(|g| g.share).unwrap_or(0.0);
+            let rows = row_group();
             for g in s.top_genres.iter().take(5) {
                 let row = hbox(10);
+                row.add_css_class("kv-row");
                 let name = ellipsized(&g.display(), &["stat-name"]);
                 name.set_width_chars(1);
                 name.set_hexpand(true);
@@ -660,8 +668,9 @@ impl Page {
                 v.append(&area(6, move |cr, w, h| ch::bar(cr, w, h, f, tok::accent())));
                 v.set_hexpand(true);
                 row.append(&v);
-                b.append(&row);
+                rows.append(&row);
             }
+            b.append(&rows);
             secs.push((b.upcast(), 60.0 + 44.0 * s.top_genres.len().min(5) as f64));
         }
 
@@ -742,21 +751,25 @@ impl Page {
             if !lines.is_empty() {
                 let b = vbox(8);
                 b.append(&heading("Records and streaks"));
+                let rows = row_group();
                 for (k, v) in &lines {
-                    b.append(&kv_row(k, v));
+                    rows.append(&kv_row(k, v));
                 }
+                b.append(&rows);
                 secs.push((b.upcast(), 50.0 + 44.0 * lines.len() as f64));
             }
             if let Some(n) = s.new_to_you.as_ref().filter(|n| n.count > 0.0) {
                 let b = vbox(6);
                 b.append(&heading("New to you"));
                 b.append(&caption(&format!("{} {} you had not played before", group(n.count), if n.count == 1.0 { "artist" } else { "artists" })));
+                let rows = row_group();
                 for (i, it) in n.artists.iter().take(5).enumerate() {
                     let mut row_item = it.clone();
                     row_item.ms = 0.0;
                     let w = item_row(&app, "artists", &row_item, RowOpts { rank: i + 1, first: None, by_time: false, change: None });
-                    b.append(&w);
+                    rows.append(&w);
                 }
+                b.append(&rows);
                 secs.push((b.upcast(), 80.0 + 56.0 * n.artists.len().min(5) as f64));
             }
         }
@@ -765,13 +778,15 @@ impl Page {
             let b = vbox(6);
             b.append(&heading("On repeat"));
             b.append(&caption("Songs you keep coming back to"));
+            let rows = row_group();
             for (i, it) in s.on_repeat.iter().take(5).enumerate() {
                 let mut x = Item { id: it.id, title: Some(it.title.clone()), artist: Some(it.artist.clone()), plays: it.plays, nd_song_id: it.nd_song_id.clone(), in_library: it.nd_song_id.is_some(), ..Default::default() };
                 x.nd_album_id = None;
                 let row = repeat_row(&it.title, &it.artist, it.plays, i + 1);
                 let _ = &x;
-                b.append(&row);
+                rows.append(&row);
             }
+            b.append(&rows);
             secs.push((b.upcast(), 80.0 + 48.0 * s.on_repeat.len().min(5) as f64));
         }
 
@@ -780,23 +795,28 @@ impl Page {
             b.append(&heading("Skips"));
             b.append(&label(&format!("You finished {}% of what you started", (sk.finished_share * 100.0).round() as i64), &["stat-name"]));
             b.append(&caption(&format!("{} started, {} finished, {} skipped", group(sk.started), group(sk.finished), group(sk.skipped))));
+            let rows = row_group();
             for it in sk.most_skipped.iter().take(3) {
-                b.append(&kv_row(&format!("{} \u{2013} {}", it.title, it.artist), &format!("skipped {} of {}", group(it.skipped), group(it.started))));
+                rows.append(&kv_row(&format!("{} \u{2013} {}", it.title, it.artist), &format!("skipped {} of {}", group(it.skipped), group(it.started))));
             }
+            rows.set_visible(!sk.most_skipped.is_empty());
+            b.append(&rows);
             secs.push((b.upcast(), 90.0 + 40.0 * sk.most_skipped.len().min(3) as f64));
         }
 
         if let Some(h) = s.how_you_listen.as_ref().filter(|h| h.plays > 0.0) {
             let b = vbox(6);
             b.append(&heading("How you listen"));
-            b.append(&kv_row("Shuffle", &format!("{}% of plays", (h.shuffle_share * 100.0).round() as i64)));
-            b.append(&kv_row("Offline", &format!("{}% of plays", (h.offline_share * 100.0).round() as i64)));
+            let rows = row_group();
+            rows.append(&kv_row("Shuffle", &format!("{}% of plays", (h.shuffle_share * 100.0).round() as i64)));
+            rows.append(&kv_row("Offline", &format!("{}% of plays", (h.offline_share * 100.0).round() as i64)));
             for d in h.device.iter().take(3) {
-                b.append(&kv_row(&d.name, &format!("{}%", (d.share * 100.0).round() as i64)));
+                rows.append(&kv_row(&d.name, &format!("{}%", (d.share * 100.0).round() as i64)));
             }
             for c in h.context.iter().take(3) {
-                b.append(&kv_row(&format!("From {}", c.name), &format!("{}%", (c.share * 100.0).round() as i64)));
+                rows.append(&kv_row(&format!("From {}", c.name), &format!("{}%", (c.share * 100.0).round() as i64)));
             }
+            b.append(&rows);
             secs.push((b.upcast(), 60.0 + 36.0 * (2 + h.device.len().min(3) + h.context.len().min(3)) as f64));
         }
 
@@ -927,6 +947,7 @@ fn hour_name(h: i64) -> String {
 
 fn kv_row(k: &str, v: &str) -> gtk::Box {
     let row = hbox(12);
+    row.add_css_class("kv-row");
     let kl = ellipsized(k, &["stat-key"]);
     kl.set_hexpand(true);
     kl.set_width_chars(1);
@@ -942,6 +963,7 @@ fn kv_row(k: &str, v: &str) -> gtk::Box {
 
 fn repeat_row(title: &str, artist: &str, plays: f64, rank: usize) -> gtk::Box {
     let row = hbox(12);
+    row.add_css_class("kv-row");
     row.add_css_class("stat-row");
     let r = label(&rank.to_string(), &["stat-rank", "stat-num"]);
     r.set_width_chars(2);
@@ -1403,7 +1425,7 @@ fn week_card(app: &Rc<App>, cache: &StatsCache) -> Option<gtk::Widget> {
     col.append(&card);
     if let Some((year, line)) = wrapped_banner(today(), cache.wrapped_list.as_ref()) {
         let b = gtk::Button::with_label(&line);
-        b.add_css_class("flat");
+        b.add_css_class("line-btn");
         b.add_css_class("wrapped-banner");
         b.set_halign(gtk::Align::Start);
         let a2 = app.clone();

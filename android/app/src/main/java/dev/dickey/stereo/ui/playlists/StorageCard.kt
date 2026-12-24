@@ -1,5 +1,6 @@
 package dev.dickey.stereo.ui.playlists
 
+import dev.dickey.stereo.ui.components.group
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +33,7 @@ fun StorageCard(modifier: Modifier = Modifier) {
     val downloads = LocalContainer.current.downloads
     val stats by downloads.stats.collectAsState()
     val free by produceState(0L, stats) { value = downloads.freeBytes() }
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(MiniPlayerRadius)).background(Raised).padding(14.dp)) {
+    Column(modifier.fillMaxWidth().group().padding(14.dp)) {
         Row {
             Text("On this phone", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             Text("${DownloadPolicy.bytes(stats.bytes)} of ${DownloadPolicy.bytes(stats.bytes + free)}", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)

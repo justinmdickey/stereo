@@ -1,5 +1,6 @@
 package dev.dickey.stereo.ui.library
 
+import dev.dickey.stereo.ui.components.LineButton
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -145,7 +146,7 @@ fun GenreMapView(genres: List<Genre>, clean: GenreStore?, onGenre: (String) -> U
             }
             is MapLoad.Failed -> Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(s.message, color = TextSecondary)
-                TextButton(onClick = { model.show() }) { Text("Try again", color = AccentText) }
+                LineButton("Try again", { model.show() })
             }
             is MapLoad.Ready -> MapCanvas(s.graph, onGenre, Modifier.fillMaxSize())
         }

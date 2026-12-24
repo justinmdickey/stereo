@@ -1,5 +1,8 @@
 package dev.dickey.stereo.ui.stats
 
+import dev.dickey.stereo.ui.components.GroupMargin
+import dev.dickey.stereo.ui.components.LineButton
+import dev.dickey.stereo.ui.components.group
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,7 +56,7 @@ fun HomeStatsCard(onOpen: () -> Unit, onWrapped: (String) -> Unit) {
     val today = LocalDate.now()
     val wrappedYear = StatsFormat.wrappedCaptionYear(today, cache.wrappedList?.years?.any { it.ready && it.year == (if (today.monthValue == 12) today.year else today.year - 1) } == true)
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).clip(RoundedCornerShape(12.dp)).background(Raised)
+        Modifier.fillMaxWidth().padding(horizontal = GroupMargin, vertical = 12.dp).group()
             .clickable(onClickLabel = "Open your stats", onClick = onOpen).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -64,7 +67,7 @@ fun HomeStatsCard(onOpen: () -> Unit, onWrapped: (String) -> Unit) {
         }
         MiniBars(week.activity.series.takeLast(7).map { it.minutes }, Modifier.fillMaxWidth().height(36.dp))
         if (wrappedYear != null) {
-            Text("Your $wrappedYear Wrapped is ready", Modifier.clickable(onClickLabel = "Open $wrappedYear Wrapped") { onWrapped("$wrappedYear") }.padding(top = 4.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = dev.dickey.stereo.ui.theme.AccentText)
+            LineButton("Your $wrappedYear Wrapped is ready", { onWrapped("$wrappedYear") })
         }
     }
 }

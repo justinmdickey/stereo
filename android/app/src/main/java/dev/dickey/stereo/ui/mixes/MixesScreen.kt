@@ -1,5 +1,7 @@
 package dev.dickey.stereo.ui.mixes
 
+import dev.dickey.stereo.ui.components.Chevron
+import dev.dickey.stereo.ui.components.groupRowIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +86,7 @@ fun MixesScreen(onBack: () -> Unit, onMix: (String) -> Unit) {
                     item { Heading("From your history") }
                     items(smart.size) { i ->
                         val info = smart[i]
-                        SmartRow(info, built[info.id]?.songs?.size, { onMix(info.id) })
+                        Box(Modifier.groupRowIn(20.dp, i, smart.size)) { SmartRow(info, built[info.id]?.songs?.size, { onMix(info.id) }) }
                     }
                 }
                 if (mixes.isEmpty()) item { Text("No mixes yet. Play some music and they will show up here.", color = TextSecondary) }
@@ -109,7 +111,7 @@ private fun DailyTile(info: MixInfo, onClick: () -> Unit, modifier: Modifier) {
 @Composable
 private fun SmartRow(info: MixInfo, count: Int?, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClickLabel = "Open ${info.name}", onClick = onClick),
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClickLabel = "Open ${info.name}", onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)).background(info.swatch.bgColor()), contentAlignment = Alignment.Center) {
@@ -120,5 +122,6 @@ private fun SmartRow(info: MixInfo, count: Int?, onClick: () -> Unit) {
             Text(info.description, fontSize = 14.sp, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (count != null) Text("$count", fontSize = 14.sp, color = TextMuted)
+        Chevron()
     }
 }

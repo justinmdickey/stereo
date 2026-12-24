@@ -115,7 +115,7 @@ pub fn header(title: &str, subtitle: Option<&str>, action: Option<(&str, Rc<dyn 
     head.append(&left);
     if let Some((text, f)) = action {
         let b = gtk::Button::with_label(text);
-        b.add_css_class("flat");
+        b.add_css_class("line-btn");
         b.set_valign(gtk::Align::Center);
         b.connect_clicked(move |_| f());
         head.append(&b);
@@ -156,7 +156,7 @@ pub fn section(title: &str, subtitle: Option<&str>, action: Option<(&str, Rc<dyn
     col.append(&flow);
 
     let more = gtk::Button::with_label("Show more");
-    more.add_css_class("flat");
+    more.add_css_class("line-btn");
     more.set_halign(gtk::Align::Start);
     more.set_margin_top(2);
     shell::page_margin(&more);

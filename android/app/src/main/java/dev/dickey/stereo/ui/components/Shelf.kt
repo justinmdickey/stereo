@@ -60,10 +60,7 @@ fun <T> Shelf(
                 Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { contentDescription = title })
                 if (!subtitle.isNullOrBlank()) Text(subtitle, fontSize = 12.sp, color = TextMuted, modifier = Modifier.padding(top = 2.dp))
             }
-            if (action != null) Text(
-                action, color = TextSecondary, fontSize = 13.sp,
-                modifier = Modifier.heightIn(min = 44.dp).clickable(onClickLabel = "Show all", onClick = onAction).padding(horizontal = 12.dp, vertical = 12.dp),
-            )
+            if (action != null) LineButton(action, onAction, Modifier.padding(end = ShelfMargin - 4.dp))
         }
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = ShelfMargin)) {
             val cols = shelfColumns(maxWidth.value)
@@ -76,9 +73,7 @@ fun <T> Shelf(
                         repeat(cols - line.size) { Box(Modifier.weight(1f)) {} }
                     }
                 }
-                if (items.size > fit) TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 44.dp)) {
-                    Text(if (expanded) "Show less" else "Show more", color = AccentText)
-                }
+                if (items.size > fit) LineButton(if (expanded) "Show less" else "Show more", { expanded = !expanded })
             }
         }
     }

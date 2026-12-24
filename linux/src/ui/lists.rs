@@ -399,6 +399,7 @@ pub fn album_list(app: &Rc<App>, store: &gio::ListStore) -> gtk::ListView {
             let year = label("", &["time"]);
             year.set_valign(gtk::Align::Center);
             row.append(&year);
+            row.append(&chevron());
             (row.upcast(), Parts { pic, title, sub, year, want: Rc::new(RefCell::new(String::new())) })
         },
         {
@@ -583,6 +584,7 @@ pub fn artist_list(app: &Rc<App>, store: &gio::ListStore) -> gtk::ListView {
                 let sub = label("", &["dim"]);
                 sub.set_valign(gtk::Align::Center);
                 row.append(&sub);
+                row.append(&chevron());
                 (row.upcast(), Parts { avatar, name, sub, want: Rc::new(RefCell::new(String::new())) })
             }
         },

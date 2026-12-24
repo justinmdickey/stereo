@@ -1,5 +1,7 @@
 package dev.dickey.stereo.ui.playlists
 
+import dev.dickey.stereo.ui.components.GroupMargin
+import dev.dickey.stereo.ui.components.groupRow
 import dev.dickey.stereo.ui.theme.StereoIcons
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -179,7 +181,7 @@ fun PlaylistsScreen(onPlaylist: (String) -> Unit, onAiPlaylist: () -> Unit = {})
         LoadView(state, onRetry = vm::reload) { loaded ->
             val data = loaded.copy(items = loaded.items.without(hidden))
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-                item { StorageCard(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+                item { StorageCard(Modifier.padding(horizontal = GroupMargin, vertical = 8.dp)) }
                 if (data.offline) item {
                     Text("Server not reachable. Showing downloaded playlists.", color = TextMuted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 }
@@ -189,25 +191,27 @@ fun PlaylistsScreen(onPlaylist: (String) -> Unit, onAiPlaylist: () -> Unit = {})
                         color = TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(24.dp),
                     )
                 }
-                items(data.items, key = { it.id }) { p ->
-                    Row(
-                        Modifier.fillMaxWidth().combinedClickable(onLongClick = { rowMenuFor = p.id }, onClick = { onPlaylist(p.id) })
-                            .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        CoverImage(p.coverArt, Modifier.size(56.dp), sizePx = 200)
-                        Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                            Text(p.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
-                            Text(p.meta(), color = TextMuted, style = MaterialTheme.typography.bodySmall)
-                        }
-                        DownloadToggle(DownloadPolicy.statusOf(pins, Pin.PLAYLIST, p.id), onClick = {
-                            container.uiScope.launch { container.downloads.togglePlaylist(p) }
-                        })
-                        // Long-press opens this menu; the "…" button is for people who do not know to long-press.
-                        Box {
-                            StereoIconButton(StereoIcons.More, "Playlist options", { rowMenuFor = p.id }, tint = TextSecondary)
-                            DropdownMenu(rowMenuFor == p.id, onDismissRequest = { rowMenuFor = null }, containerColor = Raised) {
-                                DropdownMenuItem(text = { Text("Delete playlist") }, onClick = { rowMenuFor = null; deletingPlaylist = p })
+                itemsIndexed(data.items, key = { _, p -> p.id }) { i, p ->
+                    Box(Modifier.groupRow(i, data.items.size)) {
+                        Row(
+                            Modifier.fillMaxWidth().combinedClickable(onLongClick = { rowMenuFor = p.id }, onClick = { onPlaylist(p.id) })
+                                .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CoverImage(p.coverArt, Modifier.size(56.dp), sizePx = 200)
+                            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                                Text(p.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+                                Text(p.meta(), color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                            }
+                            DownloadToggle(DownloadPolicy.statusOf(pins, Pin.PLAYLIST, p.id), onClick = {
+                                container.uiScope.launch { container.downloads.togglePlaylist(p) }
+                            })
+                            // Long-press opens this menu; the "…" button is for people who do not know to long-press.
+                            Box {
+                                StereoIconButton(StereoIcons.More, "Playlist options", { rowMenuFor = p.id }, tint = TextSecondary)
+                                DropdownMenu(rowMenuFor == p.id, onDismissRequest = { rowMenuFor = null }, containerColor = Raised) {
+                                    DropdownMenuItem(text = { Text("Delete playlist") }, onClick = { rowMenuFor = null; deletingPlaylist = p })
+                                }
                             }
                         }
                     }
@@ -304,7 +308,7 @@ fun PlaylistScreen(playlistId: String, onDeleted: () -> Unit) {
                 val current = playing.mediaId == song.id
                 var rowMenu by remember { mutableStateOf(false) }
                 Row(
-                    Modifier.fillMaxWidth().clickable { start(index) }.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    Modifier.groupRow(index, pl.entry.size).fillMaxWidth().clickable { start(index) }.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SongThumb(song.coverArt)

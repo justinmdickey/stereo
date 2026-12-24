@@ -69,6 +69,22 @@ pub fn nav_page(title: &str, content: &impl IsA<gtk::Widget>) -> adw::Navigation
     adw::NavigationPage::new(content, title)
 }
 
+/// The lifted group a few rows stand on (docs/design.md, "Groups"); long lists get the same look from the style sheet.
+pub fn row_group() -> gtk::Box {
+    let g = vbox(0);
+    g.add_css_class("row-group");
+    g.set_overflow(gtk::Overflow::Hidden);
+    g
+}
+
+/// The mark of a row that opens a page.
+pub fn chevron() -> gtk::Image {
+    let i = gtk::Image::from_icon_name("go-next-symbolic");
+    i.add_css_class("muted");
+    i.set_valign(gtk::Align::Center);
+    i
+}
+
 pub fn scrolled(child: &impl IsA<gtk::Widget>) -> gtk::ScrolledWindow {
     gtk::ScrolledWindow::builder()
         .hscrollbar_policy(gtk::PolicyType::Never)

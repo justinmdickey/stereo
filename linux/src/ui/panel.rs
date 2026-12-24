@@ -533,7 +533,7 @@ pub fn build(app: &Rc<App>, on_close: impl Fn() + 'static) -> Panel {
     tab_group.add(adw::Toggle::builder().name("lyrics").label("Lyrics").build());
     tab_group.set_valign(gtk::Align::Center);
     let clear_tab = gtk::Button::with_label("Clear");
-    clear_tab.add_css_class("flat");
+    clear_tab.add_css_class("line-btn");
     clear_tab.add_css_class("tab-clear");
     clear_tab.set_valign(gtk::Align::Center);
     let tabs = hbox(8);
@@ -562,7 +562,7 @@ pub fn build(app: &Rc<App>, on_close: impl Fn() + 'static) -> Panel {
     qheading.set_hexpand(true);
     qheading.set_valign(gtk::Align::Center);
     let clear_p = gtk::Button::with_label("Clear");
-    clear_p.add_css_class("flat");
+    clear_p.add_css_class("line-btn");
     clear_p.add_css_class("tab-clear");
     qhead.append(&qheading);
     qhead.append(&clear_p);

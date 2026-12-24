@@ -1,5 +1,9 @@
 package dev.dickey.stereo.ui.requests
 
+import dev.dickey.stereo.ui.components.LineButton
+import dev.dickey.stereo.ui.components.Chevron
+import dev.dickey.stereo.ui.components.groupRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -91,7 +95,7 @@ fun RequestsScreen(onBack: () -> Unit, onAlbum: (String) -> Unit) {
             }
             items == null -> Column(Modifier.padding(20.dp)) {
                 Text(Requests.LOAD_ERROR, color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = { vm.load(api) }) { Text("Retry", color = AccentText) }
+                LineButton("Retry", { vm.load(api) })
             }
             else -> {
                 val tab = vm.tab ?: Requests.defaultTab(items)
@@ -113,13 +117,13 @@ fun RequestsScreen(onBack: () -> Unit, onAlbum: (String) -> Unit) {
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                         if (items.isEmpty()) item { Text(Requests.EMPTY, color = TextSecondary, modifier = Modifier.padding(20.dp)) }
                         else if (shown.isEmpty()) item { Text("Nothing here.", color = TextSecondary, modifier = Modifier.padding(20.dp)) }
-                        items(shown, key = { it.id }) { item ->
-                            RequestRow(
+                        itemsIndexed(shown, key = { _, it -> it.id }) { i, item ->
+                            Box(Modifier.groupRow(i, shown.size)) { RequestRow(
                                 item, busy = item.id in vm.busy,
                                 onOpen = { item.openAlbumId?.let(onAlbum) },
                                 onRetry = { vm.retry(api, item) },
                                 onRemove = { vm.dismiss(api, item) },
-                            )
+                            ) }
                         }
                         item { Text(Requests.FOOTER, color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) }
                     }
@@ -140,7 +144,7 @@ private fun RequestRow(item: ReqItem, busy: Boolean, onOpen: () -> Unit, onRetry
                 onClickLabel = if (openable) "Open ${item.name}" else null,
                 onClick = { if (openable) onOpen() },
                 onLongClickLabel = "Remove from list", onLongClick = { menu = true },
-            ).padding(horizontal = 16.dp, vertical = 8.dp),
+            ).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ReqCover(item.coverUrl, item.name, 52.dp, round = false)
@@ -152,6 +156,7 @@ private fun RequestRow(item: ReqItem, busy: Boolean, onOpen: () -> Unit, onRetry
                     LinearProgressIndicator(progress = { it }, color = AccentText, trackColor = Raised, modifier = Modifier.padding(top = 6.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)))
                 }
             }
+            if (openable) Chevron()
             if (item.canRetry) OutlinedButton(onClick = onRetry, enabled = !busy, modifier = Modifier.semantics { contentDescription = "Retry ${item.name}" }) {
                 Text("Retry", color = AccentText)
             }

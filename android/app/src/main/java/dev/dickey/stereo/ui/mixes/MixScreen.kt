@@ -1,5 +1,6 @@
 package dev.dickey.stereo.ui.mixes
 
+import dev.dickey.stereo.ui.components.groupRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -153,7 +154,7 @@ fun MixScreen(mixId: String, onBack: () -> Unit) {
                         val queue = rememberQueueActions()
                         if (adding) AddToPlaylistDialog(listOf(song.id), song.title ?: "song", onDismiss = { adding = false })
                         Row(
-                            Modifier.fillMaxWidth().clickable { start(index) }.padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                            Modifier.groupRow(index, mix.songs.size).fillMaxWidth().clickable { start(index) }.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             SongThumb(song.coverArt)

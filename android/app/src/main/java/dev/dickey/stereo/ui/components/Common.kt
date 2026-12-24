@@ -273,7 +273,7 @@ fun AlbumRow(
         modifier.fillMaxWidth()
             .background(if (selected) Accent.copy(alpha = 0.14f) else Color.Transparent)
             .combinedClickable(onLongClick = onLongClick ?: { adding = true }, onClick = onClick)
-            .padding(vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -287,6 +287,7 @@ fun AlbumRow(
             Text(album.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(album.subtitle(), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
         }
+        Chevron(Modifier.padding(start = 8.dp))
     }
 }
 
@@ -317,7 +318,7 @@ fun <T> LoadView(state: Load<T>, onRetry: () -> Unit, content: @Composable (T) -
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(s.message, color = TextSecondary, textAlign = TextAlign.Center)
-                TextButton(onClick = onRetry) { Text("Try again", color = AccentText) }
+                LineButton("Try again", onRetry)
             }
             is Load.Ready -> content(s.value)
         }

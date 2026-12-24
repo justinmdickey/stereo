@@ -1,5 +1,6 @@
 package dev.dickey.stereo.ui.stats
 
+import dev.dickey.stereo.ui.components.groupRowIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -67,7 +68,7 @@ fun ItemStatsScreen(kind: String, ident: String, nav: StatsNav) {
                     item { SectionHeader("Rank by year") }
                     items(d.rankHistory.size) { i ->
                         val r = d.rankHistory[i]
-                        Text("${r.year}   ${r.rank?.let { "#$it" } ?: "not ranked"}", Modifier.padding(vertical = 4.dp), fontSize = 14.sp, color = TextPrimary)
+                        Text("${r.year}   ${r.rank?.let { "#$it" } ?: "not ranked"}", Modifier.groupRowIn(20.dp, i, d.rankHistory.size).fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), fontSize = 14.sp, color = TextPrimary)
                     }
                 }
             }

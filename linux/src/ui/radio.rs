@@ -487,7 +487,7 @@ fn render_on_air(app: &Rc<App>, radio: &Rc<RadioSession>, st: &RadioState) -> gt
     name.set_hexpand(true);
     top.append(&name);
     let stop = gtk::Button::with_label("Leave station");
-    stop.add_css_class("flat");
+    stop.add_css_class("line-btn");
     {
         let radio = radio.clone();
         stop.connect_clicked(move |_| radio.stop());

@@ -1,5 +1,7 @@
 package dev.dickey.stereo.ui.queue
 
+import dev.dickey.stereo.ui.theme.Surface
+import dev.dickey.stereo.ui.components.groupItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -175,7 +177,7 @@ fun QueueList(modifier: Modifier = Modifier, nested: androidx.compose.ui.input.n
                             else -> 0f
                         }
                         UpcomingRow(
-                            item, editable = editable, index = index, shift = shift, lifted = index == dragging, swipeEnabled = dragging < 0,
+                            item, editable = editable, index = index, count = upcoming.size, shift = shift, lifted = index == dragging, swipeEnabled = dragging < 0,
                             onPlay = { playback.playUpcoming(index) },
                             onRemove = {
                                 playback.removeUpcoming(index)?.let { r ->
@@ -220,6 +222,7 @@ private fun UpcomingRow(
     item: UpNextItem,
     editable: Boolean,
     index: Int,
+    count: Int,
     shift: Float,
     lifted: Boolean,
     swipeEnabled: Boolean,
@@ -235,8 +238,8 @@ private fun UpcomingRow(
     })
     val content: @Composable () -> Unit = {
         Row(
-            Modifier.fillMaxWidth().height(RowHeight).background(if (lifted) Raised else Background)
-                .clickable(onClick = onPlay).padding(end = 0.dp),
+            Modifier.fillMaxWidth().height(RowHeight).groupItem(index, count, if (lifted) Raised else Surface)
+                .clickable(onClick = onPlay).padding(start = 8.dp, end = if (editable) 0.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SongLine(item, accent = false, Modifier.weight(1f))
@@ -263,7 +266,7 @@ private fun UpcomingRow(
         if (!editable) content() else SwipeToDismissBox(
             state,
             backgroundContent = {
-                Box(Modifier.fillMaxSize().background(Error.copy(alpha = 0.25f)).padding(horizontal = 20.dp)) {
+                Box(Modifier.fillMaxSize().groupItem(index, count).background(Error.copy(alpha = 0.25f)).padding(horizontal = 20.dp)) {
                     val end = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
                     Icon(
                         StereoIcons.Close, contentDescription = null, tint = TextPrimary,

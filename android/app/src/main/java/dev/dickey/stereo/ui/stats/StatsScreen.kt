@@ -1,5 +1,7 @@
 package dev.dickey.stereo.ui.stats
 
+import dev.dickey.stereo.ui.components.LineButton
+import dev.dickey.stereo.ui.components.groupRowIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,7 +77,7 @@ fun StatsScreen(nav: StatsNav) {
                 Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("Stats need a connection the first time.", color = TextSecondary, textAlign = TextAlign.Center)
-                TextButton(onClick = vm::retry) { Text("Try again", color = AccentText) }
+                LineButton("Try again", vm::retry)
             }
             StatsUi.Phase.Ready -> StatsPage(ui, vm, nav, onPicker = { sheet = true })
         }
@@ -112,7 +114,7 @@ private fun StatsPage(ui: StatsUi, vm: StatsViewModel, nav: StatsNav, onPicker: 
                     val custom = ui.range is RangeChoice.Custom
                     NoteCard(Modifier.padding(top = 16.dp)) {
                         Text(if (custom) "Custom dates need a connection" else "This range needs a connection", color = TextPrimary, fontSize = 15.sp)
-                        TextButton(onClick = vm::retry) { Text("Try again", color = AccentText) }
+                        LineButton("Try again", vm::retry)
                     }
                 } else Box(Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = AccentText) }
             }
@@ -197,18 +199,18 @@ private fun androidx.compose.foundation.lazy.LazyListScope.statsSections(ui: Sta
     if (!early) recordsSection(s)
     if (!early) s.newToYou?.takeIf { it.count > 0 }?.let { n ->
         item { SectionHeader("New to you") }
-        item { Caption(if (n.count == 1) "1 new artist" else "${n.count} new artists", color = TextSecondary) }
+        item { Caption(if (n.count == 1) "1 new artist" else "${n.count} new artists", Modifier.padding(bottom = 8.dp), color = TextSecondary) }
         items(n.artists.size) { i ->
             val a = n.artists[i]
-            StatRow(i + 1, a.name, a.firstDay?.let { "First played ${StatsFormat.dayName(it, ui.today)}" }, a.plays, 0, avatar = { dev.dickey.stereo.ui.components.InitialAvatar(a.name, a.ndArtistId) }, onClick = a.ndArtistId?.let { id -> { nav.onArtist(id) } })
+            Box(Modifier.groupRowIn(20.dp, i, n.artists.size)) { StatRow(i + 1, a.name, a.firstDay?.let { "First played ${StatsFormat.dayName(it, ui.today)}" }, a.plays, 0, avatar = { dev.dickey.stereo.ui.components.InitialAvatar(a.name, a.ndArtistId) }, onClick = a.ndArtistId?.let { id -> { nav.onArtist(id) } }) }
         }
     }
     if (s.onRepeat.isNotEmpty()) {
         item { SectionHeader("On repeat") }
-        item { Caption("Four plays or more in the last 7 days", color = TextMuted) }
+        item { Caption("Four plays or more in the last 7 days", Modifier.padding(bottom = 8.dp), color = TextMuted) }
         items(s.onRepeat.size) { i ->
             val r = s.onRepeat[i]
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.groupRowIn(20.dp, i, s.onRepeat.size).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(r.title.orEmpty(), fontSize = 15.sp, color = TextPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     Text(r.artist.orEmpty(), fontSize = 14.sp, color = TextSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -224,10 +226,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.statsSections(ui: Sta
             ProportionBar(k.finishedShare.toFloat(), Modifier.padding(top = 8.dp), fill = Accent)
         }
         if (k.mostSkipped.isNotEmpty()) {
-            item { Caption("Most skipped", Modifier.padding(top = 12.dp)) }
+            item { Caption("Most skipped", Modifier.padding(top = 12.dp, bottom = 8.dp)) }
             items(k.mostSkipped.size) { i ->
                 val m = k.mostSkipped[i]
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.groupRowIn(20.dp, i, k.mostSkipped.size).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(m.title.orEmpty(), fontSize = 15.sp, color = TextPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Text(m.artist.orEmpty(), fontSize = 14.sp, color = TextSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -247,14 +249,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.statsSections(ui: Sta
 
 private fun androidx.compose.foundation.lazy.LazyListScope.topRows(kind: String, items: List<dev.dickey.stereo.stats.RankedItem>, nav: StatsNav, range: RangeChoice) {
     items(items.size) { i ->
-        val it = items[i]
-        val open = openAction(kind, it, nav)
-        StatRow(
-            rank = it.rank ?: (i + 1), title = it.label, sub = it.subLine(kind), plays = it.plays, ms = it.ms,
-            avatar = { ItemPicture(kind, it) }, caption = notInLibrary(it),
-            onClick = open, onLongClick = itemAction(kind, it, nav),
-            onClickLabel = if (open != null) "Open ${it.label}" else null,
-        )
+        Box(Modifier.groupRowIn(20.dp, i, items.size)) {
+            val it = items[i]
+            val open = openAction(kind, it, nav)
+            StatRow(
+                rank = it.rank ?: (i + 1), title = it.label, sub = it.subLine(kind), plays = it.plays, ms = it.ms,
+                avatar = { ItemPicture(kind, it) }, caption = notInLibrary(it),
+                onClick = open, onLongClick = itemAction(kind, it, nav),
+                onClickLabel = if (open != null) "Open ${it.label}" else null,
+            )
+        }
     }
 }
 
@@ -358,7 +362,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.recordsSection(s: Sum
     if (rows.isEmpty()) return
     item { SectionHeader("Records and streaks") }
     items(rows.size) { i ->
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
+        Row(Modifier.groupRowIn(20.dp, i, rows.size).fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.Top) {
             Text(rows[i].first, Modifier.weight(0.45f), fontSize = 14.sp, color = TextSecondary)
             Text(rows[i].second, Modifier.weight(0.55f), fontSize = 14.sp, color = TextPrimary, textAlign = TextAlign.End)
         }

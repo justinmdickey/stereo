@@ -213,6 +213,7 @@ fn render_mixes(app: &Rc<App>, infos: Vec<MixInfo>) -> gtk::Widget {
     }
     if !smart.is_empty() {
         col.append(&heading("From your history"));
+        let rows = row_group();
         for info in &smart {
             let row = hbox(12);
             let sw = gtk::Overlay::new();
@@ -251,15 +252,15 @@ fn render_mixes(app: &Rc<App>, infos: Vec<MixInfo>) -> gtk::Widget {
             if let Some(count) = mixes::built_count(&info.id) {
                 row.append(&label(&count.to_string(), &["muted", "caption"]));
             }
-            row.set_margin_top(4);
-            row.set_margin_bottom(4);
+            row.append(&chevron());
             let b = gtk::Button::builder().child(&row).build();
             b.add_css_class("flat");
             b.add_css_class("mix-row");
             let (app, id) = (app.clone(), info.id.clone());
             b.connect_clicked(move |_| app.go_mix(&id));
-            col.append(&b);
+            rows.append(&b);
         }
+        col.append(&rows);
     }
     if daily.is_empty() && smart.is_empty() {
         col.append(&label("No mixes yet. Play some music and they will show up here.", &["dim"]));
