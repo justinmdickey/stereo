@@ -31,6 +31,8 @@ private fun releaseJson(base: String, tag: String = "v0.2.0", apk: ByteArray, pr
         {"name":"stereo-$v.apk","size":${apk.size},"browser_download_url":"${apkUrl ?: "$base/justin/stereo/releases/download/$tag/stereo-$v.apk"}"}$shaAsset]}"""
 }
 
+private fun one(json: String) = ReleaseParser.newest("[$json]")
+
 class VersionsTest {
     @Test fun `newer means a bigger major, minor or patch`() {
         assertTrue(Versions.isNewer("0.2.0", "0.1.0"))
@@ -68,20 +70,33 @@ class ChecksumTest {
 
 class ReleaseParserTest {
     @Test fun `picks the apk and its checksum`() {
-        val r = ReleaseParser.parse(releaseJson("https://git.example", apk = ByteArray(10)))!!
+        val r = one(releaseJson("https://git.example", apk = ByteArray(10)))!!
         assertEquals("v0.2.0", r.tag); assertEquals("0.2.0", r.version); assertEquals("stereo-0.2.0.apk", r.apkName)
         assertEquals(10, r.apkSize); assertNotNull(r.sha256Url); assertEquals("Notes here", r.notes)
     }
 
     @Test fun `prereleases drafts and releases without an apk are ignored`() {
-        assertNull(ReleaseParser.parse(releaseJson("https://x", apk = ByteArray(1), prerelease = true)))
-        assertNull(ReleaseParser.parse("""{"tag_name":"v1","draft":false,"prerelease":false,"assets":[]}"""))
-        assertNull(ReleaseParser.parse("""{"tag_name":"v1","draft":false,"prerelease":false,"assets":[{"name":"frigate-1.apk","size":1,"browser_download_url":"https://x/f"}]}"""))
-        assertNull(ReleaseParser.parse("not json"))
+        assertNull(one(releaseJson("https://x", apk = ByteArray(1), prerelease = true)))
+        assertNull(one("""{"tag_name":"v1.0.0","draft":true,"prerelease":false,"assets":[{"name":"stereo-1.0.0.apk","size":1,"browser_download_url":"https://x/f"}]}"""))
+        assertNull(one("""{"tag_name":"v1.0.0","draft":false,"prerelease":false,"assets":[]}"""))
+        assertNull(one("""{"tag_name":"v1.0.0","draft":false,"prerelease":false,"assets":[{"name":"frigate-1.apk","size":1,"browser_download_url":"https://x/f"}]}"""))
+        assertNull(one("""{"tag_name":"linux-1.0.0","draft":false,"prerelease":false,"assets":[{"name":"stereo-1.0.0.apk","size":1,"browser_download_url":"https://x/f"}]}"""))
+    }
+
+    @Test fun `the highest version wins whatever the order, and a newest release without an apk does not hide it`() {
+        val a = ByteArray(1)
+        val linuxOnly = """{"tag_name":"v0.11.0","draft":false,"prerelease":false,"assets":[{"name":"stereo-linux-0.11.0-1-x86_64.pkg.tar.zst","size":1,"browser_download_url":"https://x/l"}]}"""
+        val list = listOf(linuxOnly, releaseJson("https://x", "v0.9.0", a), releaseJson("https://x", "v0.10.0", a), releaseJson("https://x", "v0.2.0", a))
+        assertEquals("0.10.0", ReleaseParser.newest(list.joinToString(",", "[", "]"))!!.version)
+        assertNull(ReleaseParser.newest("[]"))
+    }
+
+    @Test fun `an answer that is not a list is an error, not up to date`() {
+        try { ReleaseParser.newest("<html>sign in</html>"); fail() } catch (e: UpdateException) { assertEquals("Can't reach the update server", e.message) }
     }
 
     @Test fun `a release with no checksum asset parses but has no checksum url`() {
-        assertNull(ReleaseParser.parse(releaseJson("https://x", apk = ByteArray(1), withSha = false))!!.sha256Url)
+        assertNull(one(releaseJson("https://x", apk = ByteArray(1), withSha = false))!!.sha256Url)
     }
 }
 
@@ -98,29 +113,36 @@ class GitHubUpdateSourceTest {
 
     @Test fun `latest asks the releases endpoint without credentials`() = runTest {
         val s = source()
-        server.enqueue(MockResponse().setBody(releaseJson(base(), apk = ByteArray(2000))))
-        assertEquals("v0.2.0", s.latest().tag)
+        server.enqueue(MockResponse().setBody("[${releaseJson(base(), apk = ByteArray(2000))}]"))
+        assertEquals("v0.2.0", s.latest()!!.tag)
         val req = server.takeRequest()
-        assertEquals("/repos/justin/stereo/releases/latest", req.requestUrl!!.encodedPath)
+        assertEquals("/repos/justin/stereo/releases", req.requestUrl!!.encodedPath)
+        assertEquals("30", req.requestUrl!!.queryParameter("per_page"))
         assertNull(req.getHeader("Authorization"))
     }
 
     @Test fun `rate limiting is a network error`() = runTest {
         val s = source()
         server.enqueue(MockResponse().setResponseCode(403))
-        try { s.latest(); fail() } catch (e: UpdateException) { assertEquals(UpdateException.Kind.Network, e.kind) }
+        try { s.latest(); fail() } catch (e: UpdateException) { assertEquals("Too many checks. Try again later", e.message) }
     }
 
-    @Test fun `no release is a readable error`() = runTest {
+    @Test fun `errors say what happened in plain words`() = runTest {
         val s = source()
-        server.enqueue(MockResponse().setResponseCode(404).setBody("{}"))
-        try { s.latest(); fail() } catch (e: UpdateException) { assertEquals(UpdateException.Kind.BadRelease, e.kind) }
+        server.enqueue(MockResponse().setResponseCode(502))
+        try { s.latest(); fail() } catch (e: UpdateException) { assertEquals("The update server answered 502", e.message) }
+        server.shutdown()
+        try { s.latest(); fail() } catch (e: UpdateException) { assertEquals("Can't reach the update server", e.message) }
+    }
+
+    @Test fun `with https required a redirect to http is not followed`() {
+        assertFalse(GitHubUpdateSource(OkHttpClient()).http.followSslRedirects)
     }
 
     private fun downloadSetup(apk: ByteArray, shaText: String): ReleaseInfo {
         server.enqueue(MockResponse().setBody(shaText))
         server.enqueue(MockResponse().setBody(okio.Buffer().write(apk)))
-        return ReleaseParser.parse(releaseJson(base(), apk = apk))!!
+        return one(releaseJson(base(), apk = apk))!!
     }
 
     @Test fun `download verifies the checksum and keeps the file`() = runTest {
@@ -143,7 +165,7 @@ class GitHubUpdateSourceTest {
 
     @Test fun `a release without a checksum file is never installed`() = runTest {
         val s = source()
-        val info = ReleaseParser.parse(releaseJson(base(), apk = ByteArray(10), withSha = false))!!
+        val info = one(releaseJson(base(), apk = ByteArray(10), withSha = false))!!
         try { s.download(info, tmp.newFolder("u3")) { _, _ -> }; fail() } catch (e: UpdateException) { assertEquals(UpdateException.Kind.NoChecksum, e.kind) }
         assertEquals(0, server.requestCount)
     }
@@ -151,7 +173,7 @@ class GitHubUpdateSourceTest {
     @Test fun `an asset that points at another host is refused`() = runTest {
         val s = source()
         val apk = ByteArray(10)
-        val info = ReleaseParser.parse(releaseJson(base(), apk = apk, apkUrl = "http://evil.example:1/stereo-0.2.0.apk"))!!
+        val info = one(releaseJson(base(), apk = apk, apkUrl = "http://evil.example:1/stereo-0.2.0.apk"))!!
         server.enqueue(MockResponse().setBody("${sha(apk)}  stereo-0.2.0.apk"))
         try { s.download(info, tmp.newFolder("u4")) { _, _ -> }; fail() } catch (e: UpdateException) { assertEquals(UpdateException.Kind.UntrustedHost, e.kind) }
     }
@@ -161,7 +183,7 @@ class GitHubUpdateSourceTest {
         val s = source()
         server.enqueue(MockResponse().setBody("${sha(apk.copyOf(100))}  stereo-0.2.0.apk"))
         server.enqueue(MockResponse().setBody(okio.Buffer().write(apk.copyOf(100))))
-        val info = ReleaseParser.parse(releaseJson(base(), apk = apk))!!
+        val info = one(releaseJson(base(), apk = apk))!!
         try { s.download(info, tmp.newFolder("u5")) { _, _ -> }; fail() } catch (e: UpdateException) { assertEquals(UpdateException.Kind.SizeMismatch, e.kind) }
     }
 }
@@ -172,7 +194,7 @@ class UpdateManagerTest {
 
     private class FakeSource(var info: ReleaseInfo?, var fail: UpdateException? = null) : UpdateSource {
         var latestCalls = 0; var downloads = 0
-        override suspend fun latest(): ReleaseInfo { latestCalls++; fail?.let { throw it }; return info!! }
+        override suspend fun latest(): ReleaseInfo? { latestCalls++; fail?.let { throw it }; return info }
         override suspend fun download(info: ReleaseInfo, dir: File, progress: (Long, Long) -> Unit): File {
             downloads++; dir.mkdirs(); progress(5, 10)
             return File(dir, info.apkName).apply { writeText("apk") }
@@ -218,16 +240,31 @@ class UpdateManagerTest {
         assertEquals(2, src.latestCalls)
     }
 
-    @Test fun `Later hides a release from the automatic check but not from Check now`() = runTest(StandardTestDispatcher()) {
-        val src = FakeSource(info("0.2.0"))
-        var now = 10 * 24 * hour
-        val m = manager(src, now = { now })
-        m.checkIfDue(); runCurrent()
-        m.dismiss(); runCurrent()
-        now += 7 * hour; m.checkIfDue(); runCurrent()
-        assertTrue(m.state.value is UpdateState.UpToDate)
+    @Test fun `no release at all is up to date`() = runTest(StandardTestDispatcher()) {
+        val m = manager(FakeSource(null))
         m.checkNow(); runCurrent()
-        assertTrue(m.state.value is UpdateState.Available)
+        assertTrue(m.state.value is UpdateState.UpToDate)
+    }
+
+    @Test fun `an update on offer is found again after a restart, and not asked for again meanwhile`() = runTest(StandardTestDispatcher()) {
+        val src = FakeSource(info("0.2.0")); val prefs = MemoryUpdatePrefs()
+        val m = manager(src, prefs)
+        m.checkIfDue(); runCurrent(); m.checkIfDue(); runCurrent()
+        assertEquals("0.2.0", m.state.value.offered?.version); assertEquals(1, src.latestCalls)
+        val restarted = manager(src, prefs)
+        restarted.checkIfDue(); runCurrent()
+        assertEquals("0.2.0", restarted.state.value.offered?.version)
+    }
+
+    @Test fun `allowing installs continues without another tap`() = runTest(StandardTestDispatcher()) {
+        val src = FakeSource(info("0.2.0")); val inst = FakeInstaller(allowed = false)
+        val m = manager(src, inst = inst)
+        m.checkNow(); runCurrent(); m.onTap(); runCurrent(); m.onTap(); runCurrent()
+        m.onAppBackground(); m.onAppForeground(); runCurrent()
+        assertTrue(inst.installed.isEmpty()) // back without allowing: still asks
+        inst.allowed = true
+        m.onAppBackground(); m.onAppForeground(); runCurrent()
+        assertEquals(listOf("0.2.0"), inst.installed); assertEquals(1, src.downloads)
     }
 
     @Test fun `install downloads once, then hands the file to the installer`() = runTest(StandardTestDispatcher()) {

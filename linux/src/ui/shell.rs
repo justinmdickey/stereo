@@ -435,7 +435,8 @@ fn build_rail(app: &Rc<App>) -> (gtk::Box, Vec<gtk::Button>, gtk::Box) {
     pins.set_halign(gtk::Align::Center);
     let scroll = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vscrollbar_policy(gtk::PolicyType::Automatic).vexpand(true).child(&pins).build();
     rail.append(&scroll);
-    let menu = gtk::MenuButton::builder().icon_name("open-menu-symbolic").menu_model(&super::prefs::app_menu()).tooltip_text("Main menu").build();
+    let menu = gtk::MenuButton::builder().icon_name("open-menu-symbolic").menu_model(&super::prefs::app_menu()).build();
+    super::updates::mark_menu(&menu);
     menu.add_css_class("flat");
     menu.set_halign(gtk::Align::Center);
     menu.set_margin_top(6);
@@ -510,7 +511,8 @@ pub fn build(app: &Rc<App>) -> adw::NavigationPage {
     brand.append(&wordmark());
     hb.pack_start(&brand);
     hb.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
-    let menu = gtk::MenuButton::builder().icon_name("open-menu-symbolic").menu_model(&super::prefs::app_menu()).tooltip_text("Main menu").build();
+    let menu = gtk::MenuButton::builder().icon_name("open-menu-symbolic").menu_model(&super::prefs::app_menu()).build();
+    super::updates::mark_menu(&menu);
     hb.pack_end(&menu);
     sidebar.add_top_bar(&hb);
     sidebar.set_content(Some(&widgets::scrolled(&side_col)));
@@ -585,7 +587,8 @@ pub fn build(app: &Rc<App>) -> adw::NavigationPage {
     header.pack_start(&back);
     header.pack_start(&fwd);
     header.pack_start(&title_stack);
-    let menu_btn = gtk::MenuButton::builder().icon_name("open-menu-symbolic").menu_model(&super::prefs::app_menu()).tooltip_text("Main menu").build();
+    let menu_btn = gtk::MenuButton::builder().icon_name("open-menu-symbolic").menu_model(&super::prefs::app_menu()).build();
+    super::updates::mark_menu(&menu_btn);
     menu_btn.add_css_class("flat");
     menu_btn.set_visible(false);
     header.pack_end(&menu_btn);

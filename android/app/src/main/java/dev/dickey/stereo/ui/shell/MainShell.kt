@@ -97,7 +97,6 @@ import dev.dickey.stereo.ui.theme.MiniPlayerRadius
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.TextSecondary
 import dev.dickey.stereo.ui.theme.Track
-import dev.dickey.stereo.update.UpdateState
 
 private object Route {
     const val HOME = "home"
@@ -323,7 +322,6 @@ fun MainShell() {
                 pageComposable(Route.SETTINGS) { SettingsScreen(onBack = { nav.popBackStack() }) }
             }
         }
-        UpdateBanner()
         ResumeBanner()
         AnimatedVisibility(
             player.hasMedia,
@@ -422,33 +420,6 @@ private fun ResumeBanner() {
         )
         TextButton(onClick = playback::resumeOffered) { Text("Resume", color = AccentText) }
         TextButton(onClick = playback::dismissOffer) { Text("Dismiss", color = TextSecondary) }
-    }
-}
-
-@Composable
-private fun UpdateBanner() {
-    val updates = LocalContainer.current.updates
-    val state by updates.state.collectAsState()
-    val text: String
-    val action: String?
-    when (val s = state) {
-        is UpdateState.Available -> { text = "Update to ${s.info.version}"; action = "Install" }
-        is UpdateState.Downloading -> { text = "Downloading ${s.info.version}… ${if (s.total > 0) (s.done * 100 / s.total).toInt() else 0}%"; action = null }
-        is UpdateState.NeedsInstallPermission -> { text = "Allow Stereo to install updates"; action = "Allow" }
-        is UpdateState.Installing -> { text = "Installing ${s.info.version}…"; action = null }
-        is UpdateState.AwaitingConfirmation -> { text = "Confirm the install of ${s.info.version}"; action = "Install now" }
-        else -> return
-    }
-    Row(
-        Modifier.fillMaxWidth().background(Raised).padding(start = 16.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("$text", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        if (action != null) {
-            TextButton(onClick = updates::onTap) { Text(action, color = AccentText) }
-            if (state is UpdateState.AwaitingConfirmation) TextButton(onClick = updates::cancelInstall) { Text("Cancel", color = TextSecondary) }
-            else TextButton(onClick = updates::dismiss) { Text("Later", color = TextSecondary) }
-        }
     }
 }
 

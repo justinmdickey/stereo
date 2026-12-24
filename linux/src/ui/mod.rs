@@ -36,6 +36,7 @@ mod tabbar;
 mod tokens;
 mod transport;
 mod wrapped;
+mod updates;
 pub mod widgets;
 
 use std::cell::{Cell, RefCell};
@@ -393,6 +394,7 @@ pub fn activate(gapp: &adw::Application) {
     }
     mpris::init(&app);
     prefs::install_actions(&app, gapp);
+    updates::check_if_due(&app);
     requests_page::install_actions(&app, gapp);
     resume::watch_focus(&app);
     window.present();

@@ -1,5 +1,5 @@
 # A `v*.*.*` tag builds the signed APK and the Arch package and publishes both on one GitHub release.
-# The Android in-app updater reads releases/latest and expects the assets stereo-<version>.apk and
+# The in-app updater reads the release list (up to 0.36.0: releases/latest) and expects the assets stereo-<version>.apk and
 # stereo-<version>.apk.sha256, and a release that is not a prerelease.
 #
 # Needs four repository secrets (the SAME keystore as every earlier release, or installed copies refuse the update):
@@ -153,7 +153,7 @@ jobs:
             APK="dist/stereo-${TAG#v}.apk"
             [ -f "$APK" ] || { echo "missing $APK"; exit 1; }
             printf '\n---\nAPK size: %s\nsha256: `%s`\n' "$(du -h "$APK" | cut -f1)" "$(cut -d' ' -f1 "$APK.sha256")" >> notes.md
-            # 0.x releases must not be prereleases: releases/latest and the in-app updater skip those.
+            # 0.x releases must not be prereleases: releases/latest and the in-app updaters skip those.
             if gh release view "$TAG" >/dev/null 2>&1; then
               gh release edit "$TAG" --notes-file notes.md --prerelease=false
             else

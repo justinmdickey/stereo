@@ -14,7 +14,8 @@ import kotlin.coroutines.coroutineContext
 
 /** What [UpdateManager] needs from the release server. Faked in tests. */
 interface UpdateSource {
-    suspend fun latest(): ReleaseInfo
+    /** The highest version that carries an APK; null when there is none. */
+    suspend fun latest(): ReleaseInfo?
     suspend fun download(info: ReleaseInfo, dir: File, progress: (done: Long, total: Long) -> Unit): File
 }
 
@@ -24,24 +25,26 @@ interface UpdateSource {
  * download host), so a release body cannot point the download anywhere else.
  */
 class GitHubUpdateSource(
-    private val client: OkHttpClient,
+    client: OkHttpClient,
     private val baseUrl: String = DEFAULT_BASE,
     private val repo: String = DEFAULT_REPO,
     /** Always true in the app; tests and the debug fake server use plain http on one host. */
     private val requireHttps: Boolean = true,
 ) : UpdateSource {
     private val base: HttpUrl = baseUrl.toHttpUrl().also { require(!requireHttps || it.isHttps) { "updates need https" } }
+    /** Redirects are followed, but never from https down to http. */
+    internal val http: OkHttpClient = if (requireHttps) client.newBuilder().followSslRedirects(false).build() else client
 
-    override suspend fun latest(): ReleaseInfo = withContext(Dispatchers.IO) {
-        val url = base.newBuilder().addPathSegments("repos/$repo/releases/latest").build()
-        val body = call(url) { it.body.string() }
-        ReleaseParser.parse(body) ?: throw UpdateException(UpdateException.Kind.BadRelease, "The newest release has no Stereo APK")
+    override suspend fun latest(): ReleaseInfo? = withContext(Dispatchers.IO) {
+        // The list, not `releases/latest`: a newest release without an APK (a Linux-only one) must not hide the one before it.
+        val url = base.newBuilder().addPathSegments("repos/$repo/releases").addQueryParameter("per_page", "30").build()
+        ReleaseParser.newest(call(url) { it.body.string() })
     }
 
     override suspend fun download(info: ReleaseInfo, dir: File, progress: (Long, Long) -> Unit): File = withContext(Dispatchers.IO) {
-        val shaUrl = info.sha256Url ?: throw UpdateException(UpdateException.Kind.NoChecksum, "The release has no .sha256 file, so it is not installed")
+        val shaUrl = info.sha256Url ?: throw UpdateException(UpdateException.Kind.NoChecksum, NO_CHECKSUM)
         val expected = Checksum.parse(call(trusted(shaUrl)) { it.body.string() }, info.apkName)
-            ?: throw UpdateException(UpdateException.Kind.NoChecksum, "The .sha256 file is unreadable")
+            ?: throw UpdateException(UpdateException.Kind.NoChecksum, NO_CHECKSUM)
         dir.mkdirs()
         dir.listFiles()?.forEach { it.delete() } // an older download is never reused
         val out = File(dir, info.apkName)
@@ -65,10 +68,10 @@ class GitHubUpdateSource(
                 }
             }
             if (info.apkSize > 0 && total != info.apkSize) {
-                throw UpdateException(UpdateException.Kind.SizeMismatch, "Downloaded $total bytes, the release says ${info.apkSize}")
+                throw UpdateException(UpdateException.Kind.SizeMismatch, DAMAGED)
             }
             val actual = digest.digest().joinToString("") { "%02x".format(it) }
-            if (actual != expected) throw UpdateException(UpdateException.Kind.ChecksumMismatch, "The download does not match its sha256, so it was deleted")
+            if (actual != expected) throw UpdateException(UpdateException.Kind.ChecksumMismatch, DAMAGED)
             if (!tmp.renameTo(out)) throw IOException("could not move the download into place")
             out
         } catch (t: Throwable) {
@@ -82,7 +85,7 @@ class GitHubUpdateSource(
         val sameAsBase = u.host == base.host && u.port == base.port
         val github = u.host == "github.com" || u.host.endsWith(".githubusercontent.com")
         if (!(sameAsBase || github) || (requireHttps && !u.isHttps)) {
-            throw UpdateException(UpdateException.Kind.UntrustedHost, "The release points at ${u.host}, not GitHub; not downloading from there")
+            throw UpdateException(UpdateException.Kind.UntrustedHost, "The release points at another server, so it was refused")
         }
         return u
     }
@@ -90,23 +93,24 @@ class GitHubUpdateSource(
     private fun <T> call(url: HttpUrl, read: (okhttp3.Response) -> T): T {
         val req = Request.Builder().url(url).header("Accept", "application/vnd.github+json, */*").get().build()
         try {
-            client.newCall(req).execute().use { resp ->
+            http.newCall(req).execute().use { resp ->
                 when {
-                    resp.code == 404 -> throw UpdateException(UpdateException.Kind.BadRelease, "No release found (HTTP 404)")
-                    resp.code == 403 || resp.code == 429 -> throw UpdateException(UpdateException.Kind.Network, "GitHub is rate-limiting update checks (HTTP ${resp.code}). Try again later")
-                    !resp.isSuccessful -> throw UpdateException(UpdateException.Kind.Network, "GitHub answered HTTP ${resp.code}")
+                    resp.code == 403 || resp.code == 429 -> throw UpdateException(UpdateException.Kind.Network, "Too many checks. Try again later")
+                    !resp.isSuccessful -> throw UpdateException(UpdateException.Kind.Network, "The update server answered ${resp.code}")
                 }
                 return read(resp)
             }
         } catch (e: UpdateException) {
             throw e
         } catch (e: IOException) {
-            throw UpdateException(UpdateException.Kind.Network, "Can't reach GitHub (${e.javaClass.simpleName}).")
+            throw UpdateException(UpdateException.Kind.Network, UpdateException.UNREACHABLE)
         }
     }
 
     companion object {
         const val DEFAULT_BASE = "https://api.github.com"
         const val DEFAULT_REPO = "justinmdickey/stereo"
+        private const val NO_CHECKSUM = "The release has no checksum, so it was not installed"
+        private const val DAMAGED = "The download was damaged, so it was deleted"
     }
 }

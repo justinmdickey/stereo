@@ -21,14 +21,21 @@ data class ReleaseInfo(
 )
 
 /**
- * Parses GitHub's `GET /repos/{owner}/{repo}/releases/latest` by hand (no reflection, so R8 cannot break it).
- * Returns null when the release is a draft or prerelease or has no `stereo-*.apk` asset.
+ * Parses GitHub's `GET /repos/{owner}/{repo}/releases` (a list) by hand (no reflection, so R8 cannot break it).
+ * Drafts, prereleases, tags that are not `v<version>` and releases without a `stereo-*.apk` asset are skipped.
  */
 object ReleaseParser {
-    fun parse(json: String): ReleaseInfo? {
-        val root = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull() ?: return null
+    /** The highest version in the list, whatever order it comes in; null when none has an APK. Throws when it is not a list. */
+    fun newest(json: String): ReleaseInfo? {
+        val list = runCatching { Json.parseToJsonElement(json) as JsonArray }.getOrNull()
+            ?: throw UpdateException(UpdateException.Kind.Network, UpdateException.UNREACHABLE)
+        return list.mapNotNull { (it as? JsonObject)?.let(::release) }
+            .reduceOrNull { best, r -> if (Versions.isNewer(r.version, best.version)) r else best }
+    }
+
+    private fun release(root: JsonObject): ReleaseInfo? {
         if (root.bool("draft") || root.bool("prerelease")) return null
-        val tag = root.str("tag_name") ?: return null
+        val tag = root.str("tag_name")?.takeIf { it.startsWith("v") && Versions.parse(it) != null } ?: return null
         val assets = (root["assets"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
         val apk = assets.firstOrNull { val n = it.str("name").orEmpty(); n.startsWith("stereo-") && n.endsWith(".apk") } ?: return null
         val apkName = apk.str("name") ?: return null
@@ -83,10 +90,12 @@ object Checksum {
 
 /** Why an update step failed, in words the Settings screen can show. */
 class UpdateException(val kind: Kind, message: String) : Exception(message) {
-    enum class Kind { Network, BadRelease, NoChecksum, ChecksumMismatch, SizeMismatch, UntrustedHost, Install }
+    companion object { const val UNREACHABLE = "Can't reach the update server" }
+
+    enum class Kind { Network, NoChecksum, ChecksumMismatch, SizeMismatch, UntrustedHost, Install }
 }
 
-/** What the updater is doing; the banner and Settings render this. */
+/** What the updater is doing; the Update section of Settings renders this. */
 sealed interface UpdateState {
     /** Debug builds have another application id: a release APK would install beside them, not over them. */
     data object Disabled : UpdateState
@@ -101,3 +110,15 @@ sealed interface UpdateState {
     data class AwaitingConfirmation(val info: ReleaseInfo) : UpdateState
     data class Failed(val message: String, val info: ReleaseInfo? = null) : UpdateState
 }
+
+/** The release on offer from the moment it is found until it is installed: the dot on the Settings entry shows while there is one. */
+val UpdateState.offered: ReleaseInfo?
+    get() = when (this) {
+        is UpdateState.Available -> info
+        is UpdateState.Downloading -> info
+        is UpdateState.NeedsInstallPermission -> info
+        is UpdateState.Installing -> info
+        is UpdateState.AwaitingConfirmation -> info
+        is UpdateState.Failed -> info
+        else -> null
+    }

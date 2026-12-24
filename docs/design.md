@@ -125,7 +125,7 @@ resizing, Android gestures) are the only accepted differences.
   downloads are separate files and never enter it. Linux: files in `~/.cache/stereo/buffer` (`buffer.rs`), played as local
   files when whole (they seek like any file); Linux has no downloads.
 - **Song lists with thumbnails:** every song list that is not an album page (playlists, search results, mixes, genre
-  lists, favourites, the Up next queue) shows a square cover thumbnail on the left (48dp on Android, 48px on Linux,
+  lists, favorites, the Up next queue) shows a square cover thumbnail on the left (48dp on Android, 48px on Linux,
   radius 6, requested from `getCoverArt` at 128 px on Android and 96 px on Linux), then the title with the artist
   under it. On wide desktop windows (700 px of list or more) the album is its own column to the right of that;
   below that it is dropped. Album pages keep track numbers and show no thumbnails.
@@ -135,7 +135,7 @@ resizing, Android gestures) are the only accepted differences.
 - **Sync only on change.** Backgrounding or losing focus does not force a server save. The signature is a hash of the
   queue ids + the current song + the position in 5 s steps (`syncSignature` on Android, `sync::signature` on Linux);
   an unchanged signature is not pushed again, also not on close.
-- **Heart:** the favourite heart is the same drawn icon on both (outline `#A6A6A6`, filled accent) in lists, album
+- **Heart:** the favorite heart is the same drawn icon on both (outline `#A6A6A6`, filled accent) in lists, album
   pages and the player. Linux embeds it as SVG and does not depend on the icon theme.
 - **Format line:** "FLAC · 44.1 kHz · 1,012 kbps" (kHz and kbps when the server reports them).
 - **Wording:** toasts "Added to queue" / "Added N songs to queue" (and "Playing next" / "N songs play next");
@@ -178,7 +178,7 @@ resizing, Android gestures) are the only accepted differences.
   page opened on top it pops to the section root. Linux Home is rebuilt when shown again after 5+ minutes and has no
   plain "Stereo" title.
 - **Desktop keyboard:** Space play/pause, Ctrl+Right/Left next/previous, Shift+Right/Left seek 5 s, Ctrl+Up/Down
-  volume, Ctrl+L favourite; all listed in the shortcuts dialog. Covers are 8 radius on both; no greys outside the
+  volume, Ctrl+L favorite; all listed in the shortcuts dialog. Covers are 8 radius on both; no greys outside the
   token table.
 - **Artist images:** artists show their photo as a round avatar (the artist's `coverArt` id, e.g. `ar-<id>`, through
   `getCoverArt`, through each app's normal cover cache; small in grids and rows, larger on the artist page). The
@@ -291,7 +291,7 @@ the only place the column count rises while shrinking.
   and the bar). The panel widget is moved out of `panel_split` into that revealer on entering these classes and back on
   leaving them; `panel_split.show-sidebar` stays the one open/closed bit. Layout, top to bottom, 24 px side
   padding (Android 24dp), a centred column of at most 520 px on wider windows: header (collapse chevron left, centred
-  "PLAYING FROM <playlist/mix/radio/artist/album>", "…" menu right), square cover, title (22 px / 700, one line) with the favourite on its right and the artist
+  "PLAYING FROM <playlist/mix/radio/artist/album>", "…" menu right), square cover, title (22 px / 700, one line) with the favorite on its right and the artist
   under it, the shared seek bar with elapsed / format line / total *under* it, the transport row (shuffle, previous
   48, **56 px white play circle** (the same in lyrics mode), next 48, repeat, spread edge to edge), then the desktop-only volume row (same
   geometry as the seek bar) as part of the control block, then a compact Queue list. Android has the Queue sub-view
@@ -305,7 +305,7 @@ the only place the column count rises while shrinking.
   menu + close, the two buttons fixed at the right. Art: a square, side = `min(inner width, panel height − 376)`
   in the context form and `min(inner width, panel height − 350)` in the full-screen form, never under 96, centred; so
   at least four Up next rows (context) or the whole control block (player) stay visible. Title: one line,
-  ellipsized, the favourite fixed at its right. Up next header: the label ellipsizes ("UP NEXT · 58 SONGS · 3 H
+  ellipsized, the favorite fixed at its right. Up next header: the label ellipsizes ("UP NEXT · 58 SONGS · 3 H
   0 MIN" may shorten), **Clear never does**. Queue rows: 48 px thumb, title and artist ellipsize, duration is a
   fixed right-aligned tabular column inside the padding. The panel's minimum content width must measure 280 px
   or less (every label `width_chars(1)` + ellipsize), so the widget can never ask for more than it is given.
@@ -319,11 +319,11 @@ cover, artist info and queue; Apple Music keeps controls and volume in one strip
 with no volume and no pane. Stereo's call:
 
 - **Player bar = the controls.** Always on screen at 720 px and up, identical whether the panel is open or not.
-  The only place for transport, seek, volume and favourite, and the short answer to "what is playing" (cover,
+  The only place for transport, seek, volume and favorite, and the short answer to "what is playing" (cover,
   title, artist).
 - **Now Playing panel = the context.** The big cover, the album and year, the format line, and the Up next
   queue. In its **context form** (Wide, Medium, Compact, where the full bar is visible) it has **no controls, no
-  title heading, no artist line and no favourite**; the playing song is the highlighted first queue row. Today
+  title heading, no artist line and no favorite**; the playing song is the highlighted first queue row. Today
   the title, artist and cover each appear three times with the panel open (bar, panel heading, queue row).
 - **Under 720 px the bar cannot hold the controls**, so the roles swap the way Android does it: the bar becomes
   the mini player (cover, title, artist, play, next, 2 px progress line; tapping it opens Now Playing) and the panel
@@ -337,7 +337,7 @@ out on **two rows shared by all three clusters**: row A 32 px, 4 px gap, row B 2
 
 | | Left (identity) | Centre (max 560 px) | Right |
 |---|---|---|---|
-| Row A | title (15 px / 500), favourite heart right after it | shuffle, previous, play/pause (plain glyph), next, repeat | mini player button, panel button |
+| Row A | title (15 px / 500), favorite heart right after it | shuffle, previous, play/pause (plain glyph), next, repeat | mini player button, panel button |
 | Row B | artist (12 px, secondary) | elapsed, **seek bar**, total | mute button (speaker icon), **volume slider** |
 
 The 56 px cover spans both rows at the far left. Seek and volume are the same `Slider` geometry (10 px bar, 4x24
@@ -397,7 +397,7 @@ stay. The last two stragglers (the lyrics credit and the stats change line) now 
 
 ### Page action buttons
 
-Icon-only buttons beside the Play pill (shuffle, favourite, "...", pin, delete) are true circles, 46 x 46, the pill's
+Icon-only buttons beside the Play pill (shuffle, favorite, "...", pin, delete) are true circles, 46 x 46, the pill's
 height (`.page-actions button.circular`). **Android (0.10.0):** the same on its album, playlist, mix and artist
 pages: shuffle, download and save-as-playlist are 56 dp circles on `raised`, the height of the round Play button
 (`StereoIconButton(circle = true)`, `ActionCircleSize`). Android's "⋮" sits in the page's top corner, not beside Play,
@@ -480,11 +480,11 @@ AdwApplicationWindow            width-request 360, height-request 480, five AdwB
   and reflect state one way. The hidden header `panel_toggle` goes.
 - **New rail** (in `shell.rs` or `ui/rail.rs`): mirrors `list` selection and `refresh_pinned`.
 - **`bottombar.rs`**: rebuild as the two-row grid and add the compact bar as a second stack child; drop
-  `hide_when_compact` and the `ProgressBar` visibility swap; add the favourite. `transport.rs`: `volume()` uses
+  `hide_when_compact` and the `ProgressBar` visibility swap; add the favorite. `transport.rs`: `volume()` uses
   `Slider::new("Volume", 10.0, 4.0, 24.0, …)`; expose the button row and the seek row separately so the panel's
   player form can build its own; the speaker icon becomes a mute button.
 - **`panel.rs`**: two forms in one widget (a stack or visibility groups): context (cover, album · year, format,
-  queue) and player (adds title, favourite, artist · album, seek, transport, volume). Art in a frame that applies
+  queue) and player (adds title, favorite, artist · album, seek, transport, volume). Art in a frame that applies
   the height cap. (0.7.1: the bar is no longer hidden; the full-window screen covers it.)
 - **`lists.rs`**: cells 176 px minimum and `halign Fill` instead of `size_request(200)` + `halign Start`; avatar
   144; `GtkGridView` decides the column count from the cell's *natural* width unless `hscroll-policy` is
@@ -612,7 +612,7 @@ controller (it toggles playback unless a text field has focus).
   number of a song row. Hidden in the Mobile view, where **tap = act** as before and nothing stays selected.
 - Right-click on any song, album or artist opens the same menu as its three-dot button.
 - One shared selection bar sits above the player bar: count, Play, Shuffle, Play next, Add to queue, Add to
-  playlist, Favourite (wording flips to Remove when all are already favourites), Clear. Only one list holds the
+  playlist, Favorite (wording flips to Remove when all are already favorites), Clear. Only one list holds the
   selection at a time; it clears on page change, tab change and size-class change.
 - Albums and artists expand to tracks when acted on: albums by year **oldest first** (undated last, ties by name),
   tracks in disc then track order. Albums are fetched concurrently off the UI thread.
@@ -620,18 +620,18 @@ controller (it toggles playback unless a text field has focus).
 ### Artist and album menus (both apps)
 
 - Artist three-dot menu on the artist page header and on every artist tile or row in the Artists list. Items: Play,
-  Shuffle, Play next, Add to queue, Add to playlist, Favourite, and Go to artist (list only). The album menu has the
-  same set (Go to artist instead of Favourite-less variants). The artist header also gets Play and Shuffle buttons
+  Shuffle, Play next, Add to queue, Add to playlist, Favorite, and Go to artist (list only). The album menu has the
+  same set (Go to artist instead of Favorite-less variants). The artist header also gets Play and Shuffle buttons
   styled like the album header.
 - **Start radio** (artist, album and playlist menus): see "Artist Radio (shared)" below for the server contract. The apps
   that have not built the menu item yet show no placeholder.
-- Android: the selection bar shows Play, a queue menu, Add to playlist, and a three-dot with Shuffle, Favourite and
-  Select all. Multi-select now also covers artists: on the Android artist grid a long-press opens the artist menu (Play, Shuffle, Start radio, queue, playlist, favourite, Go to artist, **Select**) and Select starts multi-select; grid tiles carry no overlaid three-dot (list rows keep theirs). The grid is 3 columns on a phone (about 104 dp cells, the round avatar fills its cell; more columns on wider screens). The A–Z strip is 27 equal slots over its measured height, the letter comes from the finger's y, a bubble and a light haptic tick follow it, and when the strip is too short for 27 letters it draws every other letter with dots between. Android selected rows keep exactly the height and
+- Android: the selection bar shows Play, a queue menu, Add to playlist, and a three-dot with Shuffle, Favorite and
+  Select all. Multi-select now also covers artists: on the Android artist grid a long-press opens the artist menu (Play, Shuffle, Start radio, queue, playlist, favorite, Go to artist, **Select**) and Select starts multi-select; grid tiles carry no overlaid three-dot (list rows keep theirs). The grid is 3 columns on a phone (about 104 dp cells, the round avatar fills its cell; more columns on wider screens). The A–Z strip is 27 equal slots over its measured height, the letter comes from the finger's y, a bubble and a light haptic tick follow it, and when the strip is too short for 27 letters it draws every other letter with dots between. Android selected rows keep exactly the height and
   layout of unselected rows: the check mark replaces the track number or thumbnail in the same slot, the three-dot
   slot is kept as a spacer, and only a subtle background tint marks the row (this fixed rows growing about 70%
   taller with the title shifted right).
 - Remaining differences: Android is long-press to select (no Ctrl, Shift or rubber-band) and has no hover or
-  right-click; the desktop bar has six icon buttons where Android groups Shuffle and Favourite into a menu; Android
+  right-click; the desktop bar has six icon buttons where Android groups Shuffle and Favorite into a menu; Android
   album tiles in Library, Home and Genre keep long-press-to-playlist without a three-dot.
 
 ### Album column in the Mobile view (desktop)
@@ -892,7 +892,7 @@ Android synced lines are bigger than the panel's (arm's-length reading); the cov
 (it follows the finger); ripple versus hover fill and pointer; M3 `CircularProgressIndicator`, `TextButton`, `Surface`
 versus `AdwSpinner`, `AdwStatusPage`, the tab switcher and `GtkRevealer`; swipe and system back versus Ctrl+L and Esc; the
 screen stays on while synced lyrics play on Android only; the tab choice is remembered on the desktop only (Now Playing
-on a phone greets with the art); the favourite heart is hidden in Android's sub-views.
+on a phone greets with the art); the favorite heart is hidden in Android's sub-views.
 
 ### Android notes
 
@@ -1213,8 +1213,9 @@ One structure and one set of words on both apps, following the suite settings st
 Preferences (an Adwaita page pushed onto the main window, with a back button; a page and not an `AdwPreferencesDialog` because
 libadwaita dialogs never go narrower than about 360 px). Every setting keeps its behaviour and storage key.
 
-**Sections, in order.** Servers, Playback, Downloads (Android only), Notifications, Appearance, About. Android draws each section as a
-muted caps label on the black page above one rounded card (surface `#0E0E0E`, 14 dp radius, 12 dp side margin), with no dividers inside.
+**Sections, in order.** Servers, Playback, Downloads (Android only), Notifications, Appearance, About, Update (always last). Each section is a muted
+caps label above one group (see "Groups"). Preferences fills the window: two columns of groups, read left then right (Servers and
+Playback, then the rest), and one column at 860 px and narrower.
 
 | Section | Items | Kind |
 |---|---|---|
@@ -1228,8 +1229,26 @@ muted caps label on the black page above one rounded card (surface `#0E0E0E`, 14
 | Downloads | Use mobile data | toggle |
 | | Remove all downloads (second line: songs and size) | destructive, confirms |
 | Notifications | Requests | toggle |
-| Appearance | Accent (eight swatches) | accent row |
-| About | Version; Check for updates (release builds only); Source; Licences | info, action, open |
+| Appearance | Theme; Accent (eight swatches) | choice, accent row |
+| About | Source; Licenses | open |
+| Update | Version; Check for updates, or the newer version (release builds only) | info, action |
+
+**Update.** The last section on the main page, never a page of its own; there is no separate About window. The second row is "Check for
+updates" with "Checking…", "Up to date" or a red one-sentence error under it. While a newer version is out it becomes "X available" with
+the short notes (the release text above its first `---`, at most six lines) and one button: on Android the app downloads, checks and installs
+(progress in the same row), on Linux "Get" opens the release page and the package manager does the rest. Both apps read the list of releases
+and take the highest version that has their own file (`stereo-<version>.apk`, `stereo-linux-<version>-<build>-x86_64.pkg.tar.zst`; the
+desktop version is the one in the file name, not the tag), so a release for one platform never hides the other's. They look on start and
+when Settings opens, at most every six hours; a failed automatic check is silent. No banner: while an update is out an accent dot sits on
+the Settings button (Android) or the main menu button (Linux), spoken as "Settings, update available" / "Main menu, update available".
+
+### Groups
+
+Rows never stand bare on the page. A group is a lifted `surface` with radius 14 and a 1 px `hairline` around it and between its rows, 12 from
+the page's sides on Android. A row that opens something has a chevron, unless its end already holds another button. On Linux rows lift to
+`raised` on hover and `track` while pressed; on Android they ripple. On a sheet or dialog the group is `raised` with `track` lines in dark.
+A button has a fill or an outline, never bare text. Android: `ui/components/Group.kt` (`RowGroup`, and `Modifier.groupItem` for lazy lists).
+Linux: `widgets::row_group`, `button.line-btn` and the "Groups" part of `assets/style.css`, which draws long lists row by row.
 
 **Server screen.** Fields, one Connect button, a status line (Connected, Can't connect, Not set, Checking...). Connect tests first and
 saves only when the test passes; errors are fixed one-sentence strings. Sign out is at the bottom of the Navidrome screen. The same
@@ -1240,8 +1259,8 @@ picker or dialog, not under the row. Destructive rows are red and always ask fir
 
 **Android code.** `ui/settings/SettingsRows.kt` (`SettingsSection` card and the row composables, plus `PickerDialog`, `EditDialog`,
 `ConfirmDialog`), `ServerScreen.kt` + `ServerLogic.kt` (connect-then-save) + `ServerChecks.kt`, `SettingsScreen.kt` (the sections),
-`UpdateRow.kt`, `Licences.kt`. **Linux code.** `ui/prefs.rs` (one group per section from `settings_logic::SECTIONS`),
-`ui/server_page.rs` (the shared Server page), `settings_logic.rs` (connect-then-save, status words).
+`UpdateSection.kt` (over `update/UpdateManager.kt`), `Licences.kt`. **Linux code.** `ui/prefs.rs` (one group per section from `settings_logic::SECTIONS`),
+`update.rs` + `ui/updates.rs` (the check, the section, the dot), `ui/server_page.rs` (the shared Server page), `settings_logic.rs` (connect-then-save, status words).
 
 ## Discover (shared)
 

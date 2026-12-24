@@ -1,4 +1,4 @@
-//! App menu, actions, preferences, about.
+//! App menu, actions, preferences.
 
 use std::rc::Rc;
 
@@ -44,12 +44,18 @@ fn build_menu() -> gio::Menu {
     m.append(Some("Preferences"), Some("app.preferences"));
     m.append(Some("Keyboard Shortcuts"), Some("app.shortcuts"));
     m.append(Some("Sign out"), Some("app.sign-out"));
-    m.append(Some("About Stereo"), Some("app.about"));
     m.append(Some("Quit"), Some("app.quit"));
     m
 }
 
 pub fn install_actions(app: &Rc<App>, gapp: &adw::Application) {
+    super::updates::on_available(|on| {
+        MENU.with(|m| {
+            let at = STATS_ITEM.with(|s| s.get()) as i32;
+            m.remove(at);
+            m.insert(at, Some(if on { "Preferences · Update available" } else { "Preferences" }), Some("app.preferences"));
+        });
+    });
     let add = |name: &str, f: Box<dyn Fn()>| {
         let a = gio::SimpleAction::new(name, None);
         a.connect_activate(move |_, _| f());
@@ -66,10 +72,6 @@ pub fn install_actions(app: &Rc<App>, gapp: &adw::Application) {
     {
         let app = app.clone();
         add("sign-out", Box::new(move || app.sign_out()));
-    }
-    {
-        let app = app.clone();
-        add("about", Box::new(move || about(&app)));
     }
     {
         let g = gapp.clone();
@@ -239,21 +241,8 @@ fn shortcuts(app: &Rc<App>) {
     dlg.present(Some(&app.window));
 }
 
-fn about(app: &Rc<App>) {
-    let d = adw::AboutDialog::builder()
-        .application_name("Stereo")
-        .application_icon(crate::APP_ID)
-        .developer_name("Justin Dickey")
-        .version(env!("CARGO_PKG_VERSION"))
-        .comments("A native desktop client for your self-hosted Navidrome library.")
-        .website("https://github.com/justinmdickey/stereo")
-        .license_type(gtk::License::MitX11)
-        .build();
-    d.present(Some(&app.window));
-}
-
 /// Preferences. Same sections, order and wording as Android's Settings (docs/design.md, "Settings (both apps)"):
-/// Servers · Playback · Notifications · Appearance · About (the desktop app has no Downloads).
+/// Servers · Playback · Notifications · Appearance · About · Update (the desktop app has no Downloads).
 /// Row vocabulary: switch row = toggle, combo row = choice, entry row = text, red row = destructive action
 /// (confirms first), `property` row = read-only info, chevron row = opens a Server screen or sub-page.
 ///
@@ -263,49 +252,58 @@ fn preferences(app: &Rc<App>) {
     if app.root_nav.visible_page().and_then(|p| p.tag()).as_deref() == Some("preferences") {
         return;
     }
-    let page = adw::PreferencesPage::new();
+    let left = gtk::Box::new(gtk::Orientation::Vertical, 24);
+    let right = gtk::Box::new(gtk::Orientation::Vertical, 24);
     let (servers, refresh_servers) = servers_group(app);
-    for name in SECTIONS {
-        page.add(&match name {
+    for (i, name) in SECTIONS.into_iter().enumerate() {
+        let g = match name {
             "Servers" => servers.clone(),
             "Playback" => playback_group(app),
             "Notifications" => notifications_group(app),
             "Appearance" => appearance_group(app),
-            _ => about_group(app),
-        });
+            "About" => about_group(app),
+            _ => super::updates::group(app),
+        };
+        (if i < 2 { &left } else { &right }).append(&g);
     }
+    // The page fills the window: two columns of groups, read left then right, and one column when narrow.
+    let cols = gtk::Box::new(gtk::Orientation::Horizontal, 24);
+    cols.add_css_class("prefs");
+    cols.set_homogeneous(true);
+    cols.append(&left);
+    cols.append(&right);
+    let sw = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).child(&cols).build();
+    let bin = adw::BreakpointBin::builder().width_request(300).height_request(200).child(&sw).build();
+    let narrow = adw::Breakpoint::new(adw::BreakpointCondition::parse("max-width: 860px").expect("a valid condition"));
+    narrow.add_setter(&cols, "orientation", Some(&gtk::Orientation::Vertical.to_value()));
+    narrow.add_setter(&cols, "homogeneous", Some(&false.to_value()));
+    narrow.add_setter(&cols, "margin-start", Some(&12i32.to_value()));
+    narrow.add_setter(&cols, "margin-end", Some(&12i32.to_value()));
+    cols.set_margin_start(24);
+    cols.set_margin_end(24);
+    cols.set_margin_top(12);
+    cols.set_margin_bottom(24);
+    bin.add_breakpoint(narrow);
     let toolbar = adw::ToolbarView::new();
     toolbar.add_top_bar(&adw::HeaderBar::new());
-    toolbar.set_content(Some(&page));
+    toolbar.set_content(Some(&bin));
     let nav_page = adw::NavigationPage::builder().title("Preferences").tag("preferences").child(&toolbar).build();
-    nav_page.connect_showing(move |_| refresh_servers());
+    nav_page.connect_showing({
+        let app = app.clone();
+        move |_| {
+            refresh_servers();
+            super::updates::check_if_due(&app);
+        }
+    });
     app.root_nav.push(&nav_page);
     // Dev screenshots only: STEREO_SHOTS_PREFS_SCROLL=<pixels> scrolls the page so the lower sections can be shot.
     if let Some(px) = std::env::var("STEREO_SHOTS_PREFS_SCROLL").ok().and_then(|v| v.parse::<f64>().ok()) {
-        let page = page.clone();
-        glib::timeout_add_local_once(std::time::Duration::from_millis(1500), move || {
-            fn find(w: &gtk::Widget) -> Option<gtk::ScrolledWindow> {
-                if let Ok(sw) = w.clone().downcast::<gtk::ScrolledWindow>() {
-                    return Some(sw);
-                }
-                let mut c = w.first_child();
-                while let Some(x) = c {
-                    if let Some(f) = find(&x) {
-                        return Some(f);
-                    }
-                    c = x.next_sibling();
-                }
-                None
-            }
-            if let Some(sw) = find(page.upcast_ref()) {
-                sw.vadjustment().set_value(px);
-            }
-        });
+        glib::timeout_add_local_once(std::time::Duration::from_millis(1500), move || sw.vadjustment().set_value(px));
     }
 }
 
 /// A read-only row: muted title above the value, no suffix, not activatable.
-fn info_row(title: &str, value: &str) -> adw::ActionRow {
+pub fn info_row(title: &str, value: &str) -> adw::ActionRow {
     let r = adw::ActionRow::builder().title(glib::markup_escape_text(title)).subtitle(glib::markup_escape_text(value)).subtitle_selectable(true).build();
     r.add_css_class("property");
     r
@@ -783,10 +781,17 @@ fn playback_group(app: &Rc<App>) -> adw::PreferencesGroup {
     mode_row.set_tooltip_text(Some("Uses ReplayGain tags. Album keeps an album's own balance."));
     mode_row.set_selected(replaygain::Mode::ALL.iter().position(|m| *m == app.config.borrow().replay_gain.mode).unwrap_or(0) as u32);
     let preamp = adw::SpinRow::builder()
-        .title("Preamp (dB)")
+        .title("Preamp")
         .adjustment(&gtk::Adjustment::new(app.config.borrow().replay_gain.preamp_db, replaygain::PREAMP_MIN, replaygain::PREAMP_MAX, 0.5, 1.0, 0.0))
         .digits(1)
+        .width_chars(8)
         .build();
+    // The unit stands with the value ("+2.0 dB"); a typed number works with or without it.
+    preamp.connect_output(|r| {
+        r.set_text(&preamp_text(r.value()));
+        true
+    });
+    preamp.connect_input(|r| parse_preamp(&r.text()).map(Ok));
     let clip = adw::SwitchRow::builder().title("Prevent clipping").active(app.config.borrow().replay_gain.prevent_clipping).build();
     let sync = {
         let (mode_row, preamp, clip) = (mode_row.clone(), preamp.clone(), clip.clone());
@@ -908,12 +913,11 @@ fn licences_page(app: &Rc<App>) {
 
 fn about_group(app: &Rc<App>) -> adw::PreferencesGroup {
     let g = adw::PreferencesGroup::builder().title("About").build();
-    g.add(&info_row("Version", env!("CARGO_PKG_VERSION")));
     let source = adw::ActionRow::builder().title("Source").activatable(true).build();
     source.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
     {
         let app = app.clone();
-        source.connect_activated(move |_| gtk::UriLauncher::new(SOURCE_URL).launch(Some(&app.window), gio::Cancellable::NONE, |_| {}));
+        source.connect_activated(move |_| gtk::UriLauncher::new(crate::update::SOURCE_URL).launch(Some(&app.window), gio::Cancellable::NONE, |_| {}));
     }
     g.add(&source);
     let lic = adw::ActionRow::builder().title("Licenses").activatable(true).build();
@@ -926,11 +930,28 @@ fn about_group(app: &Rc<App>) -> adw::PreferencesGroup {
     g
 }
 
-const SOURCE_URL: &str = "https://github.com/justinmdickey/stereo";
+fn preamp_text(db: f64) -> String {
+    if db.abs() < 0.05 { "0.0 dB".into() } else { format!("{db:+.1} dB") }
+}
+
+fn parse_preamp(text: &str) -> Option<f64> {
+    text.trim().trim_end_matches(|c: char| c.is_alphabetic()).trim().replace(',', ".").parse().ok()
+}
 
 #[cfg(test)]
 mod tests {
+    use super::{parse_preamp, preamp_text};
     use crate::config;
+
+    #[test]
+    fn preamp_reads_with_its_unit_and_back() {
+        assert_eq!((preamp_text(2.0).as_str(), preamp_text(-1.5).as_str(), preamp_text(0.0).as_str()), ("+2.0 dB", "-1.5 dB", "0.0 dB"));
+        for v in [2.0, -1.5, 0.0] {
+            assert_eq!(parse_preamp(&preamp_text(v)), Some(v));
+        }
+        assert_eq!(parse_preamp("3"), Some(3.0));
+        assert_eq!(parse_preamp("loud"), None);
+    }
 
     /// Preferences are presentation only: a config file written by the old Preferences page reads back unchanged.
     #[test]

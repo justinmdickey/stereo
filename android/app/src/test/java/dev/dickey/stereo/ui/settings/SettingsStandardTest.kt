@@ -124,9 +124,11 @@ class SettingsStandardTest {
         val src = File("src/main/java/dev/dickey/stereo/ui/settings/SettingsScreen.kt").readText()
         val body = src.substringAfter("private fun SettingsRoot").substringBefore("// ---- sections ----")
         val calls = Regex("""^\s+(\w+Section)\(""", RegexOption.MULTILINE).findAll(body).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("ServersSection", "PlaybackSection", "DownloadsSection", "NotificationsSection", "AppearanceSection", "AboutSection"), calls)
+        assertEquals(listOf("ServersSection", "PlaybackSection", "DownloadsSection", "NotificationsSection", "AppearanceSection", "AboutSection", "AppUpdateSection"), calls)
         val labels = Regex("""SettingsSection\("([^"]+)"\)""").findAll(src).map { it.groupValues[1] }.toList()
         assertEquals(listOf("Servers", "Playback", "Downloads", "Notifications", "Appearance", "About"), labels)
+        // One About row set, and the version only under Update.
+        assertFalse(src.substringAfter("private fun AboutSection").substringBefore("private fun AppUpdateSection").contains("Version"))
     }
 
     @Test fun `licences list the app first`() {
@@ -137,18 +139,25 @@ class SettingsStandardTest {
 
     private val info = ReleaseInfo("v0.32.0", "0.32.0", "stereo-0.32.0.apk", "https://github.com/x/y/a.apk", 1L, "https://github.com/x/y/a.apk.sha256", "")
 
-    @Test fun `update row follows the standard table`() {
-        assertEquals("Check for updates" to null, updateTitle(UpdateState.Idle) to updateSummary(UpdateState.Idle))
-        assertEquals("Checking…", updateSummary(UpdateState.Checking))
-        assertFalse(updateEnabled(UpdateState.Checking))
-        assertEquals("Up to date", updateSummary(UpdateState.UpToDate(0)))
-        assertEquals("Install 0.32.0", updateTitle(UpdateState.Available(info)))
-        assertNull(updateSummary(UpdateState.Available(info)))
-        assertEquals("Downloading…", updateSummary(UpdateState.Downloading(info, 1, 2)))
-        assertFalse(updateEnabled(UpdateState.Downloading(info, 1, 2)))
-        assertEquals("Allow installs, then tap again", updateSummary(UpdateState.NeedsInstallPermission(info)))
-        assertEquals("Confirm the install", updateSummary(UpdateState.AwaitingConfirmation(info)))
-        assertEquals("Check for updates", updateTitle(UpdateState.Failed("Couldn't check")))
-        assertTrue(updateIsError(UpdateState.Failed("Couldn't check")))
+    @Test fun `the update section follows the standard table`() {
+        fun texts(s: UpdateState) = Triple(UpdateLogic.line(s), UpdateLogic.button(s), UpdateLogic.checkLine(s))
+        assertEquals(Triple(null, null, null), texts(UpdateState.Idle))
+        assertEquals(Triple(null, null, "Checking…"), texts(UpdateState.Checking))
+        assertEquals(Triple(null, null, "Up to date"), texts(UpdateState.UpToDate(0)))
+        assertEquals(Triple(null, null, "Can't reach the update server"), texts(UpdateState.Failed("Can't reach the update server")))
+        assertEquals("0.32.0 available" to "Update", UpdateLogic.line(UpdateState.Available(info)) to UpdateLogic.button(UpdateState.Available(info)))
+        assertEquals("Downloading 0.32.0 · 37%" to null, UpdateLogic.line(UpdateState.Downloading(info, 37, 100)) to UpdateLogic.button(UpdateState.Downloading(info, 37, 100)))
+        assertEquals("Downloading 0.32.0", UpdateLogic.line(UpdateState.Downloading(info, 37, 0)))
+        assertEquals("Allow installs to continue" to "Allow", UpdateLogic.line(UpdateState.NeedsInstallPermission(info)) to UpdateLogic.button(UpdateState.NeedsInstallPermission(info)))
+        assertEquals("Installing 0.32.0…" to null, UpdateLogic.line(UpdateState.Installing(info)) to UpdateLogic.button(UpdateState.Installing(info)))
+        assertEquals("Ready to install 0.32.0" to "Install", UpdateLogic.line(UpdateState.AwaitingConfirmation(info)) to UpdateLogic.button(UpdateState.AwaitingConfirmation(info)))
+        assertEquals("Install canceled" to "Try again", UpdateLogic.line(UpdateState.Failed("Install canceled", info)) to UpdateLogic.button(UpdateState.Failed("Install canceled", info)))
+    }
+
+    @Test fun `release notes are cut to what fits`() {
+        assertEquals("Intro\n• One\n• Two", UpdateLogic.shortNotes("# Stereo 1.0\n\nIntro\n\n- One\n* Two\n\n---\nInstall steps"))
+        assertEquals("• 1\n• 2…", UpdateLogic.shortNotes("- 1\n- 2\n- 3", lines = 2))
+        assertEquals(401, UpdateLogic.shortNotes("a".repeat(900)).length)
+        assertEquals("", UpdateLogic.shortNotes(""))
     }
 }

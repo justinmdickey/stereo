@@ -34,7 +34,7 @@ Maintainers tag; do not tag or push unless asked.
 
 - A `vX.Y.Z` tag runs `.github/workflows/release.yml`: tests, a signed APK, an Arch package, then one GitHub release. The annotated tag message becomes the release notes.
 - The Android `versionName` and `versionCode` come from the tag (`versionCode = X*10000 + Y*100 + Z`) via `-PversionName` and `-PversionCode`. Never hand-edit them; `app/build.gradle.kts` only has dev defaults.
-- Do not rename the assets `stereo-<version>.apk` and `stereo-<version>.apk.sha256`, and keep releases non-prerelease: the in-app updater reads `releases/latest` and those exact files. The Arch asset is `stereo-linux-<version>-x86_64.pkg.tar.zst`.
+- Do not rename the assets `stereo-<version>.apk` and `stereo-<version>.apk.sha256`, and keep releases non-prerelease: the in-app updaters read the release list (installed apps up to 0.36.0 read `releases/latest`) and take the highest version with those exact files. The Arch asset is `stereo-linux-<version>-x86_64.pkg.tar.zst`.
 - The Linux app's version is separate: `linux/Cargo.toml`, `linux/Cargo.lock` and `linux/packaging/PKGBUILD` are bumped together by hand and `Cargo.lock` is committed, or `--locked` builds fail.
 - Signing needs the repository secrets and the original keystore. Never create, print or commit keystores, passwords or `local.properties`.
 

@@ -27,6 +27,7 @@ mod stats_api;
 mod stats_model;
 mod sync;
 mod ui;
+mod update;
 
 use adw::prelude::*;
 use gtk::gio;

@@ -38,7 +38,6 @@ import dev.dickey.stereo.ui.theme.AccentPrefs
 import dev.dickey.stereo.ui.theme.ThemeMode
 import dev.dickey.stereo.ui.theme.ThemePrefs
 import dev.dickey.stereo.ui.theme.ThemeState
-import dev.dickey.stereo.update.UpdateState
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
@@ -46,11 +45,11 @@ import kotlinx.coroutines.withTimeout
 /** Where the public source lives. */
 const val SOURCE_URL = "https://github.com/justinmdickey/stereo"
 
-private enum class Page { Root, Navidrome, Radio, Ai, Licences }
+private enum class Page { Root, Navidrome, Radio, Ai, Licenses }
 
 /**
- * Settings, to the suite standard: Servers, Playback, Downloads, Notifications, Appearance, About. Server screens and
- * Licences are pages of this screen (back goes to the root first). Everything saves at once; the only buttons are
+ * Settings, to the suite standard: Servers, Playback, Downloads, Notifications, Appearance, About, Update. Server screens and
+ * Licenses are pages of this screen (back goes to the root first). Everything saves at once; the only buttons are
  * Connect on a Server screen and the ones in dialogs.
  */
 @Composable
@@ -63,7 +62,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
         Page.Navidrome -> NavidromeScreen(toRoot)
         Page.Radio -> RadioScreen(toRoot)
         Page.Ai -> AiScreen(toRoot)
-        Page.Licences -> LicencesScreen(toRoot)
+        Page.Licenses -> LicencesScreen(toRoot)
     }
 }
 
@@ -78,6 +77,7 @@ private fun SettingsRoot(onBack: (() -> Unit)?, open: (Page) -> Unit) {
             NotificationsSection()
             AppearanceSection()
             AboutSection(open)
+            AppUpdateSection()
         }
     }
 }
@@ -148,7 +148,7 @@ private fun PlaybackSection() {
         ChoiceRow("Mobile quality", policy.mobile.label.also { version }) { picking = "mobile" }
         ChoiceRow("Loudness", st.mode.label) { picking = "loudness" }
         SliderRow(
-            "Preamp", "%+.1f dB".format(st.preampDb), st.preampDb.toFloat(), PREAMP_MIN.toFloat()..PREAMP_MAX.toFloat(),
+            "Preamp", if (st.preampDb == 0.0) "0.0 dB" else "%+.1f dB".format(st.preampDb), st.preampDb.toFloat(), PREAMP_MIN.toFloat()..PREAMP_MAX.toFloat(),
             steps = ((PREAMP_MAX - PREAMP_MIN) / 0.5).toInt() - 1, enabled = on,
         ) { prefs.settings = st.copy(preampDb = Math.round(it * 2) / 2.0) }
         ToggleRow("Prevent clipping", st.preventClipping, enabled = on) { prefs.settings = st.copy(preventClipping = it) }
@@ -230,20 +230,20 @@ private fun AppearanceSection() {
 
 @Composable
 private fun AboutSection(open: (Page) -> Unit) {
-    val container = LocalContainer.current
     val context = LocalContext.current
-    val update by container.updates.state.collectAsState()
     SettingsSection("About") {
-        InfoRow("Version", BuildConfig.VERSION_NAME)
-        if (update != UpdateState.Disabled) {
-            ActionRow(
-                updateTitle(update), updateSummary(update), secondIsError = updateIsError(update), enabled = updateEnabled(update),
-                onClick = { if (update is UpdateState.AwaitingConfirmation) container.updates.launchConfirm() else container.updates.onTap() },
-            )
-        }
         OpenRow("Source") { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, SOURCE_URL.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
-        OpenRow("Licenses") { open(Page.Licences) }
+        OpenRow("Licenses") { open(Page.Licenses) }
     }
+}
+
+/** Always last. Opening Settings looks for a new release when the last look is over six hours old. */
+@Composable
+private fun AppUpdateSection() {
+    val updates = LocalContainer.current.updates
+    val state by updates.state.collectAsState()
+    LaunchedEffect(Unit) { updates.checkIfDue() }
+    UpdateSection(state, BuildConfig.VERSION_NAME, onCheck = updates::checkNow, onAct = updates::onTap, onCancel = updates::cancelInstall)
 }
 
 // ---- server screens ----

@@ -1,5 +1,14 @@
 package dev.dickey.stereo.ui.home
 
+import dev.dickey.stereo.ui.theme.Hairline
+import dev.dickey.stereo.ui.theme.Surface
+import androidx.compose.foundation.border
+import dev.dickey.stereo.ui.components.GroupMargin
+import dev.dickey.stereo.ui.components.group
+import androidx.compose.foundation.shape.CircleShape
+import dev.dickey.stereo.ui.theme.Background
+import dev.dickey.stereo.ui.theme.AccentText
+import dev.dickey.stereo.update.offered
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -96,6 +105,7 @@ fun HomeScreen(onAlbum: (String) -> Unit, onSettings: () -> Unit, onMix: (String
     var shown by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (shown) vm.refresh() else shown = true }
 
+    val update by container.updates.state.collectAsState()
     LoadView(state, onRetry = vm::reload) { data ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
             item {
@@ -105,7 +115,7 @@ fun HomeScreen(onAlbum: (String) -> Unit, onSettings: () -> Unit, onMix: (String
                         dev.dickey.stereo.ui.components.Wordmark(Modifier.padding(top = 2.dp).height(27.dp))
                     }
                     StereoIconButton(StereoIcons.BarChart, "Stats", onStats)
-                    StereoIconButton(StereoIcons.Settings, "Settings", onSettings)
+                    SettingsButton(update.offered != null, onSettings)
                 }
             }
             item { dev.dickey.stereo.ui.stats.HomeStatsCard(onOpen = onStats, onWrapped = onWrapped) }
@@ -137,11 +147,21 @@ fun HomeScreen(onAlbum: (String) -> Unit, onSettings: () -> Unit, onMix: (String
     }
 }
 
+/** The gear; with [update] a dot in the accent colour, which TalkBack reads as "Settings, update available". */
+@Composable
+internal fun SettingsButton(update: Boolean, onClick: () -> Unit) {
+    Box {
+        StereoIconButton(StereoIcons.Settings, if (update) "Settings, update available" else "Settings", onClick)
+        // On the gear's top right corner, with a ring of the page around it.
+        if (update) Box(Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 9.dp).size(12.dp).clip(CircleShape).background(Background).padding(2.dp).clip(CircleShape).background(AccentText))
+    }
+}
+
 /** One cell of the 2x2 "jump back in" grid: a 52 dp row, cover then title. */
 @Composable
 private fun JumpBackTile(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.height(52.dp).clip(RoundedCornerShape(6.dp)).background(Raised).clickable(onClickLabel = "Open ${album.name}", onClick = onClick),
+        modifier.height(52.dp).clip(RoundedCornerShape(6.dp)).background(Surface).border(1.dp, Hairline, RoundedCornerShape(6.dp)).clickable(onClickLabel = "Open ${album.name}", onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CoverImage(album.artId, Modifier.size(52.dp), sizePx = 150, radius = 0.dp)
@@ -156,7 +176,7 @@ private fun JumpBackTile(album: Album, onClick: () -> Unit, modifier: Modifier =
 @Composable
 private fun DiscoverRow(onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp).clip(RoundedCornerShape(12.dp)).background(Raised)
+        Modifier.fillMaxWidth().padding(start = GroupMargin, end = GroupMargin, top = 24.dp).group()
             .clickable(onClickLabel = "Open Discover", onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -172,7 +192,7 @@ private fun DiscoverRow(onClick: () -> Unit) {
 @Composable
 private fun RequestsRow(active: Int, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp).clip(RoundedCornerShape(12.dp)).background(Raised)
+        Modifier.fillMaxWidth().padding(start = GroupMargin, end = GroupMargin, top = 12.dp).group()
             .clickable(onClickLabel = "Open Requests", onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

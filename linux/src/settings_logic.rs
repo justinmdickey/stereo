@@ -9,7 +9,7 @@ use crate::config::Config;
 
 /// The sections of Preferences, in the suite's fixed order. Android also has Downloads (between Playback and Notifications):
 /// the desktop app has no downloads.
-pub const SECTIONS: [&str; 5] = ["Servers", "Playback", "Notifications", "Appearance", "About"];
+pub const SECTIONS: [&str; 6] = ["Servers", "Playback", "Notifications", "Appearance", "About", "Update"];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Status {
@@ -178,7 +178,7 @@ mod tests {
 
     #[test]
     fn sections_keep_the_suite_order() {
-        assert_eq!(SECTIONS, ["Servers", "Playback", "Notifications", "Appearance", "About"]);
+        assert_eq!(SECTIONS, ["Servers", "Playback", "Notifications", "Appearance", "About", "Update"]);
     }
 
     #[test]

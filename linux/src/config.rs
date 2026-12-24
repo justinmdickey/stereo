@@ -58,6 +58,8 @@ pub struct Config {
     pub requests_last_alert: HashMap<String, i64>,
     /// Accent swatch name (Preferences > Appearance). `None` = never chosen = Gold.
     pub accent: Option<String>,
+    /// When GitHub was last asked for a newer version (Unix seconds); 0 = look again on the next start.
+    pub update_checked: i64,
     /// Theme name (Preferences > Appearance): System, Light or Dark. `None` or an unknown name = Dark.
     pub theme: Option<String>,
 }

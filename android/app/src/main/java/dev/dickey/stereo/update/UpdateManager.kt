@@ -26,7 +26,7 @@ interface ApkInstaller {
 
 /**
  * The update flow: check at most every [checkIntervalMillis] (and on demand), download, verify the sha256, hand over to the
- * installer. Every step is a state in [state]. Never installs by itself: the user taps Install, then Android asks once more.
+ * installer. Every step is a state in [state]. Never installs by itself: the user taps Update, then Android asks once more.
  */
 class UpdateManager(
     private val source: UpdateSource,
@@ -53,7 +53,7 @@ class UpdateManager(
     /** The confirm screen still has to open by itself the next time the app is in front. */
     private var autoLaunch = false
 
-    /** The automatic check when the app opens: only when the last one is over the interval old, and not for a release the user put off. */
+    /** The automatic check when the app opens: and when Settings opens: only when the last one is over the interval old. */
     fun checkIfDue() { if (enabled) check(force = false) }
 
     fun checkNow() { if (enabled) check(force = true) }
@@ -61,6 +61,7 @@ class UpdateManager(
     private fun check(force: Boolean) {
         val busy = _state.value
         if (busy is UpdateState.Checking || busy is UpdateState.Downloading || busy is UpdateState.Installing || busy is UpdateState.AwaitingConfirmation) return
+        if (!force && busy.offered != null) return // already on offer
         // first look after a process start: an install session left by a dead process can never report back
         if (!sessionsCleaned) { sessionsCleaned = true; runCatching { installer.abandonSessions() } }
         job = scope.launch {
@@ -70,12 +71,10 @@ class UpdateManager(
             _state.value = UpdateState.Checking
             try {
                 val info = source.latest()
-                prefs.setLastCheck(now)
-                _state.value = when {
-                    !Versions.isNewer(info.version, currentVersion) -> UpdateState.UpToDate(now)
-                    !force && prefs.skippedTag() == info.tag -> UpdateState.UpToDate(now)
-                    else -> UpdateState.Available(info)
-                }
+                val newer = info?.takeIf { Versions.isNewer(it.version, currentVersion) }
+                // With an update on offer the next app start looks again, so the dot is back after a restart.
+                prefs.setLastCheck(if (newer == null) now else 0L)
+                _state.value = if (newer == null) UpdateState.UpToDate(now) else UpdateState.Available(newer)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: UpdateException) {
@@ -84,18 +83,8 @@ class UpdateManager(
                 _state.value = if (force) UpdateState.Failed(e.message.orEmpty()) else before.takeIf { it !is UpdateState.Checking } ?: UpdateState.Idle
             } catch (t: Throwable) {
                 Log.w(TAG, "check failed: ${t.javaClass.simpleName}")
-                _state.value = if (force) UpdateState.Failed("Update check failed: ${t.javaClass.simpleName}") else UpdateState.Idle
+                _state.value = if (force) UpdateState.Failed(UpdateException.UNREACHABLE) else UpdateState.Idle
             }
-        }
-    }
-
-    /** "Later": hides the banner and stops the automatic check from offering this release again. */
-    fun dismiss() {
-        val s = _state.value
-        val info = (s as? UpdateState.Available)?.info ?: (s as? UpdateState.NeedsInstallPermission)?.info ?: (s as? UpdateState.Failed)?.info
-        scope.launch {
-            if (info != null) prefs.setSkippedTag(info.tag)
-            _state.value = UpdateState.Idle
         }
     }
 
@@ -131,14 +120,12 @@ class UpdateManager(
                 Log.w(TAG, "install failed: ${t.javaClass.simpleName}: ${t.message}")
                 timeoutJob?.cancel()
                 verified = null
-                _state.value = UpdateState.Failed("Update failed: ${t.message ?: t.javaClass.simpleName}", info)
+                _state.value = UpdateState.Failed(NOT_FINISHED, info)
             }
         }
     }
 
-    fun openInstallPermissionSettings() = installer.openInstallPermissionSettings()
-
-    /** What tapping the banner or the Settings row does in the current state. */
+    /** What the one button of the Update section does in the current state. */
     fun onTap() {
         when (val s = _state.value) {
             is UpdateState.Available -> install()
@@ -157,7 +144,7 @@ class UpdateManager(
             if ((_state.value as? UpdateState.Installing)?.info == info) {
                 Log.w(TAG, "no installer status after ${installTimeoutMillis / 1000}s")
                 runCatching { installer.abandonSessions() }
-                _state.value = UpdateState.Failed("Android did not respond to the install. Try again", info)
+                _state.value = UpdateState.Failed("Android did not respond. Try again", info)
             }
         }
     }
@@ -185,7 +172,7 @@ class UpdateManager(
         }
     }
 
-    /** Opens the held confirm screen ("Install now"). */
+    /** Opens the held confirm screen ("Install"). */
     fun launchConfirm() {
         val launch = pendingConfirm ?: return
         installer.clearConfirmNotification()
@@ -193,12 +180,14 @@ class UpdateManager(
             Log.w(TAG, "confirm launch failed: ${it.javaClass.simpleName}")
             val info = (_state.value as? UpdateState.AwaitingConfirmation)?.info
             clearPending()
-            _state.value = UpdateState.Failed("Could not open the installer: ${it.javaClass.simpleName}", info)
+            _state.value = UpdateState.Failed(NOT_FINISHED, info)
         }
     }
 
     fun onAppForeground() {
         foreground = true
+        // Back from Android's settings page with installs allowed: go on without another tap.
+        if (_state.value is UpdateState.NeedsInstallPermission && installer.canInstall()) install()
         if (autoLaunch && _state.value is UpdateState.AwaitingConfirmation) { autoLaunch = false; launchConfirm() }
     }
 
@@ -228,8 +217,11 @@ class UpdateManager(
         if (info == null) return
         timeoutJob?.cancel()
         clearPending()
-        if (!success) _state.value = UpdateState.Failed(message ?: "The installer did not finish", info)
+        if (!success) _state.value = UpdateState.Failed(message?.takeIf { it.isNotBlank() } ?: NOT_FINISHED, info)
     }
 
-    private companion object { const val TAG = "StereoUpdate" }
+    private companion object {
+        const val TAG = "StereoUpdate"
+        const val NOT_FINISHED = "The install did not finish"
+    }
 }
