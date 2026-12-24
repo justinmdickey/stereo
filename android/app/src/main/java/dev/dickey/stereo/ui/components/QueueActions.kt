@@ -93,7 +93,7 @@ class QueueActions(private val container: AppContainer, private val context: Con
         val n = items.size
         Toast.makeText(
             context,
-            (if (on) "Added $n $noun${if (n == 1) "" else "s"} to favourites" else "Removed $n $noun${if (n == 1) "" else "s"} from favourites"),
+            (if (on) "Added $n $noun${if (n == 1) "" else "s"} to favorites" else "Removed $n $noun${if (n == 1) "" else "s"} from favorites"),
             Toast.LENGTH_SHORT,
         ).show()
         container.uiScope.launch {

@@ -119,7 +119,7 @@ pub fn install(app: &Rc<App>) -> gtk::Revealer {
         row.append(&b);
     }
     // Favourite uses the same heart as the song rows, not a star.
-    let fav = super::widgets::heart_button("Favourite");
+    let fav = super::widgets::heart_button("Favorite");
     {
         let app = app.clone();
         fav.connect_clicked(move |_| {
@@ -309,9 +309,9 @@ fn favourite(app: &Rc<App>, picked: Picked) {
 fn favourite_message(n: usize, noun: &str, on: bool) -> String {
     let plural = if n == 1 { "" } else { "s" };
     if on {
-        format!("Added {n} {noun}{plural} to favourites")
+        format!("Added {n} {noun}{plural} to favorites")
     } else {
-        format!("Removed {n} {noun}{plural} from favourites")
+        format!("Removed {n} {noun}{plural} from favorites")
     }
 }
 
@@ -337,7 +337,7 @@ fn star_ids(app: &Rc<App>, items: Vec<(String, bool)>, noun: &'static str, album
             for id in &todo {
                 app.starred.borrow_mut().insert(id.clone(), !on);
             }
-            app.toast(&format!("Couldn't update the favourite: {e}"));
+            app.toast(&format!("Couldn't update the favorite: {e}"));
         }
     });
 }
@@ -412,7 +412,7 @@ fn entity_menu(app: &Rc<App>, picked: Picked, on: bool, go_to: Option<String>) -
     }
     {
         let (app, picked) = (app.clone(), picked);
-        items.push((if on { "Remove from favourites" } else { "Add to favourites" }.into(), Rc::new(move || run(&app, picked.clone(), Action::Favourite))));
+        items.push((if on { "Remove from favorites" } else { "Add to favorites" }.into(), Rc::new(move || run(&app, picked.clone(), Action::Favourite))));
     }
     if let Some(id) = go_to {
         let app = app.clone();
@@ -490,7 +490,7 @@ mod tests {
 
     #[test]
     fn favourite_wording_counts() {
-        assert_eq!(favourite_message(1, "album", true), "Added 1 album to favourites");
-        assert_eq!(favourite_message(3, "artist", false), "Removed 3 artists from favourites");
+        assert_eq!(favourite_message(1, "album", true), "Added 1 album to favorites");
+        assert_eq!(favourite_message(3, "artist", false), "Removed 3 artists from favorites");
     }
 }

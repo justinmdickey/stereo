@@ -1008,7 +1008,7 @@ fn heart_column(app: &Rc<App>) -> gtk::ColumnViewColumn {
         {
             let app = app.clone();
             move |state: &CellState<Track>| {
-                let b = heart_button("Favourite");
+                let b = heart_button("Favorite");
                 b.add_css_class("heart");
                 b.set_valign(gtk::Align::Center);
                 b.set_halign(gtk::Align::Center);

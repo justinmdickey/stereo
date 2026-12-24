@@ -495,7 +495,7 @@ pub fn build(app: &Rc<App>, on_close: impl Fn() + 'static) -> Panel {
     texts.append(&title);
     texts.append(&sub);
     meta.append(&texts);
-    let star = heart_button("Favourite");
+    let star = heart_button("Favorite");
     star.remove_css_class("flat");
     star.add_css_class("circular");
     star.set_valign(gtk::Align::Center);

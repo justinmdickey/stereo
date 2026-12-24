@@ -212,7 +212,7 @@ fn render_album(app: &Rc<App>, album: Album) -> gtk::Widget {
         shuffle.connect_clicked(move |_| app.player.play_shuffled(t.clone(), src.clone()));
     }
     let starred = Rc::new(std::cell::Cell::new(album.starred.is_some()));
-    let heart = heart_button("Favourite album");
+    let heart = heart_button("Favorite album");
     heart.remove_css_class("flat");
     heart.add_css_class("circular");
     set_heart(&heart, starred.get());
@@ -226,7 +226,7 @@ fn render_album(app: &Rc<App>, album: Album) -> gtk::Widget {
             let client = app.client();
             glib::spawn_future_local(async move {
                 if let Err(e) = rt::net(async move { client.star_album(&id, on).await }).await {
-                    app.toast(&format!("Couldn't update the favourite: {e}"));
+                    app.toast(&format!("Couldn't update the favorite: {e}"));
                     set_heart(&b, false);
                 }
             });
@@ -263,7 +263,7 @@ fn render_album(app: &Rc<App>, album: Album) -> gtk::Widget {
             let (a, t) = (app.clone(), tracks.clone());
             items.push(("Add to playlist…".into(), Rc::new(move || super::playlists::add_to_playlist_dialog(&a, t.iter().map(|t| t.id.clone()).collect()))));
             let (heart, on) = (heart.clone(), starred.get());
-            items.push((if on { "Remove from favourites" } else { "Add to favourites" }.into(), Rc::new(move || heart.emit_clicked())));
+            items.push((if on { "Remove from favorites" } else { "Add to favorites" }.into(), Rc::new(move || heart.emit_clicked())));
             if let Some(id) = album.artist_id.clone() {
                 let a = app.clone();
                 items.push(("Go to artist".into(), Rc::new(move || a.go_artist(&id))));

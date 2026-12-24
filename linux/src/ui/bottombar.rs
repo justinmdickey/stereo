@@ -145,7 +145,7 @@ fn full(app: &Rc<App>) -> (gtk::Box, gtk::DrawingArea, gtk::Box, gtk::ToggleButt
     title.set_width_chars(1);
     title.set_valign(gtk::Align::Center);
     a.append(&title);
-    let star = heart_button("Favourite");
+    let star = heart_button("Favorite");
     star.add_css_class("bar-btn");
     star.set_valign(gtk::Align::Center);
     {

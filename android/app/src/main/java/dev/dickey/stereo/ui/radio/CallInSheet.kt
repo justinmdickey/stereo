@@ -50,7 +50,7 @@ import dev.dickey.stereo.ui.theme.TextMuted
 import dev.dickey.stereo.ui.theme.TextPrimary
 
 /** Quick request chips from the mockup; tapping one calls in with its label. */
-private val quickRequests = listOf("More like this", "Less like this", "Pick it up", "Slow it down", "Surprise me", "Only favourites")
+private val quickRequests = listOf("More like this", "Less like this", "Pick it up", "Slow it down", "Surprise me", "Only favorites")
 
 /** The on-air chat bubble background (station side). */
 private val StationBubble: Color @Composable get() = Raised

@@ -391,7 +391,7 @@ pub fn genre_info(genre: &str) -> MixInfo {
     MixInfo {
         id: format!("genre:{genre}"),
         name: format!("{genre} mix"),
-        description: format!("A blend of {genre} from your library, with some of your own favourites."),
+        description: format!("A blend of {genre} from your library, with some of your own favorites."),
         swatch: swatch_for_key(genre),
         icon: Some(MixIcon::Genre),
         number: None,

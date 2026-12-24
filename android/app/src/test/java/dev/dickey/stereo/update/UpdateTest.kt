@@ -358,9 +358,9 @@ class UpdateManagerTest {
         val m = manager(FakeSource(info("0.2.0")), inst = inst)
         installing(m)
         m.onConfirmationNeeded({}, {})
-        m.onInstallStatus(false, "Install cancelled")
+        m.onInstallStatus(false, "Install canceled")
         val f = m.state.value as UpdateState.Failed
-        assertEquals("Install cancelled", f.message); assertNotNull(f.info)
+        assertEquals("Install canceled", f.message); assertNotNull(f.info)
         m.onTap(); runCurrent()
         assertEquals(2, inst.installed.size)
     }
@@ -369,7 +369,7 @@ class UpdateManagerTest {
         val m = manager(FakeSource(info("0.2.0")))
         installing(m)
         m.cancelInstall()
-        m.onInstallStatus(false, "Install cancelled")
+        m.onInstallStatus(false, "Install canceled")
         assertTrue(m.state.value is UpdateState.Available)
     }
 

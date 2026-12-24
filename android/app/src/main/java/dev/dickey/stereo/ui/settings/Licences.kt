@@ -26,7 +26,7 @@ object Licences {
 @Composable
 fun LicencesScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        SettingsHeader("Licences", onBack)
+        SettingsHeader("Licenses", onBack)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             SettingsSection("Open source") {
                 Licences.ALL.forEach { InfoRow(it.name, it.licence) }

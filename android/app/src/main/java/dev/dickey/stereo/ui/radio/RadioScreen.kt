@@ -136,7 +136,7 @@ private fun StartScreen(container: AppContainer, loading: Boolean, error: String
             placeholder = { Text("An artist, a genre, or a mood") }, modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            "Name an artist and you'll hear them plus artists like them. Leave it empty for a mix of your favourites.",
+            "Name an artist and you'll hear them plus artists like them. Leave it empty for a mix of your favorites.",
             fontSize = 14.sp, color = TextMuted, lineHeight = 20.sp, modifier = Modifier.padding(top = 6.dp),
         )
         Spacer(Modifier.height(16.dp))

@@ -134,7 +134,7 @@ fun SelectionBar(selection: SongSelection, allIds: List<String> = emptyList(), s
         favourite = run {
             val byId = songs.associateBy { it.id }
             val states = selection.ids.map { id -> StarState.isStarred(id, byId[id]?.starred != null) }
-            (if (shouldStar(states)) "Add to favourites" else "Remove from favourites") to {
+            (if (shouldStar(states)) "Add to favorites" else "Remove from favorites") to {
                 queue.favourite(StarKind.Song, selection.ids.map { id -> id to StarState.isStarred(id, byId[id]?.starred != null) })
             }
         },
@@ -257,7 +257,7 @@ fun AddAllMenu(
                 val (kind, id, listed) = favourite
                 val on = StarState.isStarred(id, listed)
                 DropdownMenuItem(
-                    text = { Text(if (on) "Remove from favourites" else "Add to favourites") },
+                    text = { Text(if (on) "Remove from favorites" else "Add to favorites") },
                     onClick = { onDismiss(); queue.favourite(kind, listOf(id to on)) },
                 )
             }

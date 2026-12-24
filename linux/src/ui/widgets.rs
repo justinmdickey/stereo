@@ -266,7 +266,7 @@ pub fn track_menu_items(app: &Rc<App>, t: &Track) -> Vec<(String, Rc<dyn Fn()>)>
     }
     {
         let (a, id, on) = (app.clone(), t.id.clone(), app.is_starred(t));
-        items.push((if on { "Remove from favourites" } else { "Add to favourites" }.into(), Rc::new(move || a.set_starred(&id, !on))));
+        items.push((if on { "Remove from favorites" } else { "Add to favorites" }.into(), Rc::new(move || a.set_starred(&id, !on))));
     }
     if let Some(id) = t.album_id.clone() {
         let a = app.clone();

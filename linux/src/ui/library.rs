@@ -184,7 +184,7 @@ fn albums_view(app: &Rc<App>) -> gtk::Widget {
     let col = vbox(0);
     let (head, count) = heading("Albums");
 
-    let (show_box, show_dd) = labelled_dropdown("Show", &["All", "Favourites"]);
+    let (show_box, show_dd) = labelled_dropdown("Show", &["All", "Favorites"]);
     let sort_names: Vec<&str> = SORTS.iter().map(|s| s.0).collect();
     let (sort_box, sort_dd) = labelled_dropdown("Sort", &sort_names);
     let mode = mode_toggle(app, "albums", &GRID_LIST);
@@ -272,7 +272,7 @@ fn albums_view(app: &Rc<App>) -> gtk::Widget {
                         lists::push_items(&store, albums);
                         offset.set(offset.get() + n);
                         more.set(n == PAGE && kind != "random");
-                        status.set_text(if store.n_items() == 0 { if kind == "starred" { "No favourite albums yet." } else { "No albums." } } else { "" });
+                        status.set_text(if store.n_items() == 0 { if kind == "starred" { "No favorite albums yet." } else { "No albums." } } else { "" });
                     }
                     Err(e) => status.set_text(&format!("Couldn't load albums: {e}")),
                 }

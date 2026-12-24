@@ -138,7 +138,7 @@ impl App {
             if let Err(e) = rt::net(async move { client.star(&id2, on).await }).await {
                 app.starred.borrow_mut().insert(id.clone(), !on);
                 app.player.set_starred(&id, !on);
-                app.toast(&format!("Couldn't update the favourite: {e}"));
+                app.toast(&format!("Couldn't update the favorite: {e}"));
             }
         });
     }

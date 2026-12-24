@@ -173,7 +173,7 @@ pub fn install_actions(app: &Rc<App>, gapp: &adw::Application) {
                 if let Some(t) = p.current().filter(|t| !t.is_dj()) {
                     let on = !app.is_starred(&t);
                     app.set_starred(&t.id, on);
-                    app.toast(if on { "Added to favourites" } else { "Removed from favourites" });
+                    app.toast(if on { "Added to favorites" } else { "Removed from favorites" });
                 }
             } else {
                 return glib::Propagation::Proceed;
@@ -215,7 +215,7 @@ fn shortcuts(app: &Rc<App>) {
             ("<shift>Left", "Back 5 seconds"),
             ("<primary>Up", "Volume up"),
             ("<primary>Down", "Volume down"),
-            ("<primary>l", "Favourite the current song"),
+            ("<primary>l", "Favorite the current song"),
             ("<primary><shift>l", "Lyrics tab, or the full lyrics view"),
             ("<primary>m", "Open the mini player"),
         ],
@@ -903,7 +903,7 @@ fn licences_page(app: &Rc<App>) {
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&adw::HeaderBar::new());
     tv.set_content(Some(&page));
-    push(app, &adw::NavigationPage::builder().title("Licences").child(&tv).build());
+    push(app, &adw::NavigationPage::builder().title("Licenses").child(&tv).build());
 }
 
 fn about_group(app: &Rc<App>) -> adw::PreferencesGroup {
@@ -916,7 +916,7 @@ fn about_group(app: &Rc<App>) -> adw::PreferencesGroup {
         source.connect_activated(move |_| gtk::UriLauncher::new(SOURCE_URL).launch(Some(&app.window), gio::Cancellable::NONE, |_| {}));
     }
     g.add(&source);
-    let lic = adw::ActionRow::builder().title("Licences").activatable(true).build();
+    let lic = adw::ActionRow::builder().title("Licenses").activatable(true).build();
     lic.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
     {
         let app = app.clone();

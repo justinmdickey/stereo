@@ -402,7 +402,7 @@ fun NowPlayingScreen(onClose: () -> Unit, onAlbum: (String) -> Unit = {}, onArti
                     }
                     if (!isDj) StereoIconButton(
                         if (s.starred) StereoIcons.HeartFilled else StereoIcons.Heart,
-                        if (s.starred) "Remove favourite" else "Favourite",
+                        if (s.starred) "Remove favorite" else "Favorite",
                         onClick = {
                             val id = s.mediaId ?: return@StereoIconButton
                             val want = !s.starred

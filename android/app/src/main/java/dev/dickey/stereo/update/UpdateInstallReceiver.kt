@@ -29,7 +29,7 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                     notify = { UpdateNotifier.postReady(context, confirm) },
                 )
             }
-            PackageInstaller.STATUS_FAILURE_ABORTED -> updates?.onInstallStatus(false, "Install cancelled")
+            PackageInstaller.STATUS_FAILURE_ABORTED -> updates?.onInstallStatus(false, "Install canceled")
             PackageInstaller.STATUS_SUCCESS -> updates?.onInstallStatus(true, message)
             else -> updates?.onInstallStatus(false, message ?: "Installer status $status")
         }

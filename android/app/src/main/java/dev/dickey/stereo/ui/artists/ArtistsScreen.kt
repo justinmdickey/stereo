@@ -183,7 +183,7 @@ fun ArtistsScreen(onArtist: (String) -> Unit, showTitle: Boolean = true) {
                 onPlay = { shuffle -> val ids = picked.toList(); picked.clear(); queue.playFetched(shuffle) { SongIds.artistsSongs(container.requireClient(), ids) } },
                 onQueue = { next -> val ids = picked.toList(); picked.clear(); queue.fetched(next) { SongIds.artistsSongs(container.requireClient(), ids) } },
                 onPlaylist = { addingPicked = true },
-                favourite = (if (shouldStar(states)) "Add to favourites" else "Remove from favourites") to {
+                favourite = (if (shouldStar(states)) "Add to favorites" else "Remove from favorites") to {
                     queue.favourite(StarKind.Artist, picked.toList().map { it to StarState.isStarred(it, byId[it]?.starred != null) })
                 },
             )
@@ -513,7 +513,7 @@ fun ArtistScreen(artistId: String, onAlbum: (String) -> Unit) {
                 onPlay = { shuffle -> queue.playFetched(shuffle) { SongIds.albumsSongs(container.requireClient(), ids) }; stop() },
                 onQueue = { next -> queue.fetched(next) { SongIds.albumsSongs(container.requireClient(), ids) }; stop() },
                 onPlaylist = { adding = true },
-                favourite = (if (shouldStar(states)) "Add to favourites" else "Remove from favourites") to {
+                favourite = (if (shouldStar(states)) "Add to favorites" else "Remove from favorites") to {
                     queue.favourite(StarKind.Album, ids.zip(states))
                 },
             )

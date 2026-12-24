@@ -242,7 +242,7 @@ private fun AboutSection(open: (Page) -> Unit) {
             )
         }
         OpenRow("Source") { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, SOURCE_URL.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
-        OpenRow("Licences") { open(Page.Licences) }
+        OpenRow("Licenses") { open(Page.Licences) }
     }
 }
 

@@ -506,7 +506,7 @@ fn render_on_air(app: &Rc<App>, radio: &Rc<RadioSession>, st: &RadioState) -> gt
     inner.set_margin_start(14);
     inner.set_margin_end(14);
     inner.append(&label("TONIGHT'S VIBE", &["muted", "caption-heading"]));
-    let v = label(st.vibe.as_deref().unwrap_or("Your favourites"), &["title-3"]);
+    let v = label(st.vibe.as_deref().unwrap_or("Your favorites"), &["title-3"]);
     v.set_wrap(true);
     inner.append(&v);
     if let Some(rules) = &st.rules {

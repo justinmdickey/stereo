@@ -211,7 +211,7 @@ class MixRepository(
         )
 
         fun genreInfo(genre: String) = MixInfo(
-            id = "genre:$genre", name = "$genre mix", description = "A blend of $genre from your library, with some of your own favourites.",
+            id = "genre:$genre", name = "$genre mix", description = "A blend of $genre from your library, with some of your own favorites.",
             swatch = Swatches.forKey(genre), icon = MixIcon.GENRE, tag = genre,
         )
 
