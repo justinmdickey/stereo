@@ -26,7 +26,7 @@ import androidx.compose.material3.OutlinedTextField
 import dev.dickey.stereo.ui.components.StereoSwitch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import dev.dickey.stereo.ui.components.QuietButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -116,7 +116,7 @@ private fun PromptScreen(vm: AiPlaylistViewModel, onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(color = AccentText, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                 Text("Building your playlist...", modifier = Modifier.padding(start = 12.dp).weight(1f))
-                TextButton(onClick = vm::cancel) { Text("Cancel", color = TextSecondary) }
+                QuietButton(onClick = vm::cancel) { Text("Cancel", color = TextSecondary) }
             }
         } else {
             Button(
@@ -167,7 +167,7 @@ private fun DraftScreen(vm: AiPlaylistViewModel, onSaved: (String) -> Unit) {
             StereoIconButton(StereoIcons.Back, "Back to prompt", vm::discardDraft)
             Text("Draft", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f).padding(start = 4.dp))
             StereoIconButton(StereoIcons.Refresh, "Regenerate", { if (vm.edited) confirmRegen = true else regenerate() })
-            TextButton(onClick = ::save, enabled = !vm.saving && songs.isNotEmpty() && vm.name.isNotBlank()) { Text("Save", color = AccentText) }
+            QuietButton(onClick = ::save, enabled = !vm.saving && songs.isNotEmpty() && vm.name.isNotBlank()) { Text("Save", color = AccentText) }
         }
         OutlinedTextField(
             vm.name, { vm.name = it }, singleLine = true, label = { Text("Name") },
@@ -183,7 +183,7 @@ private fun DraftScreen(vm: AiPlaylistViewModel, onSaved: (String) -> Unit) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(color = AccentText, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                 Text("Building your playlist...", modifier = Modifier.padding(start = 12.dp).weight(1f))
-                TextButton(onClick = vm::cancel) { Text("Cancel", color = TextSecondary) }
+                QuietButton(onClick = vm::cancel) { Text("Cancel", color = TextSecondary) }
             }
         }
         if (songs.isEmpty()) {
@@ -214,8 +214,8 @@ private fun DraftScreen(vm: AiPlaylistViewModel, onSaved: (String) -> Unit) {
             onDismissRequest = { confirmRegen = false }, containerColor = Raised,
             title = { Text("Regenerate?") },
             text = { Text("Your changes to this draft will be replaced.", color = TextSecondary) },
-            confirmButton = { TextButton(onClick = { confirmRegen = false; regenerate() }) { Text("Regenerate", color = AccentText) } },
-            dismissButton = { TextButton(onClick = { confirmRegen = false }) { Text("Cancel", color = TextSecondary) } },
+            confirmButton = { QuietButton(onClick = { confirmRegen = false; regenerate() }) { Text("Regenerate", color = AccentText) } },
+            dismissButton = { QuietButton(onClick = { confirmRegen = false }) { Text("Cancel", color = TextSecondary) } },
         )
     }
 }

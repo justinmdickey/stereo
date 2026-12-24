@@ -20,7 +20,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import dev.dickey.stereo.ui.components.QuietButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -387,7 +387,7 @@ private fun MapCanvas(graph: GenreMap.Graph, onGenre: (String) -> Unit, modifier
                 drawText(layouts[k], topLeft = Offset(lx.toFloat(), ly.toFloat()), alpha = cands[k].alpha)
             }
         }
-        TextButton(onClick = { selected = null; flyTo(1.0, 0.0, 0.0) }, modifier = Modifier.align(Alignment.TopEnd).heightIn(min = 44.dp)) {
+        QuietButton(onClick = { selected = null; flyTo(1.0, 0.0, 0.0) }, modifier = Modifier.align(Alignment.TopEnd).heightIn(min = 44.dp)) {
             Text("Fit", color = AccentText, fontSize = 13.sp)
         }
         val sel = selected

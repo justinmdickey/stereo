@@ -36,7 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import dev.dickey.stereo.ui.components.QuietButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -129,8 +129,8 @@ private fun DeletePlaylistDialog(name: String, onDismiss: () -> Unit, onConfirm:
         containerColor = Raised,
         title = { Text("Delete “$name”?") },
         text = { Text("This removes it from Navidrome for every app. The songs stay in your library.", color = TextSecondary) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("Delete", color = AccentText) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) } },
+        confirmButton = { QuietButton(onClick = onConfirm) { Text("Delete", color = AccentText) } },
+        dismissButton = { QuietButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) } },
     )
 }
 
@@ -360,8 +360,8 @@ fun NameDialog(title: String, initial: String, confirm: String, onDismiss: () ->
         containerColor = Raised,
         title = { Text(title) },
         text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Name") }) },
-        confirmButton = { TextButton(onClick = { onConfirm(name.trim()) }, enabled = name.isNotBlank()) { Text(confirm, color = AccentText) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) } },
+        confirmButton = { QuietButton(onClick = { onConfirm(name.trim()) }, enabled = name.isNotBlank()) { Text(confirm, color = AccentText) } },
+        dismissButton = { QuietButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) } },
     )
 }
 
@@ -431,6 +431,6 @@ fun AddToPlaylistDialog(label: String, onDismiss: () -> Unit, songIds: suspend (
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) } },
+        dismissButton = { QuietButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) } },
     )
 }

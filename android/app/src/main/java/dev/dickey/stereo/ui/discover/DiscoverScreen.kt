@@ -45,7 +45,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import dev.dickey.stereo.ui.components.QuietButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -132,7 +132,7 @@ fun DiscoverScreen(onBack: () -> Unit, onRequests: () -> Unit = {}) {
                 }
                 // Undo for Not interested.
                 item(key = "hidden-link") {
-                    TextButton(
+                    QuietButton(
                         onClick = { vm.loadHidden(api) },
                         modifier = Modifier.padding(start = 8.dp, top = 12.dp).semantics { contentDescription = "Hidden suggestions" },
                     ) { Text(if (vm.hiddenCount > 0) "Hidden suggestions (${vm.hiddenCount})" else "Hidden suggestions", color = TextSecondary) }
@@ -155,14 +155,14 @@ fun DiscoverScreen(onBack: () -> Unit, onRequests: () -> Unit = {}) {
                                 Text(h.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(h.line, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                             }
-                            TextButton(onClick = { vm.unhide(api, h) }, modifier = Modifier.semantics { contentDescription = "Show ${h.name} again" }) {
+                            QuietButton(onClick = { vm.unhide(api, h) }, modifier = Modifier.semantics { contentDescription = "Show ${h.name} again" }) {
                                 Text("Show again", color = AccentText)
                             }
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { vm.hidden = null }) { Text("Close", color = AccentText) } },
+            confirmButton = { QuietButton(onClick = { vm.hidden = null }) { Text("Close", color = AccentText) } },
         )
     }
 }

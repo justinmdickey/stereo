@@ -1,5 +1,6 @@
 package dev.dickey.stereo.ui.stats
 
+import dev.dickey.stereo.ui.components.LineButton
 import androidx.compose.ui.draw.alpha
 import dev.dickey.stereo.ui.components.Chevron
 import dev.dickey.stereo.ui.components.group
@@ -68,10 +69,7 @@ fun SectionHeader(title: String, onSeeAll: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
         if (onSeeAll != null) {
-            Text(
-                "See all", color = TextSecondary, fontSize = 13.sp,
-                modifier = Modifier.heightIn(min = 44.dp).clickable(onClickLabel = "See all $title", onClick = onSeeAll).padding(horizontal = 4.dp, vertical = 12.dp),
-            )
+            LineButton("See all", onSeeAll, Modifier.semantics { contentDescription = "See all $title" })
         }
     }
 }

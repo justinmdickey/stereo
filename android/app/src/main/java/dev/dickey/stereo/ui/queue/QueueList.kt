@@ -31,7 +31,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import dev.dickey.stereo.ui.components.QuietButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -155,7 +155,7 @@ fun QueueList(modifier: Modifier = Modifier, nested: androidx.compose.ui.input.n
                         Row(Modifier.fillMaxWidth().height(44.dp).padding(end = 0.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(QueueOps.summary(items.size, items.sumOf { (it.entry.durationSec ?: 0).toLong() }), fontSize = 14.sp, color = TextMuted, modifier = Modifier.weight(1f))
                             if (editable && upcoming.isNotEmpty()) {
-                                TextButton(onClick = {
+                                QuietButton(onClick = {
                                     val removed = playback.clearUpcoming()
                                     if (removed.isNotEmpty()) showUndo(QueueOps.clearedMessage(removed.size)) { playback.restoreUpcoming(removed) }
                                 }) { Text("Clear", color = AccentText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }

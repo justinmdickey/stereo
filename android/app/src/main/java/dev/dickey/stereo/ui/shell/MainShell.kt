@@ -40,7 +40,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import dev.dickey.stereo.ui.components.QuietButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -418,8 +418,8 @@ private fun ResumeBanner() {
             "Continue from ${o.from}: ${o.title} · ${TimeFormat.clock(o.positionMs)}",
             Modifier.weight(1f).padding(vertical = 10.dp), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
         )
-        TextButton(onClick = playback::resumeOffered) { Text("Resume", color = AccentText) }
-        TextButton(onClick = playback::dismissOffer) { Text("Dismiss", color = TextSecondary) }
+        QuietButton(onClick = playback::resumeOffered) { Text("Resume", color = AccentText) }
+        QuietButton(onClick = playback::dismissOffer) { Text("Dismiss", color = TextSecondary) }
     }
 }
 

@@ -1,5 +1,9 @@
 package dev.dickey.stereo.ui.components
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonColors
 import androidx.compose.ui.unit.constrainWidth
 import dev.dickey.stereo.ui.theme.StereoIcons
 import dev.dickey.stereo.ui.theme.TextMuted
@@ -103,6 +107,13 @@ fun Modifier.groupRowIn(inset: Dp, index: Int, count: Int): Modifier = layout { 
 @Composable
 fun LineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) =
     OutlinedButton(onClick, modifier, border = BorderStroke(1.dp, Track)) { Text(text, color = AccentText) }
+
+/** The quiet button of a dialog or a bar (Cancel, Close, Save): an outline, so it reads as a button; its text says its colour. */
+@Composable
+fun QuietButton(
+    onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+    colors: ButtonColors = ButtonDefaults.outlinedButtonColors(), content: @Composable RowScope.() -> Unit,
+) = OutlinedButton(onClick, modifier, enabled, colors = colors, border = BorderStroke(1.dp, Track), contentPadding = PaddingValues(horizontal = 16.dp), content = content)
 
 /** The mark of a row that opens a page. */
 @Composable

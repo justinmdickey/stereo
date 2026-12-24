@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import dev.dickey.stereo.ui.components.QuietButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,7 +107,7 @@ fun UpdateSection(state: UpdateState, version: String, onCheck: () -> Unit, onAc
                 UpdateLogic.button(state)?.let { label ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         PillButton(label, wide = false, onClick = onAct)
-                        if (state is UpdateState.AwaitingConfirmation) TextButton(onClick = onCancel) { Text("Cancel", color = TextSecondary, fontSize = 14.sp) }
+                        if (state is UpdateState.AwaitingConfirmation) QuietButton(onClick = onCancel) { Text("Cancel", color = TextSecondary, fontSize = 14.sp) }
                     }
                 }
             }

@@ -31,7 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import dev.dickey.stereo.ui.components.QuietButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -183,7 +183,7 @@ private fun Message(icon: androidx.compose.ui.graphics.vector.ImageVector, text:
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(icon, contentDescription = null, tint = TextMuted, modifier = Modifier.size(40.dp))
         Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
-        if (onRetry != null) TextButton(onClick = onRetry, modifier = Modifier.padding(top = 8.dp), colors = ButtonDefaults.textButtonColors(contentColor = AccentText)) {
+        if (onRetry != null) QuietButton(onClick = onRetry, modifier = Modifier.padding(top = 8.dp), colors = ButtonDefaults.textButtonColors(contentColor = AccentText)) {
             Text("Try again", style = MaterialTheme.typography.labelLarge)
         }
         if (credit) Credit(Modifier.padding(top = 16.dp))

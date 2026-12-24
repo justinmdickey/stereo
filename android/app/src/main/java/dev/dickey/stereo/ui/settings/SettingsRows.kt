@@ -30,7 +30,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import dev.dickey.stereo.ui.components.QuietButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -273,7 +273,7 @@ fun <T> PickerDialog(title: String, options: List<T>, selected: T, label: (T) ->
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) } },
+        confirmButton = { QuietButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) } },
     )
 }
 
@@ -293,11 +293,11 @@ fun EditDialog(
                 SettingsField(text, { text = it }, label, placeholder = placeholder, secret = secret)
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(text); onDismiss() }, enabled = text.isNotBlank()) { Text("Save", color = AccentText) } },
+        confirmButton = { QuietButton(onClick = { onSave(text); onDismiss() }, enabled = text.isNotBlank()) { Text("Save", color = AccentText) } },
         dismissButton = {
-            Row {
-                if (remove != null) TextButton(onClick = { remove(); onDismiss() }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
-                TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (remove != null) QuietButton(onClick = { remove(); onDismiss() }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                QuietButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) }
             }
         },
     )
@@ -309,8 +309,8 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () ->
     AlertDialog(
         onDismissRequest = onDismiss, containerColor = Raised, shape = RoundedCornerShape(12.dp),
         title = { Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold) }, text = { Text(text, color = TextSecondary, fontSize = 14.sp) },
-        confirmButton = { TextButton(onClick = { onDismiss(); onConfirm() }) { Text(confirm, color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) } },
+        confirmButton = { QuietButton(onClick = { onDismiss(); onConfirm() }) { Text(confirm, color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { QuietButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) } },
     )
 }
 

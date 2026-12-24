@@ -15,7 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import dev.dickey.stereo.ui.components.QuietButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -95,7 +95,7 @@ fun RangeSheet(ui: StatsUi, onDismiss: () -> Unit, onPick: (RangeChoice) -> Unit
         DatePickerDialog(
             onDismissRequest = { editing = null },
             confirmButton = {
-                TextButton(onClick = {
+                QuietButton(onClick = {
                     state.selectedDateMillis?.let { ms ->
                         val d = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
                         if (which == "from") from = d else to = d
@@ -103,7 +103,7 @@ fun RangeSheet(ui: StatsUi, onDismiss: () -> Unit, onPick: (RangeChoice) -> Unit
                     editing = null
                 }) { Text("OK") }
             },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel", color = TextMuted) } },
+            dismissButton = { QuietButton(onClick = { editing = null }) { Text("Cancel", color = TextMuted) } },
         ) { DatePicker(state) }
     }
 }
