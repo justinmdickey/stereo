@@ -728,10 +728,10 @@ impl Page {
                 lines.push(("Longest streak".into(), format!("{} days{span}", s.streaks.longest)));
             }
             if let Some(d) = &s.records.biggest_day {
-                lines.push(("Biggest day".into(), format!("{} on {}", fmt_minutes(d.minutes), Day::parse(&d.day).map(short_date).unwrap_or_default())));
+                lines.push(("Biggest day".into(), format!("{}, {}", fmt_minutes(d.minutes), Day::parse(&d.day).map(short_date).unwrap_or_default())));
             }
             if let Some(d) = &s.records.most_plays_day {
-                lines.push(("Most plays in a day".into(), format!("{} on {}", group(d.plays), Day::parse(&d.day).map(short_date).unwrap_or_default())));
+                lines.push(("Most plays in a day".into(), format!("{}, {}", group(d.plays), Day::parse(&d.day).map(short_date).unwrap_or_default())));
             }
             if let Some(d) = &s.records.latest_night {
                 lines.push(("Latest night".into(), latest_night(&d.time, &d.day)));
