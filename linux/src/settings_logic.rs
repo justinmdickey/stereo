@@ -5,6 +5,7 @@ use std::future::Future;
 use std::time::Duration;
 
 use crate::api;
+use crate::config::Config;
 
 /// The sections of Preferences, in the suite's fixed order. Android also has Downloads (between Playback and Notifications):
 /// the desktop app has no downloads.
@@ -44,6 +45,41 @@ pub fn normalize_address(input: &str) -> Option<String> {
 /// The host of an address, without the scheme: the second line of a Server row.
 pub fn host_of(url: &str) -> String {
     url.split_once("://").map(|(_, h)| h).unwrap_or(url).trim_end_matches('/').to_string()
+}
+
+/// What the Servers section shows, read from the saved settings every time the page is shown, so it never keeps an old value.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct ServerRows {
+    /// Second line of the Navidrome row: "host · user".
+    pub navidrome: String,
+    /// Second line of the Radio row: the host.
+    pub radio: String,
+    /// The AI model choice reads Custom only while a complete custom endpoint is in use.
+    pub ai_custom: bool,
+}
+
+pub fn server_rows(server: &str, user: &str, c: &Config) -> ServerRows {
+    let set = |v: &Option<String>| v.as_deref().is_some_and(|s| !s.trim().is_empty());
+    ServerRows {
+        navidrome: if server.is_empty() { "Not set".into() } else { format!("{} · {user}", host_of(server)) },
+        radio: if c.has_radio() { host_of(&c.radio_url()) } else { "Not set".into() },
+        ai_custom: c.ai_custom && set(&c.ai_base_url) && set(&c.ai_model),
+    }
+}
+
+/// The status a Server screen opens with: a saved server is being checked, never "Connected" before it answered.
+pub fn opening_status(is_set: bool) -> Status {
+    if is_set {
+        Status::Checking
+    } else {
+        Status::NotSet
+    }
+}
+
+/// A secret field starts empty (the saved one is never put into it). Empty on Connect means "keep the saved one".
+pub fn secret_in_use(typed: &str, saved: &str) -> String {
+    let typed = typed.trim();
+    if typed.is_empty() { saved } else { typed }.to_string()
 }
 
 pub const UNREACHABLE: &str = "Can't reach the server. Check the address.";
@@ -152,6 +188,41 @@ mod tests {
         assert_eq!(normalize_address("ftp://x.example"), None);
         assert_eq!(normalize_address("  "), None);
         assert_eq!(host_of("https://music.example.com"), "music.example.com");
+    }
+
+    #[test]
+    fn server_rows_follow_the_saved_settings() {
+        let mut c = Config { radio_url: Some("https://radio.example.com/".into()), ..Default::default() };
+        let r = server_rows("https://music.example.com", "alex", &c);
+        assert_eq!((r.navidrome.as_str(), r.radio.as_str(), r.ai_custom), ("music.example.com · alex", "radio.example.com", false));
+        c.radio_url = Some("https://other.example.com".into());
+        assert_eq!(server_rows("", "", &c).radio, "other.example.com");
+        assert_eq!(server_rows("", "", &c).navidrome, "Not set");
+    }
+
+    #[test]
+    fn ai_model_reads_custom_only_with_a_complete_endpoint_in_use() {
+        let mut c = Config { ai_custom: true, ..Default::default() };
+        assert!(!server_rows("", "", &c).ai_custom, "nothing saved");
+        c.ai_base_url = Some("https://ai.example.com/v1".into());
+        assert!(!server_rows("", "", &c).ai_custom, "no model yet");
+        c.ai_model = Some("some-model".into());
+        assert!(server_rows("", "", &c).ai_custom);
+        c.ai_custom = false;
+        assert!(!server_rows("", "", &c).ai_custom, "Default is in use");
+    }
+
+    #[test]
+    fn a_server_screen_never_opens_as_connected() {
+        assert_eq!(opening_status(true), Status::Checking);
+        assert_eq!(opening_status(false), Status::NotSet);
+    }
+
+    #[test]
+    fn an_empty_secret_keeps_the_saved_one() {
+        assert_eq!(secret_in_use(" ", "saved"), "saved");
+        assert_eq!(secret_in_use(" typed ", "saved"), "typed");
+        assert_eq!(secret_in_use("", ""), "");
     }
 
     #[test]

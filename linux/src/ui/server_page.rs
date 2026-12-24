@@ -12,8 +12,9 @@ use crate::settings_logic::Status;
 
 pub enum FieldKind {
     Text,
-    /// A saved secret shows as dots; typing replaces it.
-    Secret,
+    /// The field starts empty and never holds the saved secret; `saved` shows "Saved" while nothing is typed.
+    /// Typing replaces it, leaving it empty keeps it.
+    Secret { saved: bool },
     /// Shown as an info row (a signed-in username).
     ReadOnly,
 }
@@ -99,6 +100,7 @@ pub fn build(
 
     let group = adw::PreferencesGroup::new();
     let mut getters: Vec<Box<dyn Fn() -> String>> = Vec::new();
+    let mut on_saved: Vec<Box<dyn Fn()>> = Vec::new();
     for f in fields {
         match f.kind {
             FieldKind::ReadOnly => {
@@ -114,10 +116,28 @@ pub fn build(
                 group.add(&e);
                 getters.push(Box::new(move || e.text().to_string()));
             }
-            FieldKind::Secret => {
+            FieldKind::Secret { saved } => {
                 let e = adw::PasswordEntryRow::builder().title(f.title).build();
-                e.set_text(&f.text);
+                let mark = gtk::Label::new(Some("Saved"));
+                mark.add_css_class("dim");
+                mark.set_visible(saved);
+                e.add_suffix(&mark);
+                let has = Rc::new(Cell::new(saved));
+                e.connect_changed({
+                    let has = has.clone();
+                    move |e| mark.set_visible(has.get() && e.text().is_empty())
+                });
                 group.add(&e);
+                // After a passing Connect the typed secret is the saved one: the field empties again.
+                on_saved.push(Box::new({
+                    let e = e.clone();
+                    move || {
+                        if !e.text().is_empty() {
+                            has.set(true);
+                            e.set_text("");
+                        }
+                    }
+                }));
                 getters.push(Box::new(move || e.text().to_string()));
             }
         }
@@ -143,7 +163,7 @@ pub fn build(
         })
     };
 
-    let getters = Rc::new(getters);
+    let (getters, on_saved) = (Rc::new(getters), Rc::new(on_saved));
     btn.connect_clicked({
         let (btn, err, set_status, getters, connect, prev) = (btn.clone(), err.clone(), set_status.clone(), getters.clone(), connect.clone(), state.clone());
         move |_| {
@@ -153,14 +173,17 @@ pub fn build(
             let before = prev.get();
             set_status(Status::Checking);
             let values: Vec<String> = getters.iter().map(|g| g()).collect();
-            let (btn, err, set_status) = (btn.clone(), err.clone(), set_status.clone());
+            let (btn, err, set_status, on_saved) = (btn.clone(), err.clone(), set_status.clone(), on_saved.clone());
             connect(
                 values,
                 Box::new(move |r| {
                     btn.set_sensitive(true);
                     btn.set_label("Connect");
                     match r {
-                        Ok(()) => set_status(Status::Connected),
+                        Ok(()) => {
+                            set_status(Status::Connected);
+                            on_saved.iter().for_each(|f| f());
+                        }
                         Err(m) => {
                             // Nothing was saved: the status goes back to what it was, or to "Can't connect" when it was fine before.
                             set_status(if before == Status::Connected || before == Status::Checking { Status::CantConnect } else { before });

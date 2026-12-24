@@ -12,7 +12,7 @@ use crate::quality::StreamQuality;
 use crate::replaygain;
 use crate::api::Client;
 use crate::rt;
-use crate::settings_logic::{check_ai, check_radio, connect_then_save, describe_api, host_of, normalize_address, Status, BAD_ADDRESS, SECTIONS};
+use crate::settings_logic::{check_ai, check_radio, connect_then_save, describe_api, normalize_address, opening_status, secret_in_use, server_rows, Status, BAD_ADDRESS, SECTIONS};
 use super::server_page::{self, Field, FieldKind};
 
 thread_local! {
@@ -264,9 +264,10 @@ fn preferences(app: &Rc<App>) {
         return;
     }
     let page = adw::PreferencesPage::new();
+    let (servers, refresh_servers) = servers_group(app);
     for name in SECTIONS {
         page.add(&match name {
-            "Servers" => servers_group(app),
+            "Servers" => servers.clone(),
             "Playback" => playback_group(app),
             "Notifications" => notifications_group(app),
             "Appearance" => appearance_group(app),
@@ -277,6 +278,7 @@ fn preferences(app: &Rc<App>) {
     toolbar.add_top_bar(&adw::HeaderBar::new());
     toolbar.set_content(Some(&page));
     let nav_page = adw::NavigationPage::builder().title("Preferences").tag("preferences").child(&toolbar).build();
+    nav_page.connect_showing(move |_| refresh_servers());
     app.root_nav.push(&nav_page);
     // Dev screenshots only: STEREO_SHOTS_PREFS_SCROLL=<pixels> scrolls the page so the lower sections can be shot.
     if let Some(px) = std::env::var("STEREO_SHOTS_PREFS_SCROLL").ok().and_then(|v| v.parse::<f64>().ok()) {
@@ -345,54 +347,34 @@ fn http_of(app: &Rc<App>) -> reqwest::Client {
     app.client.borrow().as_ref().map(|c| c.http().clone()).unwrap_or_default()
 }
 
-/// Servers: Navidrome, Radio, AI model. The dots are checked once when Preferences opens (one cheap request each, 5 s).
-fn servers_group(app: &Rc<App>) -> adw::PreferencesGroup {
+/// Servers: Navidrome, Radio, AI model. The second value refreshes the rows from what is saved now and checks each server once
+/// (one cheap request each, 5 s); Preferences calls it every time the page is shown, so a change made on a Server screen is
+/// there when you come back.
+fn servers_group(app: &Rc<App>) -> (adw::PreferencesGroup, Rc<dyn Fn()>) {
     let g = adw::PreferencesGroup::builder().title("Servers").build();
-
-    // Navidrome
-    let (server, user) = {
-        let c = app.client.borrow();
-        c.as_ref().map(|c| (c.server().to_string(), c.user().to_string())).unwrap_or_default()
-    };
-    let host = if server.is_empty() { "Not set".to_string() } else { format!("{} · {}", host_of(&server), user) };
-    let (nav_row, nav_set) = server_row("Navidrome", &host, Status::Checking, {
+    let (nav_row, nav_set) = server_row("Navidrome", "", Status::NotSet, {
         let app = app.clone();
         move || navidrome_page(&app)
     });
     g.add(&nav_row);
-    if let Some(c) = app.client.borrow().clone() {
-        glib::spawn_future_local(async move {
-            let ok = rt::net(async move { tokio::time::timeout(std::time::Duration::from_secs(5), c.ping()).await }).await;
-            nav_set(if matches!(ok, Ok(Ok(()))) { Status::Connected } else { Status::CantConnect });
-        });
-    } else {
-        nav_set(Status::NotSet);
-    }
-
-    // Radio
-    let url = app.config.borrow().radio_url();
-    let has_radio = app.config.borrow().has_radio();
-    let radio_host = if has_radio { host_of(&url) } else { "Not set".to_string() };
-    let (radio_row, radio_set) = server_row("Radio", &radio_host, if has_radio { Status::Checking } else { Status::NotSet }, {
+    let (radio_row, radio_set) = server_row("Radio", "", Status::NotSet, {
         let app = app.clone();
         move || radio_page(&app)
     });
     g.add(&radio_row);
-    if has_radio {
-        let http = http_of(app);
-        glib::spawn_future_local(async move {
-            let ok = rt::net(async move { check_radio(&http, &url).await }).await;
-            radio_set(if ok.is_ok() { Status::Connected } else { Status::CantConnect });
-        });
-    }
 
     // AI model: Default / Custom. Custom opens its Server screen.
     let mode = adw::ComboRow::builder().title("AI model").model(&gtk::StringList::new(&["Default", "Custom"])).build();
     mode.set_tooltip_text(Some("Default uses the radio server's model. Custom uses an OpenAI-compatible endpoint of your own."));
-    mode.set_selected(app.config.borrow().ai_custom as u32);
+    g.add(&mode);
+    // Set while `refresh` writes the saved choice into the row, so that is not taken for a pick.
+    let showing = Rc::new(std::cell::Cell::new(false));
     {
-        let app = app.clone();
+        let (app, showing) = (app.clone(), showing.clone());
         mode.connect_selected_notify(move |r| {
+            if showing.get() {
+                return;
+            }
             let on = r.selected() == 1;
             {
                 let mut c = app.config.borrow_mut();
@@ -410,8 +392,54 @@ fn servers_group(app: &Rc<App>) -> adw::PreferencesGroup {
             ai_page(&app);
         });
     }
-    g.add(&mode);
-    g
+
+    let round = Rc::new(std::cell::Cell::new(0u32));
+    let app = app.clone();
+    let refresh = Rc::new(move || {
+        let n = round.get() + 1;
+        round.set(n);
+        let client = app.client.borrow().clone();
+        let (server, user) = client.as_ref().map(|c| (c.server().to_string(), c.user().to_string())).unwrap_or_default();
+        let rows = server_rows(&server, &user, &app.config.borrow());
+        nav_row.set_subtitle(&glib::markup_escape_text(&rows.navidrome));
+        radio_row.set_subtitle(&glib::markup_escape_text(&rows.radio));
+        showing.set(true);
+        mode.set_selected(rows.ai_custom as u32);
+        showing.set(false);
+
+        nav_set(opening_status(client.is_some()));
+        if let Some(c) = client {
+            let (set, round) = (nav_set.clone(), round.clone());
+            glib::spawn_future_local(async move {
+                let st = check_navidrome(c).await;
+                if round.get() == n {
+                    set(st);
+                }
+            });
+        }
+        let has_radio = app.config.borrow().has_radio();
+        radio_set(opening_status(has_radio));
+        if has_radio {
+            let (set, round, http, url) = (radio_set.clone(), round.clone(), http_of(&app), app.config.borrow().radio_url());
+            glib::spawn_future_local(async move {
+                let ok = rt::net(async move { check_radio(&http, &url).await }).await;
+                if round.get() == n {
+                    set(if ok.is_ok() { Status::Connected } else { Status::CantConnect });
+                }
+            });
+        }
+    });
+    (g, refresh)
+}
+
+/// One ping of the signed-in server, at most 5 s.
+async fn check_navidrome(c: Client) -> Status {
+    let ok = rt::net(async move { tokio::time::timeout(std::time::Duration::from_secs(5), c.ping()).await }).await;
+    if matches!(ok, Ok(Ok(()))) {
+        Status::Connected
+    } else {
+        Status::CantConnect
+    }
 }
 
 fn push(app: &Rc<App>, page: &adw::NavigationPage) {
@@ -471,7 +499,7 @@ fn navidrome_page(app: &Rc<App>) {
     });
     let sp = server_page::build(
         "Navidrome",
-        if server.is_empty() { Status::NotSet } else { Status::Connected },
+        opening_status(!server.is_empty()),
         vec![
             Field { title: "Address", text: server.clone(), kind: FieldKind::Text },
             Field { title: "Username", text: user, kind: FieldKind::ReadOnly },
@@ -480,6 +508,10 @@ fn navidrome_page(app: &Rc<App>) {
         connect,
         Some(remove_group(out)),
     );
+    if let Some(c) = app.client.borrow().clone() {
+        let set = sp.set_status.clone();
+        glib::spawn_future_local(async move { set(check_navidrome(c).await) });
+    }
     push(app, &sp.page);
 }
 
@@ -525,7 +557,7 @@ fn radio_page(app: &Rc<App>) {
             })
         }))
     });
-    let sp = server_page::build("Radio", if has { Status::Checking } else { Status::NotSet }, vec![Field { title: "Address", text: url.clone(), kind: FieldKind::Text }], true, connect, footer);
+    let sp = server_page::build("Radio", opening_status(has), vec![Field { title: "Address", text: url.clone(), kind: FieldKind::Text }], true, connect, footer);
     if has {
         let (set, http2) = (sp.set_status.clone(), http_of(app));
         glib::spawn_future_local(async move {
@@ -552,12 +584,14 @@ fn ai_page(app: &Rc<App>) {
             Rc::new(move |vals, done| {
                 let (app, http) = (app.clone(), http.clone());
                 glib::spawn_future_local(async move {
-                    let (raw, model, key) = (vals[0].clone(), vals[1].trim().to_string(), vals[2].trim().to_string());
+                    let (raw, model, typed) = (vals[0].clone(), vals[1].trim().to_string(), vals[2].trim().to_string());
                     let Some(addr) = normalize_address(&raw) else { return done(Err(BAD_ADDRESS.into())) };
                     if model.is_empty() {
                         return done(Err("Enter a model name.".into()));
                     }
-                    let k = key.clone();
+                    // An empty field keeps the saved key; Remove is what deletes it.
+                    let saved = rt::net(async { config::load_ai_key().await }).await.unwrap_or_default();
+                    let k = secret_in_use(&typed, &saved);
                     let r = connect_then_save(
                         async move { rt::net(async move { check_ai(&http, &raw, &k).await }).await },
                         {
@@ -570,10 +604,10 @@ fn ai_page(app: &Rc<App>) {
                                     c.ai_model = Some(model);
                                     config::save_config(&c);
                                 }
-                                if key.is_empty() {
-                                    rt::net(async { config::delete_ai_key().await }).await;
-                                } else if let Err(e) = rt::net(async move { config::store_ai_key(&key).await }).await {
-                                    app.toast(&format!("Couldn't save the key: {e}"));
+                                if !typed.is_empty() {
+                                    if let Err(e) = rt::net(async move { config::store_ai_key(&typed).await }).await {
+                                        app.toast(&format!("Couldn't save the key: {e}"));
+                                    }
                                 }
                             }
                         },
@@ -604,11 +638,11 @@ fn ai_page(app: &Rc<App>) {
         });
         let sp = server_page::build(
             "AI model",
-            if configured { Status::Checking } else { Status::NotSet },
+            opening_status(configured),
             vec![
                 Field { title: "Address", text: addr.clone(), kind: FieldKind::Text },
                 Field { title: "Model", text: model, kind: FieldKind::Text },
-                Field { title: "API key", text: key.clone(), kind: FieldKind::Secret },
+                Field { title: "API key", text: String::new(), kind: FieldKind::Secret { saved: had_key } },
             ],
             true,
             connect,
