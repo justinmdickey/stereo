@@ -35,10 +35,10 @@ impl StreamQuality {
         }
     }
 
-    /// "Original (no transcoding)", "High (Opus 192 kbps)".
+    /// "Original", "High (Opus 192 kbps)".
     pub fn description(self) -> String {
         match self.kbps() {
-            None => "Original (no transcoding)".into(),
+            None => "Original".into(),
             Some(k) => format!("{} (Opus {k} kbps)", self.label()),
         }
     }

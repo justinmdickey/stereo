@@ -16,7 +16,7 @@ enum class StreamQuality(val label: String, val kbps: Int?) {
     ;
 
     /** "Original (lossless)" / "High (Opus 192 kbps)", for the settings rows. */
-    val description: String get() = if (kbps == null) "Original (no transcoding)" else "$label (Opus $kbps kbps)"
+    val description: String get() = if (kbps == null) "Original" else "$label (Opus $kbps kbps)"
 
     companion object {
         fun parse(name: String?, default: StreamQuality): StreamQuality = entries.firstOrNull { it.name == name } ?: default
