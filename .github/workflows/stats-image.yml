@@ -1,0 +1,45 @@
+# Builds the stats service and pushes it to ghcr.io/<owner>/stereo-stats. Not a release: `v*.*.*` tags (release.yml) never run it.
+# A push to main that touches stats/ gives `main-<UTC YYYYMMDDHHmmss>` (the highest one is the newest, for image updaters),
+# a `stats-v1.2.3` tag gives `1.2.3`. The Dockerfile runs the tests first, so nothing is pushed when they fail.
+name: stats-image
+
+on:
+  push:
+    branches: [main]
+    tags: ["stats-v*.*.*"]
+    paths:
+      - "stats/**"
+      - "!stats/**.md"
+      - ".github/workflows/stats-image.yml"
+
+permissions:
+  contents: read
+  packages: write
+
+# One at a time, so a later push also gets the later stamp.
+concurrency:
+  group: stats-image
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, test and push
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/stereo-stats
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          case "$GITHUB_REF" in
+            refs/tags/stats-v*) tag="${GITHUB_REF_NAME#stats-v}" ;;
+            *) tag="main-$(date -u +%Y%m%d%H%M%S)" ;;
+          esac
+          docker build --pull -t "$IMAGE:$tag" \
+            --label "org.opencontainers.image.source=$SOURCE" --label "org.opencontainers.image.revision=$GITHUB_SHA" stats
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$tag"
+          echo "Pushed \`$IMAGE:$tag\`" >> "$GITHUB_STEP_SUMMARY"
