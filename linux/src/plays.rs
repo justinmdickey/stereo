@@ -115,7 +115,7 @@ pub fn classify(e: &Error) -> Verdict {
         // 40 wrong credentials, 41 token problem: fixing the login makes it work again.
         Error::Api { code: 40 | 41 | 42 | 43 | 44, .. } => Verdict::Retry,
         Error::Api { .. } => Verdict::Drop,
-        Error::Parse(_) => Verdict::Retry,
+        Error::Parse(_) | Error::SpotifyIncluded => Verdict::Retry,
     }
 }
 

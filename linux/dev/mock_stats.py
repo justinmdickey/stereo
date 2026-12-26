@@ -7,6 +7,10 @@ GET /stereo-stats/_variant/<name>:
          a range before the history (2026-11) answers `empty: true`
   none   no plays at all (coverage.first_play_day = null)
 
+`spotify=0` ("Include Spotify history" off) answers `big` with the numbers of `early`. MOCK_STATS_OLD=1 is a service from
+before that setting: it ignores the parameter and does not offer it. MOCK_STATS_FAIL=2 answers the first two bundle requests
+with 503, to see the "offline" mark and the next tries.
+
 MOCK_TODAY (default 2026-12-07) is "today" for the service; run the app with STEREO_TODAY set to the same day.
 """
 import datetime as dt
@@ -14,10 +18,14 @@ import hashlib
 import json
 import os
 import random
+import threading
 
 TODAY = dt.date.fromisoformat(os.environ.get("MOCK_TODAY", "2026-12-07"))
 STATE = {"variant": os.environ.get("MOCK_STATS", "big")}
 PLAYS_POSTED = []
+FAIL = [None] * int(os.environ.get("MOCK_STATS_FAIL", "0"))
+OLD = os.environ.get("MOCK_STATS_OLD") == "1"
+LOCK = threading.Lock()
 
 LIB = {"artists": {}, "albums": []}  # set by mock_subsonic: the fake library the stats talk about
 EXTRA_ARTISTS = ["Ella Langley", "Zach Top", "MJ Lenderman", "Wednesday", "Waxahatchee", "Japanese Breakfast", "Big Thief", "Jason Isbell", "Sturgill Simpson",
@@ -274,6 +282,27 @@ def item(kind, ident, lib):
 
 def handle(path, query, method, body, lib):
     """Returns (status, json-able or None, extra headers) for a /stereo-stats/ request."""
+    if FAIL and path.endswith("/v1/stats/bundle"):
+        FAIL.pop()
+        return 503, {"detail": "busy"}, {}
+    if OLD or query.get("spotify") != ["0"]:
+        code, data, headers = answer(path, query, method, body, lib)
+        if path.endswith("/v1/stats/coverage") and not OLD:
+            data["spotify_switch"] = True
+        return code, data, headers
+    with LOCK:
+        real = STATE["variant"]
+        STATE["variant"] = "early" if real == "big" else real
+        try:
+            code, data, headers = answer(path, query, method, body, lib)
+        finally:
+            STATE["variant"] = real
+    if path.endswith("/v1/stats/coverage"):
+        data.update({k: v for k, v in coverage().items() if k.startswith("spotify")}, spotify_switch=True)
+    return code, data, {**headers, "X-Stereo-Spotify": "off"}
+
+
+def answer(path, query, method, body, lib):
     p = path.split("/stereo-stats", 1)[1]
     q = {k: v[0] for k, v in query.items()}
     if p.startswith("/_variant/"):

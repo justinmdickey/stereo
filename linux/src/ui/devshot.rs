@@ -383,6 +383,20 @@ fn open_menu_later(app: &Rc<App>, delay_ms: u64, class: &'static str, tooltip: &
 }
 
 /// Scrolls the Stats page (the scrolled window around its body) to `frac` of its length.
+fn switch_row(w: &gtk::Widget, title: &str) -> Option<adw::SwitchRow> {
+    if let Some(r) = w.downcast_ref::<adw::SwitchRow>().filter(|r| r.title() == title) {
+        return Some(r.clone());
+    }
+    let mut c = w.first_child();
+    while let Some(x) = c {
+        if let Some(r) = switch_row(&x, title) {
+            return Some(r);
+        }
+        c = x.next_sibling();
+    }
+    None
+}
+
 fn scroll_stats(app: &Rc<App>, frac: f64) {
     fn find(w: &gtk::Widget) -> Option<gtk::ScrolledWindow> {
         if let Some(sw) = w.downcast_ref::<gtk::ScrolledWindow>() {
@@ -1167,6 +1181,15 @@ pub fn maybe_start(app: &Rc<App>) {
             if let Some(g) = a.window.application() {
                 g.activate_action("preferences", None);
             }
+        })),
+        // 98-99: switches "Include Spotify history" off with Preferences over a list opened from Stats (STEREO_SHOTS_STEPS=30,33,06,98,99).
+        ("98-prefs-spotify-off", Box::new(|a| {
+            if let Some(r) = switch_row(a.window.upcast_ref(), "Include Spotify history") {
+                r.set_active(false);
+            }
+        })),
+        ("99-stats-spotify-off", Box::new(|a| {
+            a.root_nav.pop();
         })),
     ];
     // STEREO_SHOTS_STEPS=01,02 keeps only the steps whose name starts with one of the prefixes.

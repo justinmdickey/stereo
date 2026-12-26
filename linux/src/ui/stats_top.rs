@@ -100,11 +100,12 @@ impl Top {
         }
         self.status.set_text("Loading...");
         self.status.set_visible(self.items.borrow().is_empty());
-        let (client, kind, key, (from, to)) = (self.app.client(), self.kind, self.range.key(), self.bounds());
+        let (src, kind, key, (from, to)) = (stats::source(&self.app), self.kind, self.range.key(), self.bounds());
         let sort = if self.by_time.get() { "time" } else { "plays" };
         let this = self.clone();
         glib::spawn_future_local(async move {
-            let res = rt::net(async move { client.stats_top(kind, &key, from.as_deref(), to.as_deref(), sort, PAGE, offset).await }).await;
+            let res = rt::net(async move { src.top(kind, &key, from.as_deref(), to.as_deref(), sort, PAGE, offset).await }).await;
+            stats::notice(&this.app, &res);
             this.busy.set(false);
             match res {
                 Ok(p) => {
@@ -218,9 +219,9 @@ pub fn top_page(app: &Rc<App>, kind: &'static str, range: Range) -> adw::Navigat
     top.load_first();
     // Probe the service once, so the offline look and the toasts are right when the page was opened from the cache.
     {
-        let (client, sort2) = (app.client(), sort.clone());
+        let (src, sort2) = (stats::source(app), sort.clone());
         glib::spawn_future_local(async move {
-            let ok = rt::net(async move { client.stats_coverage().await.is_ok() }).await;
+            let ok = rt::net(async move { src.coverage().await.is_ok() }).await;
             stats::set_online(ok);
             if ok {
                 sort2.remove_css_class("offline-chip");
@@ -253,13 +254,13 @@ fn range_dates(r: &Range) -> String {
 // ---------------------------------------------------------------- one item
 
 pub fn item_page(app: &Rc<App>, kind: &'static str, id: i64, name: &str) -> adw::NavigationPage {
-    let a = app.clone();
+    let (a, a2) = (app.clone(), app.clone());
     let id = id.to_string();
     let view = loadable(
         app,
-        move |c| {
-            let id = id.clone();
-            async move { c.stats_item(kind, &id, "all").await }
+        move |_| {
+            let (src, id) = (stats::source(&a2), id.clone());
+            async move { src.item(kind, &id, "all").await }
         },
         move |d| render_item(&a, kind, d),
     );

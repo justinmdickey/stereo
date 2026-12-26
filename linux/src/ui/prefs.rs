@@ -242,7 +242,7 @@ fn shortcuts(app: &Rc<App>) {
 }
 
 /// Preferences. Same sections, order and wording as Android's Settings (docs/design.md, "Settings (both apps)"):
-/// Servers · Playback · Notifications · Appearance · About · Update (the desktop app has no Downloads).
+/// Servers · Playback · Notifications · Stats · Appearance · About · Update (the desktop app has no Downloads).
 /// Row vocabulary: switch row = toggle, combo row = choice, entry row = text, red row = destructive action
 /// (confirms first), `property` row = read-only info, chevron row = opens a Server screen or sub-page.
 ///
@@ -260,6 +260,7 @@ fn preferences(app: &Rc<App>) {
             "Servers" => servers.clone(),
             "Playback" => playback_group(app),
             "Notifications" => notifications_group(app),
+            "Stats" => stats_group(app),
             "Appearance" => appearance_group(app),
             "About" => about_group(app),
             _ => super::updates::group(app),
@@ -885,6 +886,33 @@ fn notifications_group(app: &Rc<App>) -> adw::PreferencesGroup {
         });
     }
     g.add(&notify);
+    g
+}
+
+/// Only there once the Spotify history is imported, on a stats service that can leave it out.
+fn stats_group(app: &Rc<App>) -> adw::PreferencesGroup {
+    let g = adw::PreferencesGroup::builder().title("Stats").build();
+    let row = adw::SwitchRow::builder().title("Include Spotify history").build();
+    row.set_active(app.config.borrow().includes_spotify());
+    {
+        let app = app.clone();
+        row.connect_active_notify(move |r| super::stats::set_spotify(&app, r.is_active()));
+    }
+    g.add(&row);
+    let offered = |app: &Rc<App>| app.config.borrow().spotify_switch_offered(&app.client().account_key());
+    g.set_visible(offered(app));
+    let (app, src, g2) = (app.clone(), super::stats::source(app), g.clone());
+    glib::spawn_future_local(async move {
+        let res = rt::net(async move { src.coverage().await }).await;
+        if app.client.borrow().is_none() {
+            return;
+        }
+        super::stats::notice(&app, &res);
+        if let Ok(c) = &res {
+            super::stats::notice_coverage(&app, c);
+        }
+        g2.set_visible(offered(&app));
+    });
     g
 }
 

@@ -410,6 +410,8 @@ pub struct Coverage {
     pub last_play_day: Option<String>,
     pub spotify: String,
     pub spotify_last_run: Option<f64>,
+    /// The service understands `spotify=0` (it came with the setting).
+    pub spotify_switch: bool,
     pub pending_rematch: i64,
 }
 
@@ -490,7 +492,24 @@ pub enum Reply<T> {
     NotModified,
 }
 
+/// "off" on every answer that leaves out the Spotify history.
+const SPOTIFY_HEADER: &str = "X-Stereo-Spotify";
+/// The offline pack covers the whole history: a slow server may need much longer for it than for anything else.
+const BUNDLE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
+
+/// Reads the stats, with or without the imported Spotify history ("Include Spotify history").
+#[derive(Clone)]
+pub struct Stats {
+    client: Client,
+    /// Only what Stereo counted itself.
+    pub own_only: bool,
+}
+
 impl Client {
+    pub fn stats(&self, own_only: bool) -> Stats {
+        Stats { client: self.clone(), own_only }
+    }
+
     /// `<server>/stereo-stats/<path>` with auth and `params`. `STEREO_STATS_URL` overrides the base (testing).
     pub fn stats_url(&self, path: &str, params: &[(&str, String)]) -> Url {
         let base = std::env::var("STEREO_STATS_URL").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| self.server().to_string());
@@ -517,24 +536,6 @@ impl Client {
         url
     }
 
-    async fn stats_get(&self, path: &str, params: &[(&str, String)]) -> Result<(u16, String)> {
-        let resp = self.http().get(self.stats_url(path, params)).send().await.map_err(|e| Error::Http(describe(e)))?;
-        let code = resp.status().as_u16();
-        if code == 304 {
-            return Ok((code, String::new()));
-        }
-        if !resp.status().is_success() {
-            return Err(Error::Http(format!("HTTP {code}")));
-        }
-        let body = resp.text().await.map_err(|e| Error::Http(describe(e)))?;
-        Ok((code, body))
-    }
-
-    async fn stats_json<T: serde::de::DeserializeOwned>(&self, path: &str, params: &[(&str, String)]) -> Result<T> {
-        let (_, body) = self.stats_get(path, params).await?;
-        serde_json::from_str(&body).map_err(|e| Error::Parse(e.to_string()))
-    }
-
     /// `POST /v1/plays`: up to 200 events.
     pub async fn stats_post_plays(&self, events: &[PlayEvent]) -> Result<BatchReply> {
         let url = self.stats_url("v1/plays", &[]);
@@ -545,14 +546,49 @@ impl Client {
         let body = resp.text().await.map_err(|e| Error::Http(describe(e)))?;
         serde_json::from_str(&body).map_err(|e| Error::Parse(e.to_string()))
     }
+}
+
+impl Stats {
+    fn request(&self, path: &str, params: &[(&str, String)]) -> reqwest::RequestBuilder {
+        let mut params = params.to_vec();
+        if self.own_only {
+            params.push(("spotify", "0".into()));
+        }
+        self.client.http().get(self.client.stats_url(path, &params))
+    }
+
+    fn bundle_request(&self, params: &[(&str, String)]) -> reqwest::RequestBuilder {
+        self.request("v1/stats/bundle", params).timeout(BUNDLE_TIMEOUT)
+    }
+
+    async fn send(&self, request: reqwest::RequestBuilder) -> Result<(u16, String)> {
+        let resp = request.send().await.map_err(|e| Error::Http(describe(e)))?;
+        let code = resp.status().as_u16();
+        if code != 304 && !resp.status().is_success() {
+            return Err(Error::Http(format!("HTTP {code}")));
+        }
+        if self.own_only && resp.headers().get(SPOTIFY_HEADER).is_none_or(|v| v != "off") {
+            return Err(Error::SpotifyIncluded);
+        }
+        if code == 304 {
+            return Ok((code, String::new()));
+        }
+        let body = resp.text().await.map_err(|e| Error::Http(describe(e)))?;
+        Ok((code, body))
+    }
+
+    async fn json<T: serde::de::DeserializeOwned>(&self, path: &str, params: &[(&str, String)]) -> Result<T> {
+        let (_, body) = self.send(self.request(path, params)).await?;
+        serde_json::from_str(&body).map_err(|e| Error::Parse(e.to_string()))
+    }
 
     /// The offline pack, as the raw body (it is cached to disk verbatim) with its parsed form. `have` is the etag we hold.
-    pub async fn stats_bundle(&self, have: Option<&str>) -> Result<Reply<(String, Bundle)>> {
+    pub async fn bundle(&self, have: Option<&str>) -> Result<Reply<(String, Bundle)>> {
         let mut p = Vec::new();
         if let Some(h) = have {
             p.push(("have", h.to_string()));
         }
-        let (code, body) = self.stats_get("v1/stats/bundle", &p).await?;
+        let (code, body) = self.send(self.bundle_request(&p)).await?;
         if code == 304 {
             return Ok(Reply::NotModified);
         }
@@ -560,39 +596,39 @@ impl Client {
         Ok(Reply::Fresh((body, b)))
     }
 
-    pub async fn stats_summary(&self, range: &str, from: Option<&str>, to: Option<&str>) -> Result<Summary> {
+    pub async fn summary(&self, range: &str, from: Option<&str>, to: Option<&str>) -> Result<Summary> {
         let mut p = vec![("range", range.to_string())];
         if let (Some(f), Some(t)) = (from, to) {
             p.push(("from", f.to_string()));
             p.push(("to", t.to_string()));
         }
-        self.stats_json("v1/stats/summary", &p).await
+        self.json("v1/stats/summary", &p).await
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub async fn stats_top(&self, kind: &str, range: &str, from: Option<&str>, to: Option<&str>, sort: &str, limit: u32, offset: u32) -> Result<TopPage> {
+    pub async fn top(&self, kind: &str, range: &str, from: Option<&str>, to: Option<&str>, sort: &str, limit: u32, offset: u32) -> Result<TopPage> {
         let mut p = vec![("range", range.to_string()), ("sort", sort.to_string()), ("limit", limit.to_string()), ("offset", offset.to_string())];
         if let (Some(f), Some(t)) = (from, to) {
             p.push(("from", f.to_string()));
             p.push(("to", t.to_string()));
         }
-        self.stats_json(&format!("v1/stats/top/{kind}"), &p).await
+        self.json(&format!("v1/stats/top/{kind}"), &p).await
     }
 
-    pub async fn stats_coverage(&self) -> Result<Coverage> {
-        self.stats_json("v1/stats/coverage", &[]).await
+    pub async fn coverage(&self) -> Result<Coverage> {
+        self.json("v1/stats/coverage", &[]).await
     }
 
-    pub async fn stats_item(&self, kind: &str, id: &str, range: &str) -> Result<ItemDetail> {
-        self.stats_json(&format!("v1/stats/item/{kind}/{id}"), &[("range", range.to_string())]).await
+    pub async fn item(&self, kind: &str, id: &str, range: &str) -> Result<ItemDetail> {
+        self.json(&format!("v1/stats/item/{kind}/{id}"), &[("range", range.to_string())]).await
     }
 
-    pub async fn stats_wrapped_list(&self) -> Result<WrappedList> {
-        self.stats_json("v1/wrapped", &[]).await
+    pub async fn wrapped_list(&self) -> Result<WrappedList> {
+        self.json("v1/wrapped", &[]).await
     }
 
-    pub async fn stats_wrapped_deck(&self, period: &str) -> Result<Deck> {
-        self.stats_json(&format!("v1/wrapped/{period}"), &[]).await
+    pub async fn wrapped_deck(&self, period: &str) -> Result<Deck> {
+        self.json(&format!("v1/wrapped/{period}"), &[]).await
     }
 }
 
@@ -628,6 +664,48 @@ mod tests {
         assert!(u.contains("&s=") && u.contains("range=30d"));
         let c2 = Client::new("http://host:4533/", "demo", "pw");
         assert!(c2.stats_url("v1/plays", &[]).as_str().starts_with("http://host:4533/stereo-stats/v1/plays?"));
+    }
+
+    /// Answers one request with `head` (status and headers) and `body`; returns the server's address and the request line.
+    fn serve(head: &'static str, body: &'static str) -> (String, std::thread::JoinHandle<String>) {
+        use std::io::{Read, Write};
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", l.local_addr().unwrap());
+        let t = std::thread::spawn(move || {
+            let (mut c, _) = l.accept().unwrap();
+            let mut buf = [0u8; 4096];
+            let n = c.read(&mut buf).unwrap();
+            write!(c, "HTTP/1.1 {head}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+            String::from_utf8_lossy(&buf[..n]).lines().next().unwrap_or_default().to_string()
+        });
+        (url, t)
+    }
+
+    fn block_on<T>(f: impl std::future::Future<Output = T>) -> T {
+        tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(f)
+    }
+
+    #[test]
+    fn the_bundle_may_take_two_minutes() {
+        let r = Client::new("https://music.example.com", "demo", "pw").stats(false).bundle_request(&[]).build().unwrap();
+        assert_eq!(r.timeout(), Some(&std::time::Duration::from_secs(120)));
+    }
+
+    #[test]
+    fn without_spotify_the_request_says_so_and_the_answer_must_too() {
+        let (url, t) = serve("200 OK\r\nX-Stereo-Spotify: off", r#"{"first_play_day":"2026-12-05","spotify":"imported","spotify_switch":true}"#);
+        let c = block_on(Client::new(&url, "demo", "pw").stats(true).coverage()).unwrap();
+        assert!(c.spotify_switch);
+        assert!(t.join().unwrap().contains("spotify=0"));
+        // an older service ignores the parameter: its numbers are the mixed ones
+        let (url, _t) = serve("200 OK", r#"{"etag":"e1","ranges":{}}"#);
+        assert!(matches!(block_on(Client::new(&url, "demo", "pw").stats(true).bundle(None)), Err(Error::SpotifyIncluded)));
+        let (url, _t) = serve("304 Not Modified", "");
+        assert!(matches!(block_on(Client::new(&url, "demo", "pw").stats(true).bundle(Some("e1"))), Err(Error::SpotifyIncluded)));
+        // with everything counted nothing changes for either
+        let (url, t) = serve("200 OK", r#"{"etag":"e1","ranges":{}}"#);
+        assert!(matches!(block_on(Client::new(&url, "demo", "pw").stats(false).bundle(None)), Ok(Reply::Fresh(_))));
+        assert!(!t.join().unwrap().contains("spotify"));
     }
 
     #[test]

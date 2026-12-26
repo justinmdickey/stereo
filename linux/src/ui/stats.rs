@@ -22,9 +22,71 @@ use crate::{art, config, plays, rt};
 
 thread_local! {
     static RANGE: RefCell<Option<Range>> = const { RefCell::new(None) };
-    /// Summaries fetched live (custom ranges, years and months the bundle lacks), by stored range key.
+    /// Summaries fetched live (custom ranges, years and months the bundle lacks), by stored range key; emptied when the setting changes.
     static LIVE: RefCell<HashMap<String, Summary>> = RefCell::new(HashMap::new());
     static OFFLINE: Cell<bool> = const { Cell::new(false) };
+    /// Called when the numbers to show changed ("Include Spotify history"); one that answers false is dropped.
+    static WATCHERS: RefCell<Vec<Rc<dyn Fn() -> bool>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Only what Stereo counted itself is shown, not the Spotify history.
+pub fn own_only(app: &Rc<App>) -> bool {
+    app.config.borrow().stats_own_only(&app.client().account_key())
+}
+
+/// The stats as the setting is right now.
+pub fn source(app: &Rc<App>) -> Stats {
+    app.client().stats(own_only(app))
+}
+
+/// Changes something about the setting; when that changes the numbers, everything that shows them starts over.
+fn change_setting(app: &Rc<App>, change: impl FnOnce(&mut config::Config)) {
+    let was = own_only(app);
+    {
+        let mut c = app.config.borrow_mut();
+        change(&mut c);
+        config::save_config(&c);
+    }
+    if own_only(app) == was {
+        return;
+    }
+    LIVE.with(|l| l.borrow_mut().clear());
+    wrapped::close_current();
+    if let Some(sh) = app.shell() {
+        // Lists and items opened from Stats would keep the old numbers: back to the page itself, which draws again.
+        let tags: Vec<_> = sh.content_nav.navigation_stack().iter::<adw::NavigationPage>().flatten().filter_map(|p| p.tag()).collect();
+        if tags.iter().any(|t| t == "stats") && tags.iter().any(|t| t.starts_with("stats-")) {
+            sh.content_nav.pop_to_tag("stats");
+        }
+        sh.forward.borrow_mut().clear();
+        (sh.refresh)();
+    }
+    let all = WATCHERS.with(|w| w.borrow().clone());
+    let alive: Vec<_> = all.into_iter().filter(|f| f()).collect();
+    WATCHERS.with(|w| *w.borrow_mut() = alive);
+}
+
+pub fn set_spotify(app: &Rc<App>, include: bool) {
+    change_setting(app, |c| c.stats_spotify = Some(include));
+}
+
+/// What the service said about the setting. The choice itself is kept, for when the service can do it again.
+fn set_offered(app: &Rc<App>, offered: bool) {
+    let account = app.client().account_key();
+    if app.config.borrow().spotify_switch_offered(&account) != offered {
+        change_setting(app, |c| c.stats_switch_for = offered.then_some(account));
+    }
+}
+
+/// Looks at an answer from the service for what it says about the setting.
+pub fn notice<T>(app: &Rc<App>, res: &crate::api::Result<T>) {
+    if matches!(res, Err(crate::api::Error::SpotifyIncluded)) {
+        set_offered(app, false);
+    }
+}
+
+pub fn notice_coverage(app: &Rc<App>, c: &Coverage) {
+    set_offered(app, c.spotify_switch && c.spotify == "imported");
 }
 
 pub fn today() -> Day {
@@ -61,7 +123,7 @@ pub fn is_offline() -> bool {
 }
 
 pub fn load_cache(app: &Rc<App>) -> StatsCache {
-    StatsCache::load(&cache_path(), &app.client().account_key())
+    StatsCache::load(&cache_path(own_only(app)), &app.client().account_key())
 }
 
 fn live_get(r: &Range) -> Option<Summary> {
@@ -288,6 +350,8 @@ struct Page {
     cache: RefCell<StatsCache>,
     bundle: RefCell<Option<Rc<Bundle>>>,
     loading: Cell<bool>,
+    /// Counts the refreshes, so an older one knows it was replaced.
+    syncs: Cell<u32>,
     cols: Cell<u32>,
     sections: RefCell<Vec<(gtk::Widget, f64)>>,
     feature: RefCell<Option<(gtk::Box, Vec<gtk::Widget>)>>,
@@ -299,6 +363,10 @@ struct Page {
 impl Page {
     fn mobile(&self) -> bool {
         shell::current_class().compact_bar()
+    }
+
+    fn is_open(&self) -> bool {
+        self.nav_page.borrow().as_ref().and_then(|w| w.upgrade()).is_some_and(|p| p.parent().is_some())
     }
 
     fn coverage(&self) -> Option<Coverage> {
@@ -368,7 +436,8 @@ impl Page {
         if summary_for(bundle.as_deref(), &r).is_some() {
             return;
         }
-        let client = self.app.client();
+        let src = source(&self.app);
+        let own = src.own_only;
         let this = self.clone();
         self.loading.set(true);
         self.render();
@@ -377,7 +446,11 @@ impl Page {
                 Range::Custom(a, b) => ("custom".to_string(), Some(a.iso()), Some(b.iso())),
                 other => (other.key(), None, None),
             };
-            let res = rt::net(async move { client.stats_summary(&key, from.as_deref(), to.as_deref()).await }).await;
+            let res = rt::net(async move { src.summary(&key, from.as_deref(), to.as_deref()).await }).await;
+            notice(&this.app, &res);
+            if own_only(&this.app) != own {
+                return; // the setting changed meanwhile: the page has started over
+            }
             this.loading.set(false);
             match res {
                 Ok(s) => {
@@ -390,21 +463,47 @@ impl Page {
         });
     }
 
-    /// Conditional bundle fetch, coverage and the Wrapped listing; then redraw.
+    /// Starts over with the cache of the setting as it is now.
+    fn reload(self: &Rc<Self>) {
+        self.loading.set(false);
+        let cache = load_cache(&self.app);
+        *self.bundle.borrow_mut() = cache.parsed().map(Rc::new);
+        *self.cache.borrow_mut() = cache;
+        self.sync_chips();
+        self.sync();
+        self.render();
+        self.fetch_live_if_needed();
+    }
+
+    /// Conditional bundle fetch, coverage and the Wrapped listing; then redraw. After a failure it is tried again soon.
     fn sync(self: &Rc<Self>) {
-        let client = self.app.client();
+        self.syncs.set(self.syncs.get() + 1);
+        self.sync_try(0);
+    }
+
+    fn sync_try(self: &Rc<Self>, failures: usize) {
+        let src = source(&self.app);
+        let (own, sync) = (src.own_only, self.syncs.get());
         let have = self.cache.borrow().etag();
         let this = self.clone();
         self.loading.set(this.bundle.borrow().is_none());
         glib::spawn_future_local(async move {
             let res = rt::net(async move {
-                let b = client.stats_bundle(have.as_deref()).await;
-                let cov = client.stats_coverage().await.ok();
-                let wl = client.stats_wrapped_list().await.ok();
+                let b = src.bundle(have.as_deref()).await;
+                let cov = src.coverage().await.ok();
+                let wl = src.wrapped_list().await.ok();
                 (b, cov, wl)
             })
             .await;
             let (b, cov, wl) = res;
+            notice(&this.app, &b);
+            if let Some(c) = &cov {
+                notice_coverage(&this.app, c);
+            }
+            if own_only(&this.app) != own || this.syncs.get() != sync {
+                return; // the setting changed or a newer refresh runs: this answer is not for what the page shows now
+            }
+            let again = b.as_ref().err().and_then(|e| retry_wait(failures, e));
             this.loading.set(false);
             let now = now_secs();
             {
@@ -425,12 +524,18 @@ impl Page {
                     c.wrapped_list = wl;
                 }
                 if !is_offline() || c.bundle.is_some() {
-                    c.save(&cache_path());
+                    c.save(&cache_path(own));
                 }
             }
             this.sync_chips();
             this.render();
             this.fetch_live_if_needed();
+            if let Some(wait) = again {
+                glib::timeout_future_seconds(wait).await;
+                if this.syncs.get() == sync && this.is_open() {
+                    this.sync_try(failures + 1);
+                }
+            }
         });
     }
 
@@ -533,8 +638,9 @@ impl Page {
         self.body.append(&flat_strip());
         self.body.append(&label(&format!("Nothing from {} yet", r.phrase(t)), &["stat-h"]));
         let from = hs.map(long_date).unwrap_or_default();
-        self.body.append(&caption(&format!("Stereo counts from {from}. Older listening comes from the Spotify history.")));
-        self.body.append(&caption(&import_state_line(cov)));
+        let own = own_only(&self.app);
+        self.body.append(&caption(&before_history_line(cov, own, &from)));
+        self.body.append(&caption(&import_state_line(cov, own)));
         let row = hbox(8);
         let all = pill_button("Show all time");
         let this = self.clone();
@@ -561,8 +667,11 @@ impl Page {
             let start = cov.and_then(|c| c.first_play_day.as_deref()).and_then(Day::parse).or_else(|| s.history_starts.as_deref().and_then(Day::parse));
             let title = start.map(|d| format!("Your history starts on {}", short_date(d))).unwrap_or_else(|| "Your history just started".into());
             card.append(&label(&title, &["stat-name"]));
-            card.append(&caption("Stereo counts what you play from that day. Older listening comes from the Spotify history, once it is imported."));
-            card.append(&caption(&import_state_line(cov)));
+            let own = own_only(&app);
+            if let Some(l) = early_line(cov, own) {
+                card.append(&caption(l));
+            }
+            card.append(&caption(&import_state_line(cov, own)));
             self.body.append(&card);
         }
 
@@ -860,7 +969,7 @@ impl Page {
                 tail.append(&b);
             }
         }
-        let src = source_line(cov);
+        let src = source_line(cov, own_only(&app));
         if !src.is_empty() {
             tail.append(&caption(&src));
         }
@@ -981,14 +1090,6 @@ fn repeat_row(title: &str, artist: &str, plays: f64, rank: usize) -> gtk::Box {
     let p = label(&fmt_plays(plays), &["stat-num"]);
     row.append(&p);
     row
-}
-
-fn source_line(cov: Option<&Coverage>) -> String {
-    match cov {
-        Some(c) if c.spotify == "imported" => "Counted by Stereo since its history starts. Older listening comes from your Spotify history.".into(),
-        Some(_) => "Counted by Stereo. Your Spotify history is not imported yet.".into(),
-        None => String::new(),
-    }
 }
 
 // ---------------------------------------------------------------- the picker
@@ -1265,6 +1366,7 @@ pub fn page(app: &Rc<App>) -> adw::NavigationPage {
         cache: RefCell::new(cache),
         bundle: RefCell::new(bundle),
         loading: Cell::new(false),
+        syncs: Cell::new(0),
         cols: Cell::new(0),
         sections: RefCell::new(Vec::new()),
         feature: RefCell::new(None),
@@ -1327,6 +1429,14 @@ pub fn page(app: &Rc<App>) -> adw::NavigationPage {
     page.render();
     page.fetch_live_if_needed();
     page.sync();
+    let weak = Rc::downgrade(&page);
+    WATCHERS.with(|w| {
+        w.borrow_mut().push(Rc::new(move || {
+            let Some(p) = weak.upgrade().filter(|p| p.is_open()) else { return false };
+            p.reload();
+            true
+        }))
+    });
     np
 }
 
@@ -1347,30 +1457,58 @@ pub fn fill_home_slot(app: &Rc<App>, slot: &gtk::Box) {
         })
     };
     fill();
-    // refresh the bundle in the background, at most once a day
-    let cache = load_cache(app);
-    if cache.background_due(now_secs()) {
-        let client = app.client();
-        let (app2, fill2) = (app.clone(), fill.clone());
-        let have = cache.etag();
-        glib::spawn_future_local(async move {
-            let res = rt::net(async move {
-                let b = client.stats_bundle(have.as_deref()).await;
-                let wl = client.stats_wrapped_list().await.ok();
-                (b, wl)
-            })
-            .await;
-            let mut c = load_cache(&app2);
-            if let Ok(reply) = res.0 {
-                c.apply(reply, now_secs());
-                if res.1.is_some() {
-                    c.wrapped_list = res.1;
-                }
-                c.save(&cache_path());
-                fill2();
+    refresh_home(app, fill.clone(), 0);
+    let (app, slot) = (app.clone(), slot.downgrade());
+    WATCHERS.with(|w| {
+        w.borrow_mut().push(Rc::new(move || {
+            if slot.upgrade().is_none_or(|s| s.root().is_none()) {
+                return false;
             }
-        });
+            fill();
+            refresh_home(&app, fill.clone(), 0);
+            true
+        }))
+    });
+}
+
+/// Refreshes the bundle in the background, at most once a day; tried again soon when that fails.
+fn refresh_home(app: &Rc<App>, fill: Rc<dyn Fn()>, failures: usize) {
+    let cache = load_cache(app);
+    if !cache.background_due(now_secs()) {
+        return;
     }
+    let (app, src, have) = (app.clone(), source(app), cache.etag());
+    let own = src.own_only;
+    glib::spawn_future_local(async move {
+        let (b, wl) = rt::net(async move {
+            let b = src.bundle(have.as_deref()).await;
+            let wl = src.wrapped_list().await.ok();
+            (b, wl)
+        })
+        .await;
+        notice(&app, &b);
+        if app.client.borrow().is_none() || own_only(&app) != own {
+            return;
+        }
+        match b {
+            Ok(reply) => {
+                let mut c = load_cache(&app);
+                c.apply(reply, now_secs());
+                if wl.is_some() {
+                    c.wrapped_list = wl;
+                }
+                c.save(&cache_path(own));
+                fill();
+            }
+            Err(e) => {
+                let Some(wait) = retry_wait(failures, &e) else { return };
+                glib::timeout_future_seconds(wait).await;
+                if app.client.borrow().is_some() && own_only(&app) == own {
+                    refresh_home(&app, fill, failures + 1);
+                }
+            }
+        }
+    });
 }
 
 fn week_card(app: &Rc<App>, cache: &StatsCache) -> Option<gtk::Widget> {

@@ -9,7 +9,7 @@ use crate::config::Config;
 
 /// The sections of Preferences, in the suite's fixed order. Android also has Downloads (between Playback and Notifications):
 /// the desktop app has no downloads.
-pub const SECTIONS: [&str; 6] = ["Servers", "Playback", "Notifications", "Appearance", "About", "Update"];
+pub const SECTIONS: [&str; 7] = ["Servers", "Playback", "Notifications", "Stats", "Appearance", "About", "Update"];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Status {
@@ -93,7 +93,7 @@ pub fn not_this_product(name: &str) -> String {
 pub fn describe_api(e: &api::Error) -> String {
     match e {
         api::Error::Api { code: 40 | 41, .. } => "Wrong username or password.".into(),
-        api::Error::Api { .. } | api::Error::Parse(_) => not_this_product("Navidrome"),
+        api::Error::Api { .. } | api::Error::Parse(_) | api::Error::SpotifyIncluded => not_this_product("Navidrome"),
         api::Error::Http(m) if m.contains("HTTP 401") || m.contains("HTTP 403") => "Wrong username or password.".into(),
         api::Error::Http(m) if m.starts_with("HTTP ") => not_this_product("Navidrome"),
         api::Error::Http(m) => describe_transport(m),
@@ -178,7 +178,7 @@ mod tests {
 
     #[test]
     fn sections_keep_the_suite_order() {
-        assert_eq!(SECTIONS, ["Servers", "Playback", "Notifications", "Appearance", "About", "Update"]);
+        assert_eq!(SECTIONS, ["Servers", "Playback", "Notifications", "Stats", "Appearance", "About", "Update"]);
     }
 
     #[test]

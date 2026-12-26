@@ -41,6 +41,10 @@ pub struct Config {
     pub handled_queue: Option<String>,
     /// The Stats range picked on this device ("30d", "2026-11", "custom:2026-11-08:2026-12-07").
     pub stats_range: Option<String>,
+    /// "Include Spotify history" (Preferences > Stats). `None` = never touched = on.
+    pub stats_spotify: Option<bool>,
+    /// The account whose stats service can leave the Spotify history out; the setting only shows, and only works, there.
+    pub stats_switch_for: Option<String>,
     /// ReplayGain (steady loudness): mode, preamp, clipping prevention. Default Off, 0 dB, clipping prevention on.
     pub replay_gain: crate::replaygain::Settings,
     /// Settings migration level for ReplayGain: below 1, the mode is forced to Off once (12-2026: feature off by default).
@@ -67,6 +71,19 @@ pub struct Config {
 impl Config {
     pub fn buffer_count(&self) -> u32 {
         self.buffer_ahead.filter(|n| crate::buffer::CHOICES.contains(n)).unwrap_or(crate::buffer::DEFAULT_COUNT)
+    }
+
+    pub fn includes_spotify(&self) -> bool {
+        self.stats_spotify.unwrap_or(true)
+    }
+
+    pub fn spotify_switch_offered(&self, account: &str) -> bool {
+        self.stats_switch_for.as_deref() == Some(account)
+    }
+
+    /// Show only what Stereo counted itself.
+    pub fn stats_own_only(&self, account: &str) -> bool {
+        !self.includes_spotify() && self.spotify_switch_offered(account)
     }
 
     pub fn notifies_requests(&self) -> bool {

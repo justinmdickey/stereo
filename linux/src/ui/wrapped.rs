@@ -835,16 +835,21 @@ pub fn open_period(app: &Rc<App>, period: &str) {
 }
 
 pub fn open_period_at(app: &Rc<App>, period: &str, index: usize) {
-    let (client, p, app2) = (app.client(), period.to_string(), app.clone());
+    let (src, p, app2) = (stats::source(app), period.to_string(), app.clone());
     glib::spawn_future_local(async move {
         let p2 = p.clone();
-        let res = rt::net(async move { client.stats_wrapped_deck(&p2).await }).await;
+        let own = src.own_only;
+        let res = rt::net(async move { src.wrapped_deck(&p2).await }).await;
+        stats::notice(&app2, &res);
+        if stats::own_only(&app2) != own {
+            return;
+        }
         let mut cache = stats::load_cache(&app2);
         let deck = match res {
             Ok(d) => {
                 if d.ready || !d.cards.is_empty() {
                     cache.decks.insert(p.clone(), d.clone());
-                    cache.save(&stats_model::cache_path());
+                    cache.save(&stats_model::cache_path(own));
                 }
                 Some(d)
             }

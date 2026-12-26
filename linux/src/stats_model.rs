@@ -477,14 +477,57 @@ pub fn page_state(cov: Option<&Coverage>, s: &Summary) -> PageState {
 }
 
 /// The note under the chips while history is young, and the import state line.
-pub fn import_state_line(cov: Option<&Coverage>) -> String {
+pub fn import_state_line(cov: Option<&Coverage>, own_only: bool) -> String {
     match cov {
+        _ if own_only => "Spotify history: off".into(),
         Some(c) if c.spotify == "imported" => match c.spotify_last_run {
             Some(t) => format!("Spotify history: imported {}", long_date(Day((t as i64).div_euclid(86_400)))),
             None => "Spotify history: imported".into(),
         },
         _ => "Spotify history: waiting for the export".into(),
     }
+}
+
+fn imported(cov: Option<&Coverage>) -> bool {
+    cov.is_some_and(|c| c.spotify == "imported")
+}
+
+/// Under "Your history starts on ...". Nothing when the history is the imported one: its start was not Stereo's.
+pub fn early_line(cov: Option<&Coverage>, own_only: bool) -> Option<&'static str> {
+    if own_only {
+        Some("Stereo started counting then.")
+    } else if imported(cov) {
+        None
+    } else {
+        Some("Stereo counts what you play from that day. Older listening comes from the Spotify history, once it is imported.")
+    }
+}
+
+/// Why a range before `day`, the first one with a play, is empty.
+pub fn before_history_line(cov: Option<&Coverage>, own_only: bool, day: &str) -> String {
+    if own_only {
+        format!("Stereo started counting on {day}.")
+    } else if imported(cov) {
+        format!("Your history starts on {day}.")
+    } else {
+        format!("Stereo counts from {day}. Older listening comes from the Spotify history.")
+    }
+}
+
+/// The last line of the page: who counted.
+pub fn source_line(cov: Option<&Coverage>, own_only: bool) -> String {
+    match cov {
+        None => String::new(),
+        Some(_) if own_only => "Counted by Stereo. Your Spotify history is off.".into(),
+        Some(_) if imported(cov) => "Counted by Stereo since its history starts. Older listening comes from your Spotify history.".into(),
+        Some(_) => "Counted by Stereo. Your Spotify history is not imported yet.".into(),
+    }
+}
+
+/// Seconds until a failed refresh is tried again: after 20 s, 1 min and 5 min, while the failure can pass (no answer, or a 5xx).
+pub fn retry_wait(failures: usize, e: &crate::api::Error) -> Option<u32> {
+    let can_pass = matches!(e, crate::api::Error::Http(m) if !m.starts_with("HTTP 4"));
+    [20, 60, 300].get(failures).copied().filter(|_| can_pass)
 }
 
 /// "Your 2026 Wrapped is ready" from Dec 1 to Jan 15 when that year's deck is ready.
@@ -525,8 +568,10 @@ pub struct StatsCache {
     pub decks: HashMap<String, Deck>,
 }
 
-pub fn cache_path() -> PathBuf {
-    dirs::data_dir().unwrap_or_else(|| PathBuf::from(".")).join("stereo").join("stats-bundle.json")
+/// One file with the Spotify history and one without, so the numbers of one setting never show under the other.
+pub fn cache_path(own_only: bool) -> PathBuf {
+    let name = if own_only { "stats-bundle-own.json" } else { "stats-bundle.json" };
+    dirs::data_dir().unwrap_or_else(|| PathBuf::from(".")).join("stereo").join(name)
 }
 
 impl StatsCache {
@@ -813,8 +858,44 @@ mod tests {
 
     #[test]
     fn import_state_line_wording() {
-        assert_eq!(import_state_line(None), "Spotify history: waiting for the export");
+        assert_eq!(import_state_line(None, false), "Spotify history: waiting for the export");
         let c = Coverage { spotify: "imported".into(), spotify_last_run: Some(1_796_679_972.0), ..Default::default() };
-        assert_eq!(import_state_line(Some(&c)), "Spotify history: imported Dec 7, 2026");
+        assert_eq!(import_state_line(Some(&c), false), "Spotify history: imported Dec 7, 2026");
+        assert_eq!(import_state_line(Some(&c), true), "Spotify history: off");
+    }
+
+    #[test]
+    fn lines_about_the_spotify_history_are_true_with_and_without_it() {
+        let none = Coverage { spotify: "none".into(), ..Default::default() };
+        let c = Coverage { spotify: "imported".into(), ..Default::default() };
+        assert_eq!(source_line(Some(&c), true), "Counted by Stereo. Your Spotify history is off.");
+        assert!(source_line(Some(&c), false).contains("comes from your Spotify history"));
+        assert!(source_line(Some(&none), false).contains("not imported yet"));
+        assert_eq!(before_history_line(Some(&c), true, "Dec 5, 2026"), "Stereo started counting on Dec 5, 2026.");
+        assert_eq!(before_history_line(Some(&c), false, "Aug 15, 2013"), "Your history starts on Aug 15, 2013.");
+        assert!(before_history_line(None, false, "Dec 5, 2026").ends_with("Older listening comes from the Spotify history."));
+        assert_eq!(early_line(Some(&c), true), Some("Stereo started counting then."));
+        assert_eq!(early_line(Some(&c), false), None);
+    }
+
+    #[test]
+    fn a_failed_refresh_is_tried_again_soon_while_it_can_help() {
+        use crate::api::Error;
+        let timeout = Error::Http("The server took too long to answer".into());
+        assert_eq!((0..4).map(|n| retry_wait(n, &timeout)).collect::<Vec<_>>(), [Some(20), Some(60), Some(300), None]);
+        assert_eq!(retry_wait(0, &Error::Http("HTTP 503".into())), Some(20));
+        assert_eq!(retry_wait(0, &Error::Http("HTTP 401".into())), None);
+        assert_eq!(retry_wait(0, &Error::SpotifyIncluded), None);
+    }
+
+    #[test]
+    fn the_setting_works_only_where_the_service_offers_it() {
+        let mut c = crate::config::Config::default();
+        assert!(c.includes_spotify() && !c.stats_own_only("a"));
+        c.stats_spotify = Some(false);
+        assert!(!c.stats_own_only("a"), "not offered");
+        c.stats_switch_for = Some("a".into());
+        assert!(c.stats_own_only("a") && !c.stats_own_only("b"));
+        assert_ne!(cache_path(true), cache_path(false));
     }
 }

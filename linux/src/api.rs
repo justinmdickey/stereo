@@ -23,6 +23,8 @@ pub enum Error {
     Api { code: i64, message: String },
     /// The body was not what the API promises.
     Parse(String),
+    /// Stats were asked for without the Spotify history, and the service (an older one) put it in anyway.
+    SpotifyIncluded,
 }
 
 impl fmt::Display for Error {
@@ -32,6 +34,7 @@ impl fmt::Display for Error {
             Error::Api { code: 40, .. } => write!(f, "Wrong username or password"),
             Error::Api { code, message } => write!(f, "Server error {code}: {message}"),
             Error::Parse(m) => write!(f, "Unexpected reply: {m}"),
+            Error::SpotifyIncluded => write!(f, "The stats service can't leave out the Spotify history"),
         }
     }
 }
