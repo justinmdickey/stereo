@@ -1,13 +1,14 @@
-"""Every stat is a direct query over `play` (design 2.5, section 3). All rows and queries are scoped to one user."""
+"""Every stat is a direct query over `play` (design 2.5, section 3). All rows and queries are scoped to one user, on a
+connection from `db.reader`. The offline pack has its own faster way to the same numbers: `bundle.py`."""
 
 from __future__ import annotations
 
 import calendar
 import json
 import sqlite3
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Iterable
 
 # ---------- ranges ----------
 
@@ -85,9 +86,9 @@ class Ctx:
 
 
 def fingerprint(c: sqlite3.Connection, user: str) -> str:
-    r = c.execute("SELECT COUNT(*), COALESCE(MAX(id),0), TOTAL(ms_played), TOTAL(track_id) FROM play WHERE user=?", (user,)).fetchone()
+    r = c.execute("SELECT COUNT(*), COALESCE(MAX(id),0), TOTAL(ms_played), TOTAL(track_id), TOTAL(id) FROM play WHERE user=?", (user,)).fetchone()
     lib = c.execute("SELECT value FROM meta WHERE key='library_synced_at'").fetchone()
-    return f"{r[0]}-{r[1]}-{int(r[2])}-{int(r[3])}-{lib[0] if lib else 0}"
+    return f"{r[0]}-{r[1]}-{int(r[2])}-{int(r[3])}-{int(r[4])}-{lib[0] if lib else 0}"
 
 
 _W = "p.user=? AND p.local_day BETWEEN ? AND ?"
@@ -113,10 +114,13 @@ def totals(x: Ctx, a: date, b: date) -> dict[str, int]:
 
 
 def activity(x: Ctx, a: date, b: date) -> dict[str, Any]:
+    rows = x.q(f"SELECT p.local_day d, TOTAL(p.ms_played) ms, TOTAL(p.counted) plays FROM play p WHERE {_W} GROUP BY p.local_day", x.user, *_span(a, b))
+    return activity_of({r["d"]: (r["ms"], r["plays"]) for r in rows}, a, b)
+
+
+def activity_of(per_day: dict[str, tuple[float, float]], a: date, b: date) -> dict[str, Any]:
     days = (b - a).days + 1
     gran = "day" if days <= 31 else ("week" if days <= 370 else "month")
-    rows = x.q(f"SELECT p.local_day d, TOTAL(p.ms_played) ms, TOTAL(p.counted) plays FROM play p WHERE {_W} GROUP BY p.local_day", x.user, *_span(a, b))
-    per_day = {r["d"]: (r["ms"], r["plays"]) for r in rows}
 
     def key(d: date) -> str:
         if gran == "day":
@@ -167,13 +171,17 @@ def _rank_all(x: Ctx, kind: str, a: date, b: date, sort: str) -> list[dict[str, 
 
 def genres_list(x: Ctx, a: date, b: date) -> list[dict[str, Any]]:
     """Share of counted plays per genre; several genres on a song split its play evenly. Library songs only."""
+    return genres_of((json.loads(r["g"] or "[]"), r["plays"], r["ms"]) for r in x.q(f"SELECT t.genres g, TOTAL(p.counted) plays, TOTAL(p.ms_played) ms FROM play p JOIN track t ON t.id=p.track_id WHERE {_W} AND t.nd_id IS NOT NULL GROUP BY t.id", x.user, *_span(a, b)))
+
+
+def genres_of(songs: Iterable[tuple[list[str], float, float]]) -> list[dict[str, Any]]:
+    """(genres, plays, ms) per song, in track id order."""
     tot: dict[str, float] = defaultdict(float)
     ms: dict[str, float] = defaultdict(float)
-    for r in x.q(f"SELECT t.genres g, TOTAL(p.counted) plays, TOTAL(p.ms_played) ms FROM play p JOIN track t ON t.id=p.track_id WHERE {_W} AND t.nd_id IS NOT NULL GROUP BY t.id", x.user, *_span(a, b)):
-        gs = json.loads(r["g"] or "[]")
+    for gs, plays, time in songs:
         for g in gs:
-            tot[g] += r["plays"] / len(gs)
-            ms[g] += r["ms"] / len(gs)
+            tot[g] += plays / len(gs)
+            ms[g] += time / len(gs)
     allp = sum(tot.values()) or 1
     out = [{"name": g, "plays": round(v, 2), "ms": int(ms[g]), "share": round(v / allp, 4)} for g, v in tot.items() if v > 0]
     out.sort(key=lambda i: (-i["plays"], i["name"]))
@@ -184,6 +192,10 @@ def decades(x: Ctx, a: date, b: date) -> dict[str, Any]:
     by_year: dict[int, int] = defaultdict(int)
     for r in x.q(f"SELECT t.year y, TOTAL(p.counted) plays FROM play p JOIN track t ON t.id=p.track_id WHERE {_W} AND t.year IS NOT NULL AND t.year>0 GROUP BY t.year", x.user, *_span(a, b)):
         by_year[r["y"]] += int(r["plays"])
+    return decades_of(by_year)
+
+
+def decades_of(by_year: dict[int, int]) -> dict[str, Any]:
     dec: dict[int, int] = defaultdict(int)
     for y, n in by_year.items():
         dec[y // 10 * 10] += n
@@ -193,9 +205,13 @@ def decades(x: Ctx, a: date, b: date) -> dict[str, Any]:
 
 
 def clock(x: Ctx, a: date, b: date) -> dict[str, Any]:
+    return clock_of((r["d"], r["h"], r["ms"]) for r in x.q(f"SELECT p.local_dow d, p.local_hour h, TOTAL(p.ms_played) ms FROM play p WHERE {_W} GROUP BY 1,2", x.user, *_span(a, b)))
+
+
+def clock_of(cells: Iterable[tuple[int, int, float]]) -> dict[str, Any]:
     grid = [[0] * 24 for _ in range(7)]
-    for r in x.q(f"SELECT p.local_dow d, p.local_hour h, TOTAL(p.ms_played) ms FROM play p WHERE {_W} GROUP BY 1,2", x.user, *_span(a, b)):
-        grid[r["d"]][r["h"]] = round(r["ms"] / 60000)
+    for d, h, ms in cells:
+        grid[d][h] = round(ms / 60000)
     hours = [sum(grid[d][h] for d in range(7)) for h in range(24)]
     days = [sum(row) for row in grid]
     if not any(hours):
@@ -245,7 +261,7 @@ def records(x: Ctx, a: date, b: date) -> dict[str, Any]:
     if best:
         out["latest_night"] = {"day": best[1], "time": best[2]}
     r = x.q("SELECT p.local_day d, t.id tid, t.title, ar.name artist, COUNT(*) n FROM play p JOIN track t ON t.id=p.track_id JOIN artist ar ON ar.id=t.artist_id "
-            f"WHERE {_W} AND p.counted=1 GROUP BY p.local_day, t.id ORDER BY n DESC, p.local_day LIMIT 1", x.user, *_span(a, b))
+            f"WHERE {_W} AND p.counted=1 GROUP BY p.local_day, t.id ORDER BY n DESC, p.local_day, t.id LIMIT 1", x.user, *_span(a, b))
     if r and r[0]["n"] > 1:
         out["most_replayed"] = {"day": r[0]["d"], "track_id": r[0]["tid"], "title": r[0]["title"], "artist": r[0]["artist"], "plays": r[0]["n"]}
     return out
@@ -290,7 +306,7 @@ def skips(x: Ctx, a: date, b: date) -> dict[str, Any] | None:
         return None
     worst = x.q(
         "SELECT t.id tid, t.title, ar.name artist, COUNT(*) started, TOTAL(p.skipped) skipped FROM play p JOIN track t ON t.id=p.track_id JOIN artist ar ON ar.id=t.artist_id "
-        f"WHERE {_W} AND p.source<>'navidrome' GROUP BY t.id HAVING skipped>0 ORDER BY skipped DESC, started DESC, t.id LIMIT 5", x.user, *_span(a, b),
+        f"WHERE {_W} AND p.source<>'navidrome' GROUP BY t.id HAVING TOTAL(p.skipped)>0 ORDER BY skipped DESC, started DESC, t.id LIMIT 5", x.user, *_span(a, b),
     )
     return {"started": r["started"], "finished": int(r["finished"]), "skipped": int(r["skipped"]),
             "finished_share": round(r["finished"] / r["started"], 4),
@@ -301,17 +317,17 @@ def how_you_listen(x: Ctx, a: date, b: date) -> dict[str, Any] | None:
     rows = x.q(f"SELECT p.context_type ct, p.client cl, p.shuffle sh, p.offline off FROM play p WHERE {_W} AND p.source='app'", x.user, *_span(a, b))
     if not rows:
         return None
-    n = len(rows)
+    context: Counter = Counter(r["ct"] for r in rows)
+    device: Counter = Counter(r["cl"] for r in rows)
+    return listening_of(len(rows), context, device, sum(1 for r in rows if r["sh"]), sum(1 for r in rows if r["off"]))
 
-    def share(vals: list[Any]) -> list[dict[str, Any]]:
-        cnt: dict[Any, int] = defaultdict(int)
-        for v in vals:
-            if v:
-                cnt[v] += 1
-        return [{"name": k, "plays": v, "share": round(v / n, 4)} for k, v in sorted(cnt.items(), key=lambda kv: (-kv[1], str(kv[0])))]
 
-    return {"plays": n, "context": share([r["ct"] for r in rows]), "device": share([r["cl"] for r in rows]),
-            "shuffle_share": round(sum(1 for r in rows if r["sh"]) / n, 4), "offline_share": round(sum(1 for r in rows if r["off"]) / n, 4)}
+def listening_of(n: int, context: Counter, device: Counter, shuffled: int, offline: int) -> dict[str, Any]:
+    def share(cnt: Counter) -> list[dict[str, Any]]:
+        return [{"name": k, "plays": v, "share": round(v / n, 4)} for k, v in sorted(cnt.items(), key=lambda kv: (-kv[1], str(kv[0]))) if k]
+
+    return {"plays": n, "context": share(context), "device": share(device),
+            "shuffle_share": round(shuffled / n, 4), "offline_share": round(offline / n, 4)}
 
 
 def variety(x: Ctx, a: date, b: date, plays: int) -> dict[str, Any] | None:
@@ -446,23 +462,3 @@ def coverage(x: Ctx) -> dict[str, Any]:
         "navidrome_last_run": runs["navidrome"]["f"] if "navidrome" in runs else None,
         "pending_rematch": pending,
     }
-
-
-# ---------- bundle ----------
-
-
-def bundle(x: Ctx) -> dict[str, Any]:
-    """Offline pack: summary for the standard ranges, every month and every year with data, plus top 50 of each kind."""
-    ranges = ["7d", "30d", "6m", "ytd", "all"]
-    if x.first_day:
-        ranges += [str(y) for y in range(x.first_day.year, x.today.year + 1)]
-        y, m = x.first_day.year, x.first_day.month
-        while (y, m) <= (x.today.year, x.today.month):
-            ranges.append(f"{y}-{m:02d}")
-            y, m = (y + 1, 1) if m == 12 else (y, m + 1)
-    out: dict[str, Any] = {}
-    for r in ranges:
-        s = summary(x, r)
-        s["top50"] = {k: top(x, k, r, "plays", 50)["items"] for k in ("songs", "artists", "albums", "genres")}
-        out[r] = s
-    return {"generated_at": int(datetime.now(timezone.utc).timestamp()), "ranges": out}

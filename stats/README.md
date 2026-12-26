@@ -10,6 +10,30 @@ Environment: `STATS_TOKEN` (required, Bearer for admin/import calls), `NAVIDROME
 Backfill CLI (`python -m stereo_stats`, inside the pod or anywhere with the db path): `import navidrome --nd-db COPY --user NAME`,
 `import spotify ZIP_OR_DIR --user NAME [--nd-db COPY]`, `rematch`. The Navidrome file is always a COPY, opened read-only.
 
+## Plays that do not count
+
+Every stat reads through `db.reader`, whose temporary view `play` leaves some rows out. New stats code uses it too; `db.connect`
+(all rows) is for writes and imports. Nothing is deleted, and nothing changes in the rows that are left out.
+
+- **The Spotify switch.** `?spotify=0` on any stats or Wrapped GET counts only what Stereo counted itself; the answer then carries
+  `X-Stereo-Spotify: off`. Without the parameter everything counts. `coverage` has `"spotify_switch": true` when the server knows it.
+- **Hidden batches**, for plays that were not really listening (music left on overnight, say). They count nowhere, in both settings:
+
+      python -m stereo_stats hide --user NAME --batch LABEL --ids FILE.json --dry-run    # counts only
+      python -m stereo_stats hide --user NAME --batch LABEL --ids FILE.json              # FILE: a JSON list of play.id, "-" reads stdin
+      python -m stereo_stats hidden                                                      # the batches and their counts
+      python -m stereo_stats unhide --batch LABEL
+
+  All or nothing: an id that does not exist or belongs to somebody else stops it. Running it twice changes nothing. Importing the
+  same export again, matching and merging keep the plays hidden. The server notices by itself; no restart is needed.
+  `radio/evaluation/build_snapshot.py` opens the database file directly, so it still sees hidden plays.
+
+## The bundle
+
+`bundle.py` reads each range once and keeps the finished months and years in `DATA_DIR/bundle-cache.db`, each with a digest of the
+plays and names it was made from. That file is only a cache: it may be deleted at any time. If you change what a range contains,
+raise `bundle.VERSION`; `tests/test_bundle.py` compares every range with `stats.summary` and `stats.top`.
+
 ## Differences from the design (all additive unless noted)
 
 - `play.tz_offset_min`, `track_alias.meta` (the Spotify text, for re-matching), a `meta` table, `library_song.album_artist_id`, `import_run.report`.

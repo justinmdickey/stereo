@@ -20,6 +20,11 @@ class Settings:
     def db_path(self) -> str:
         return os.path.join(self.data_dir, "stats.db")
 
+    @property
+    def bundle_cache_path(self) -> str:
+        """Beside the database, not in it: it can be deleted at any time and stays out of the backup."""
+        return os.path.join(self.data_dir, "bundle-cache.db")
+
 
 def load_settings(require_token: bool = True) -> Settings:
     token = os.environ.get("STATS_TOKEN", "")

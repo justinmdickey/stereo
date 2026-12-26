@@ -190,7 +190,8 @@ def insert_play(
     Two rows of different sources for the same user and track are one listen when their intervals
     [started_at, started_at + ms_played] overlap or come within 60 s. The better source (app > spotify >
     navidrome) wins; the check runs here, so import order does not matter. Rows of the SAME source are never
-    merged (a quick replay of a song is two plays); their idempotency is source_key.
+    merged (a quick replay of a song is two plays); their idempotency is source_key. A listen that was hidden stays
+    hidden when a better source replaces its row.
     """
     if not ms_estimated and ms_played < MIN_STORED_MS:
         return "dropped"
@@ -199,11 +200,12 @@ def insert_play(
     new_end = started_at + ms_played / 1000.0
     rank = SOURCE_RANK[source]
     clash = c.execute(
-        "SELECT id, source FROM play WHERE user=? AND track_id=? AND source<>? AND started_at<=? AND started_at + ms_played/1000.0 >= ?",
+        "SELECT id, source, hidden_batch FROM play WHERE user=? AND track_id=? AND source<>? AND started_at<=? AND started_at + ms_played/1000.0 >= ?",
         (user, track_id, source, new_end + DEDUPE_SLACK_S, started_at - DEDUPE_SLACK_S),
     ).fetchall()
     if any(SOURCE_RANK[r["source"]] > rank for r in clash):
         return "duplicate"
+    hidden = next((r["hidden_batch"] for r in clash if r["hidden_batch"]), None)
     for r in clash:
         c.execute("DELETE FROM play WHERE id=?", (r["id"],))
     if counted is None:
@@ -211,23 +213,25 @@ def insert_play(
     day, hour, dow = local_fields(started_at, tz_offset_min)
     c.execute(
         "INSERT INTO play(user, track_id, started_at, ms_played, ms_estimated, counted, skipped, end_reason, context_type,"
-        " context_name, shuffle, offline, client, source, source_key, local_day, local_hour, local_dow, tz_offset_min)"
-        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        " context_name, shuffle, offline, client, source, source_key, local_day, local_hour, local_dow, tz_offset_min, hidden_batch)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
             user, track_id, started_at, ms_played, ms_estimated, int(counted), int(is_skipped(counted, end_reason)),
             end_reason, context_type, context_name,
             None if shuffle is None else int(shuffle), None if offline is None else int(offline),
-            client, source, source_key, day, hour, dow, tz_offset_min,
+            client, source, source_key, day, hour, dow, tz_offset_min, hidden,
         ),
     )
     return "added"
 
 
 def dedupe_track(c: sqlite3.Connection, track_id: int) -> int:
-    """Re-apply the de-dup rule to one track's plays (after a merge). Returns rows removed."""
+    """Re-apply the de-dup rule to one track's plays (after a merge). Returns rows removed. When either row of a pair was
+    hidden, the one that stays is hidden too."""
     removed = 0
-    rows = c.execute("SELECT id, user, source, started_at, ms_played FROM play WHERE track_id=? ORDER BY started_at", (track_id,)).fetchall()
+    rows = c.execute("SELECT id, user, source, started_at, ms_played, hidden_batch FROM play WHERE track_id=? ORDER BY started_at", (track_id,)).fetchall()
     dead: set[int] = set()
+    hidden: dict[int, str | None] = {r["id"]: r["hidden_batch"] for r in rows}
     for a in rows:
         if a["id"] in dead:
             continue
@@ -236,7 +240,11 @@ def dedupe_track(c: sqlite3.Connection, track_id: int) -> int:
                 continue
             if a["started_at"] <= b["started_at"] + b["ms_played"] / 1000.0 + DEDUPE_SLACK_S and b["started_at"] <= a["started_at"] + a["ms_played"] / 1000.0 + DEDUPE_SLACK_S:
                 loser = b if SOURCE_RANK[a["source"]] > SOURCE_RANK[b["source"]] else a
+                keeper = a if loser is b else b
                 dead.add(loser["id"])
+                if hidden[loser["id"]] and not hidden[keeper["id"]]:
+                    hidden[keeper["id"]] = hidden[loser["id"]]
+                    c.execute("UPDATE play SET hidden_batch=? WHERE id=?", (hidden[keeper["id"]], keeper["id"]))
                 if loser is a:
                     break
     for i in dead:

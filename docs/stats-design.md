@@ -167,7 +167,8 @@ CREATE TABLE play (
   source TEXT NOT NULL,           -- 'app' | 'navidrome' | 'spotify'
   source_key TEXT NOT NULL UNIQUE,-- app:<uuid> | nd:<scrobble id> | sp:<ts>:<uri>:<ms>
   local_day TEXT NOT NULL,        -- 'YYYY-MM-DD' in the listener's zone at play time
-  local_hour INTEGER NOT NULL, local_dow INTEGER NOT NULL      -- 0 = Monday
+  local_hour INTEGER NOT NULL, local_dow INTEGER NOT NULL,     -- 0 = Monday
+  hidden_batch TEXT               -- set: the play counts nowhere (stats/README.md, "Plays that do not count")
 );
 CREATE INDEX play_user_time ON play(user, started_at);
 CREATE INDEX play_user_day  ON play(user, local_day);
@@ -185,7 +186,8 @@ CREATE TABLE library_song (       -- catalogue mirror used for matching and for 
 
 - Ten years of listening is on the order of 150,000 rows. Every stat is a direct `GROUP BY` over `play` with
   those indexes; there are no rollup tables to keep in step. Responses are cached in memory per
-  `(user, range, kind)` and dropped when a play for that user is inserted.
+  `(user, spotify on or off, range, kind)` and dropped when a play for that user is inserted. The bundle keeps its
+  finished months and years in a file of its own (`stats/README.md`, "The bundle").
 - Local time: app events use their own `tz_offset_min`. Imported rows use `STATS_TZ` (the house zone) through
   `zoneinfo`, so daylight saving is right for old years.
 - Library mirror: refreshed at most once a day, kicked by any authenticated app call, using that caller's
@@ -219,10 +221,16 @@ All under `/stereo-stats`. `range` is one of `7d`, `30d`, `6m`, `ytd`, `all`, a 
 an ISO week `2026-W49`, or `custom` with `from=YYYY-MM-DD&to=YYYY-MM-DD` (inclusive, local days). Every stat
 works for every range.
 
+Every stats and Wrapped GET takes `spotify=0`: only what Stereo counted itself, as if the Spotify history had never been
+imported. The choice lives in each app and travels with the request, so an app from before the switch keeps getting
+everything, and radio and Discover (the same stats user) keep the whole taste profile. The answer carries
+`X-Stereo-Spotify: off`; an app that asked for it and does not see that header is talking to an older server, and must not
+show or store the numbers.
+
 | Call | Returns |
 |---|---|
 | `POST /v1/plays` | Batch of play events. Reply lists accepted and duplicate ids. Idempotent on `id`. |
-| `GET /v1/stats/coverage` | First and last play day, plays per source, import state (`spotify: none | imported`, last run), pending re-match count. Drives the empty and early states. |
+| `GET /v1/stats/coverage` | First and last play day, plays per source, import state (`spotify: none | imported`, last run), `spotify_switch: true` when `spotify=0` is understood, pending re-match count. Drives the empty and early states. |
 | `GET /v1/stats/summary?range=` | Everything the Stats page shows for a range in one response: totals (ms, plays, songs, artists, albums, active days), deltas against the previous period of equal length, activity series, top 5 of each kind, genre and decade shares, clock, streaks, records, discoveries, on repeat, skips. Carries `from`, `to`, `generated_at`, `etag`. |
 | `GET /v1/stats/top/{songs\|artists\|albums\|genres}?range=&sort=plays\|time&limit=&offset=` | Full ranked list with plays, ms, previous rank (`null` = new), Navidrome ids for cover art, `in_library`. |
 | `GET /v1/stats/item/{artist\|album\|song}/{id}?range=` | One item: plays and time per month, first and last play, top songs (for an artist), rank history. For a later detail page; cheap to add. |
@@ -246,6 +254,10 @@ normal `getCoverArt` cache. Items not in the library have none and get the initi
   online, and at most daily in the background on Wi-Fi. Offline, every standard range, every month and every
   year opens from the bundle, with "Updated 2 h ago" under the range. Only a hand-picked from/to range needs a
   connection ("Custom dates need a connection").
+- With the Spotify history switched off the apps keep a second cache file, so the numbers of one setting never show under
+  the other.
+- **A refresh that fails** (no answer, a time-out, a 5xx) is tried again after 20 s, 1 min and 5 min while the app runs, and
+  the page says "offline" beside the update time until one works. The bundle call may take 2 minutes to answer.
 - Plays still waiting in the outbox are added on the device to the totals and counts shown for `7d`, `30d`, the
   current month and year, with "3 plays not synced yet" beside the update line. Ranked lists are not re-sorted
   locally.

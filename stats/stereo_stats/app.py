@@ -3,25 +3,27 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
+import gzip
 import hmac
 import json
 import logging
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
-from typing import Annotated, Any, Callable
+from typing import Annotated, Any, Callable, NamedTuple
 from zoneinfo import ZoneInfo
 
 import httpx
 from fastapi import APIRouter, Depends, FastAPI, File, Header, HTTPException, Query, Request, Response, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, ValidationError
 
-from . import db, navidrome, spotify, stats, store, wrapped
+from . import bundle, db, navidrome, spotify, stats, store, wrapped
 from .config import Settings, load_settings
 
 log = logging.getLogger("stereo_stats")
 MAX_BATCH = 200
+OWN_ONLY = {"X-Stereo-Spotify": "off"}
 
 
 class _StripQuery(logging.Filter):
@@ -65,6 +67,13 @@ class PlayEvent(BaseModel):
     client: str | None = None
     app_version: str | None = None
     snapshot: Snapshot | None = None
+
+
+class View(NamedTuple):
+    """Whose numbers, and which plays count: every read is for one View."""
+
+    user: str
+    spotify: bool  # False: leave out the imported Spotify history
 
 
 class MatchRequest(BaseModel):
@@ -137,6 +146,9 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     verified: dict[tuple[str, str, str], float] = {}
     cache: dict[tuple, Any] = {}
     refreshing = {"on": False}
+    built: dict[View, tuple[str, bytes]] = {}  # the last bundle of each view: (etag, gzipped)
+    building: dict[tuple[View, str], asyncio.Future] = {}
+    builder = ThreadPoolExecutor(1, "bundle")  # one at a time, for the memory
 
     def today() -> date:
         return datetime.fromtimestamp(now(), tz=zone).date()
@@ -216,16 +228,27 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
             raise HTTPException(400, "?user= is required")
         return user
 
+    async def view(response: Response, user: str = Depends(who), spotify: bool = True) -> View:
+        """`?spotify=0` leaves out the imported Spotify plays. Without it everything counts, as before the switch existed.
+        The answer says so in a header: a server from before the switch would ignore the parameter, and the app must notice."""
+        if not spotify:
+            response.headers.update(OWN_ONLY)
+        return View(user, spotify)
+
     Who = Depends(who)
+    Seen = Depends(view)
     Admin = Depends(admin)
 
-    def cached(user: str, kind: str, c, fn: Callable[[stats.Ctx], Any], *key: Any) -> Any:
-        fp = stats.fingerprint(c, user)
-        k = (user, kind, key, fp, today().isoformat())
+    def cached(v: View, kind: str, c, fn: Callable[[stats.Ctx], Any], *key: Any) -> Any:
+        """`c` must be a reader made with `v.spotify`."""
+        fp = stats.fingerprint(c, v.user)
+        k = (v, kind, key, fp, today().isoformat())
         if k not in cache:
+            for old in [o for o in list(cache) if o[0] == v and o[3:] != k[3:]]:  # a play or a day later nothing asks for these
+                cache.pop(old, None)
             if len(cache) > 400:
                 cache.clear()
-            cache[k] = fn(stats.Ctx(c, user, today()))
+            cache[k] = fn(stats.Ctx(c, v.user, today()))
         return cache[k]
 
     def bad(e: Exception) -> HTTPException:
@@ -234,7 +257,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     r = APIRouter(prefix=cfg.base_path)
 
     @r.get("/healthz")
-    def healthz() -> dict[str, str]:
+    async def healthz() -> dict[str, str]:
         return {"status": "ok"}
 
     # ----- ingest -----
@@ -288,54 +311,80 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
 
     # ----- stats -----
 
-    def read(user: str, kind: str, fn: Callable[[stats.Ctx], Any], *key: Any) -> Any:
-        c = conn()
+    def read(v: View, kind: str, fn: Callable[[stats.Ctx], Any], *key: Any) -> Any:
+        c = db.reader(cfg.db_path, v.spotify)
         try:
-            return cached(user, kind, c, fn, *key)
+            return cached(v, kind, c, fn, *key)
         except stats.BadRange as e:
             raise bad(e)
         finally:
             c.close()
 
     @r.get("/v1/stats/coverage")
-    def coverage(user: str = Who) -> Any:
-        return read(user, "coverage", stats.coverage)
+    def coverage(v: View = Seen) -> Any:
+        return {**read(v, "coverage", stats.coverage), "spotify_switch": True}  # the apps offer the setting only when this is here
 
     @r.get("/v1/stats/summary")
-    def summary(range: str = "30d", frm: Annotated[str | None, Query(alias="from")] = None, to: str | None = None, user: str = Who) -> Any:
-        return read(user, "summary", lambda x: stats.summary(x, range, frm, to), range, frm, to)
+    def summary(range: str = "30d", frm: Annotated[str | None, Query(alias="from")] = None, to: str | None = None, v: View = Seen) -> Any:
+        return read(v, "summary", lambda x: stats.summary(x, range, frm, to), range, frm, to)
 
     @r.get("/v1/stats/top/{kind}")
-    def top(kind: str, range: str = "30d", sort: str = "plays", limit: int = 50, offset: int = 0, frm: Annotated[str | None, Query(alias="from")] = None, to: str | None = None, user: str = Who) -> Any:
+    def top(kind: str, range: str = "30d", sort: str = "plays", limit: int = 50, offset: int = 0, frm: Annotated[str | None, Query(alias="from")] = None, to: str | None = None, v: View = Seen) -> Any:
         limit = max(1, min(limit, 500))
-        return read(user, "top", lambda x: stats.top(x, kind, range, sort, limit, max(0, offset), frm, to), kind, range, sort, limit, offset, frm, to)
+        return read(v, "top", lambda x: stats.top(x, kind, range, sort, limit, max(0, offset), frm, to), kind, range, sort, limit, offset, frm, to)
 
     @r.get("/v1/stats/item/{kind}/{ident}")
-    def item(kind: str, ident: str, range: str = "all", frm: Annotated[str | None, Query(alias="from")] = None, to: str | None = None, user: str = Who) -> Any:
-        res = read(user, "item", lambda x: stats.item(x, kind, ident, range, frm, to), kind, ident, range, frm, to)
+    def item(kind: str, ident: str, range: str = "all", frm: Annotated[str | None, Query(alias="from")] = None, to: str | None = None, v: View = Seen) -> Any:
+        res = read(v, "item", lambda x: stats.item(x, kind, ident, range, frm, to), kind, ident, range, frm, to)
         if res is None:
             raise HTTPException(404, "no such item")
         return res
 
-    @r.get("/v1/stats/bundle")
-    def bundle(request: Request, have: str | None = None, user: str = Who) -> Any:
-        c = conn()
+    def bundle_etag(v: View) -> str:
+        c = db.reader(cfg.db_path, v.spotify)
         try:
-            etag = hashlib.sha1(f"{stats.fingerprint(c, user)}|{today()}".encode()).hexdigest()[:16]
-            if have and have.strip('"') == etag:
-                return Response(status_code=304, headers={"ETag": f'"{etag}"'})
-            body = cached(user, "bundle", c, stats.bundle)
+            return bundle.etag_of(c, v.user, today(), v.spotify)
         finally:
             c.close()
-        return JSONResponse({"etag": etag, **body}, headers={"ETag": f'"{etag}"'})
+
+    def build_bundle(v: View) -> tuple[str, bytes]:
+        c = db.reader(cfg.db_path, v.spotify)
+        try:
+            built[v] = bundle.build(c, v.user, today(), v.spotify, cfg.bundle_cache_path)
+            return built[v]
+        finally:
+            c.close()
+
+    @r.get("/v1/stats/bundle")
+    async def stats_bundle(request: Request, have: str | None = None, v: View = Seen) -> Response:
+        """Built once however many ask: the others wait for the same task, without holding a worker thread. The task is not
+        tied to a request, so a client that gave up finds the answer ready when it asks again."""
+        etag = await run_in_threadpool(bundle_etag, v)
+        own = {} if v.spotify else OWN_ONLY
+        if have and have.strip('"') == etag:
+            return Response(status_code=304, headers={"ETag": f'"{etag}"', **own})
+        ready = built.get(v)
+        if ready is None or ready[0] != etag:
+            task = building.get((v, etag))
+            if task is None:
+                task = building[v, etag] = asyncio.ensure_future(asyncio.get_running_loop().run_in_executor(builder, build_bundle, v))
+                task.add_done_callback(lambda _: building.pop((v, etag), None))
+            ready = await asyncio.shield(task)
+        etag, body = ready
+        headers = {"ETag": f'"{etag}"', "Vary": "Accept-Encoding", **own}
+        if "gzip" in request.headers.get("accept-encoding", ""):
+            headers["Content-Encoding"] = "gzip"
+        else:
+            body = await run_in_threadpool(gzip.decompress, body)
+        return Response(body, media_type="application/json", headers=headers)
 
     @r.get("/v1/wrapped")
-    def wrapped_list(user: str = Who) -> Any:
-        return read(user, "wrapped", wrapped.listing)
+    def wrapped_list(v: View = Seen) -> Any:
+        return read(v, "wrapped", wrapped.listing)
 
     @r.get("/v1/wrapped/{period}")
-    def wrapped_deck(period: str, user: str = Who) -> Any:
-        return read(user, "deck", lambda x: wrapped.deck(x, period), period)
+    def wrapped_deck(period: str, v: View = Seen) -> Any:
+        return read(v, "deck", lambda x: wrapped.deck(x, period), period)
 
     # ----- imports (Bearer) -----
 
@@ -366,7 +415,8 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
 
     @r.get("/v1/import/unmatched")
     def unmatched(limit: int = 100, user: str = Who) -> Any:
-        c = conn()
+        """About the import itself (and Discover's wishlist), so it always reads the Spotify plays, but not hidden ones."""
+        c = db.reader(cfg.db_path)
         try:
             rows = c.execute(
                 "SELECT a.ext_id uri, a.meta, t.id tid, TOTAL(p.counted) plays, TOTAL(p.ms_played) ms FROM track_alias a "
@@ -424,7 +474,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     app.include_router(r)
 
     @app.get("/healthz")
-    def root_health() -> dict[str, str]:
+    async def root_health() -> dict[str, str]:
         return {"status": "ok"}
 
     return app

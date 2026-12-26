@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import sqlite3
 
+HIDDEN_COLUMN = ",\n  hidden_batch TEXT"  # set: the play counts nowhere (python -m stereo_stats hide)
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS artist (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, norm TEXT NOT NULL UNIQUE, nd_id TEXT
@@ -48,11 +50,12 @@ CREATE TABLE IF NOT EXISTS play (
   source_key TEXT NOT NULL UNIQUE,
   local_day TEXT NOT NULL,
   local_hour INTEGER NOT NULL, local_dow INTEGER NOT NULL,
-  tz_offset_min INTEGER NOT NULL DEFAULT 0
+  tz_offset_min INTEGER NOT NULL DEFAULT 0""" + HIDDEN_COLUMN + """
 );
 CREATE INDEX IF NOT EXISTS play_user_time ON play(user, started_at);
 CREATE INDEX IF NOT EXISTS play_user_day ON play(user, local_day);
 CREATE INDEX IF NOT EXISTS play_track ON play(track_id);
+CREATE INDEX IF NOT EXISTS play_own_day ON play(user, local_day) WHERE source<>'spotify';
 CREATE TABLE IF NOT EXISTS import_run (
   id INTEGER PRIMARY KEY, user TEXT, source TEXT, started_at INTEGER, finished_at INTEGER,
   files TEXT, rows_read INTEGER, rows_added INTEGER, rows_duplicate INTEGER, rows_dropped INTEGER,
@@ -67,6 +70,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 
 
 def connect(path: str) -> sqlite3.Connection:
+    """Every row, for writing: plays, imports, matching, hiding. Stats must read through `reader`."""
     c = sqlite3.connect(path, timeout=10, isolation_level=None, check_same_thread=False)
     c.row_factory = sqlite3.Row
     c.execute("PRAGMA journal_mode=WAL")
@@ -76,9 +80,23 @@ def connect(path: str) -> sqlite3.Connection:
     return c
 
 
+def reader(path: str, spotify: bool = True) -> sqlite3.Connection:
+    """The plays that count: hidden ones never, imported Spotify ones only with `spotify`. This is the one place that filters.
+    A temporary view named `play` covers the table for every query on this connection (SQLite looks a name up in `temp`
+    before `main`), so no query needs its own condition. A view cannot be written to, so plays are read-only here."""
+    c = connect(path)
+    c.execute("PRAGMA temp_store=MEMORY")
+    own = "" if spotify else " AND source<>'spotify'"
+    c.execute(f"CREATE TEMP VIEW play AS SELECT * FROM main.play WHERE hidden_batch IS NULL{own}")
+    return c
+
+
 def init(path: str) -> None:
     c = connect(path)
     try:
         c.executescript(SCHEMA)
+        # a database from before plays could be hidden; an older server ignores the column (it names the ones it writes)
+        if "hidden_batch" not in {r["name"] for r in c.execute("PRAGMA table_info(play)")}:
+            c.execute("ALTER TABLE play ADD COLUMN hidden_batch TEXT")
     finally:
         c.close()
