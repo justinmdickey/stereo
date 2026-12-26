@@ -234,6 +234,8 @@ data class Coverage(
     @SerialName("last_play_day") val lastPlayDay: String? = null,
     @SerialName("plays_per_source") val playsPerSource: Map<String, Int> = emptyMap(),
     val spotify: String = "none",
+    /** The server understands `spotify=0` (it came with the setting). */
+    @SerialName("spotify_switch") val spotifySwitch: Boolean = false,
     @SerialName("spotify_last_run") val spotifyLastRun: Long? = null,
     @SerialName("navidrome_last_run") val navidromeLastRun: Long? = null,
     @SerialName("pending_rematch") val pendingRematch: Int = 0,

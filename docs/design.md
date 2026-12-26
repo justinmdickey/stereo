@@ -689,6 +689,18 @@ Both apps follow these rules; where a number or word is listed here it is the sa
 - The page opens from an offline copy of the stats pack, then asks the server; a 304 keeps the copy. The date line
   reads "Updated 2 h ago" with " - offline" when the server could not be reached. Plays still waiting to be sent are
   added to the hero for ranges that end today and the page says "3 plays not synced yet".
+- The stats pack may take the server up to 2 minutes; every other call keeps the usual limit. When the pack cannot be
+  fetched (no answer, or a 5xx) it is tried again after 20 seconds, 1 minute and 5 minutes while the page (or Home) is
+  there, and the date line says "offline" until it works.
+- **Include Spotify history** (Settings > Stats, on by default). Off, the apps send `spotify=0` with every read and all
+  numbers, Wrapped included, count only what Stereo counted itself; nothing is deleted. The choice belongs to the
+  device. The row only shows when the server says the history is imported and that it can leave it out
+  (`coverage.spotify_switch`); an answer without `X-Stereo-Spotify: off` is not used, the app goes back to all plays.
+  Each setting has its own offline copy (`stats-bundle.json`, `stats-bundle-own.json`), and changing it starts the open
+  Stats page over, so numbers of one never show under the other.
+- Words about the history. Off: "Stereo started counting then.", "Stereo started counting on <date>.", "Spotify history:
+  off", source line "Counted by Stereo. Your Spotify history is off." On and imported: "Your history starts on <date>.",
+  "Spotify history: imported <date>". Only while it is not imported do the notes say that older listening comes from it.
 - Colour: data marks use accent, data mid and data high (see the token table); text never uses the data tones.
 
 ### Wrapped
@@ -1213,7 +1225,7 @@ One structure and one set of words on both apps, following the suite settings st
 Preferences (an Adwaita page pushed onto the main window, with a back button; a page and not an `AdwPreferencesDialog` because
 libadwaita dialogs never go narrower than about 360 px). Every setting keeps its behaviour and storage key.
 
-**Sections, in order.** Servers, Playback, Downloads (Android only), Notifications, Appearance, About, Update (always last). Each section is a muted
+**Sections, in order.** Servers, Playback, Downloads (Android only), Notifications, Stats, Appearance, About, Update (always last). Each section is a muted
 caps label above one group (see "Groups"). Preferences fills the window: two columns of groups, read left then right (Servers and
 Playback, then the rest), and one column at 860 px and narrower.
 
@@ -1229,6 +1241,7 @@ Playback, then the rest), and one column at 860 px and narrower.
 | Downloads | Use mobile data | toggle |
 | | Remove all downloads (second line: songs and size) | destructive, confirms |
 | Notifications | Requests | toggle |
+| Stats | Include Spotify history (the section only shows once the history is imported, on a server that can leave it out) | toggle |
 | Appearance | Theme; Accent (eight swatches) | choice, accent row |
 | About | Source; Licenses | open |
 | Update | Version; Check for updates, or the newer version (release builds only) | info, action |

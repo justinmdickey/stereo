@@ -36,7 +36,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.dickey.stereo.LocalContainer
 import dev.dickey.stereo.stats.StatsFormat
 import dev.dickey.stereo.stats.WrappedCard
 import dev.dickey.stereo.stats.WrappedDeck
@@ -45,6 +44,7 @@ import dev.dickey.stereo.ui.stats.Caption
 import dev.dickey.stereo.ui.stats.ClockGrid
 import dev.dickey.stereo.ui.stats.MiniBars
 import dev.dickey.stereo.ui.stats.StatButton
+import dev.dickey.stereo.ui.stats.currentStats
 import dev.dickey.stereo.ui.stats.Tabular
 import dev.dickey.stereo.ui.theme.Accent
 import dev.dickey.stereo.ui.theme.AccentText
@@ -70,13 +70,13 @@ fun rememberReduceMotion(): Boolean {
 /** Wrapped for [period] ("2026" or "2026-11") as a full-screen card player. */
 @Composable
 fun WrappedScreen(period: String, onClose: () -> Unit) {
-    val container = LocalContainer.current
+    val stats = currentStats()
     var deck by remember(period) { mutableStateOf<WrappedDeck?>(null) }
     var failed by remember(period) { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
-    LaunchedEffect(period, attempt) {
+    LaunchedEffect(period, attempt, stats) {
         failed = false
-        val d = try { container.stats.deck(period) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+        val d = try { stats.deck(period) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
         if (d == null) failed = true else deck = d
     }
     BackHandler(onBack = onClose)

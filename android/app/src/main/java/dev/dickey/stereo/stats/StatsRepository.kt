@@ -1,5 +1,7 @@
 package dev.dickey.stereo.stats
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import java.io.File
@@ -25,12 +27,17 @@ data class StatsCache(
 /** What a refresh found. */
 enum class RefreshResult { Updated, Unchanged }
 
-/** Reads and writes `stats-bundle.json`, and talks to the service. Cache first, then the network. */
+/**
+ * Reads and writes the cache file, and talks to the service. Cache first, then the network. With and without the Spotify
+ * history are two repositories, each with its own [api] and its own file, so the numbers of one never show under the other.
+ */
 class StatsRepository(
-    private val api: StatsApi,
+    val api: StatsApi,
     private val file: File,
     private val account: () -> String,
     private val nowMs: () -> Long = System::currentTimeMillis,
+    /** Told whenever the server says whether the Spotify history can be left out. */
+    private val switchOffered: (account: String, offered: Boolean) -> Unit = { _, _ -> },
 ) {
     private val lock = Any()
 
@@ -59,7 +66,7 @@ class StatsRepository(
      */
     suspend fun refreshBundle(): RefreshResult {
         val have = cache()?.bundle?.etag
-        return when (val r = api.bundle(have)) {
+        return when (val r = checked { api.bundle(have) }) {
             BundleResult.NotModified -> {
                 update { it.copy(checkedAt = nowMs()) }
                 RefreshResult.Unchanged
@@ -71,38 +78,67 @@ class StatsRepository(
         }
     }
 
-    /** Background refresh: at most once a day, and only when there is a cache or none at all; errors are silent. */
+    /** A server that went back to a version without the switch: say so, and let the caller fail. */
+    private suspend fun <T> checked(call: suspend () -> T): T {
+        val who = account()
+        return try { call() } catch (e: SpotifySwitchMissing) { switchOffered(who, false); throw e }
+    }
+
+    suspend fun item(kind: String, id: String): ItemDetail = checked { api.item(kind, id) }
+    suspend fun summary(range: String, from: String? = null, to: String? = null): Summary = checked { api.summary(range, from, to) }
+    suspend fun top(kind: String, range: String, sort: String, limit: Int, offset: Int, from: String? = null, to: String? = null): TopPage =
+        checked { api.top(kind, range, sort, limit, offset, from, to) }
+
+    /** Background refresh: at most once a day, tried again soon when it fails; errors are silent. */
     suspend fun refreshDaily() {
         val c = cache()
         if (c != null && nowMs() - c.checkedAt < DAY_MS) return
-        runCatching { refreshBundle() }
+        retrying { refreshBundle() }
     }
 
     /** Coverage is fetched live and cached in the same file; the cache answers when the fetch fails. */
     suspend fun coverage(): Coverage? = try {
-        api.coverage().also { cov -> update { it.copy(coverage = cov) } }
+        val who = account()
+        checked { api.coverage() }.also { cov ->
+            update { it.copy(coverage = cov) }
+            switchOffered(who, cov.spotifySwitch && cov.spotify == "imported")
+        }
     } catch (e: Exception) {
-        if (e is kotlinx.coroutines.CancellationException) throw e
+        if (e is CancellationException) throw e
         cache()?.coverage
     }
 
     suspend fun wrappedList(): WrappedList? = try {
-        api.wrappedList().also { l -> update { it.copy(wrappedList = l) } }
+        checked { api.wrappedList() }.also { l -> update { it.copy(wrappedList = l) } }
     } catch (e: Exception) {
-        if (e is kotlinx.coroutines.CancellationException) throw e
+        if (e is CancellationException) throw e
         cache()?.wrappedList
     }
 
     /** A deck, live when reachable (and cached), else the cached copy; null when neither. */
     suspend fun deck(period: String): WrappedDeck? = try {
-        api.wrappedDeck(period).also { d -> update { it.copy(decks = it.decks + (period to d)) } }
+        checked { api.wrappedDeck(period) }.also { d -> update { it.copy(decks = it.decks + (period to d)) } }
     } catch (e: Exception) {
-        if (e is kotlinx.coroutines.CancellationException) throw e
+        if (e is CancellationException) throw e
         cache()?.decks?.get(period)
     }
 
     companion object {
         const val DAY_MS = 24 * 3600 * 1000L
         const val FILE_NAME = "stats-bundle.json"
+        /** The same without the Spotify history. */
+        const val OWN_FILE_NAME = "stats-bundle-own.json"
+        private val RETRY_MS = listOf(20_000L, 60_000L, 5 * 60_000L)
+
+        /** Runs [refresh], and again after 20 s, 1 min and 5 min while it fails in a way that can pass: no answer, or a 5xx. */
+        suspend fun retrying(refresh: suspend () -> Unit) {
+            for (wait in RETRY_MS + 0L) {
+                try { return refresh() } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                    val canPass = e is java.io.IOException || (e is StatsHttpException && e.code >= 500)
+                    if (wait == 0L || !canPass) return
+                }
+                delay(wait)
+            }
+        }
     }
 }

@@ -46,6 +46,7 @@ private const val PAGE = 50
 @Composable
 fun TopListScreen(kind: String, nav: StatsNav) {
     val container = LocalContainer.current
+    val stats = currentStats()
     val range = remember { container.statsPrefs.range.value }
     val today = remember { java.time.LocalDate.now() }
     var sort by remember { mutableStateOf("plays") }
@@ -59,13 +60,13 @@ fun TopListScreen(kind: String, nav: StatsNav) {
     val scope = rememberCoroutineScope()
 
     // Page one comes from the cached bundle when the range has it (works offline for Plays); more pages need the server.
-    val cached = remember(kind, range) { container.stats.cache()?.bundle?.ranges?.get(range.param)?.takeIf { range !is RangeChoice.Custom }?.top50 }
+    val cached = remember(kind, range, stats) { stats.cache()?.bundle?.ranges?.get(range.param)?.takeIf { range !is RangeChoice.Custom }?.top50 }
 
     suspend fun load(reset: Boolean) {
         loading = true; failed = false; offlineTime = false
         val offset = if (reset) 0 else if (kind == "genres") genres.size else items.size
         try {
-            val page = container.statsApi.top(
+            val page = stats.top(
                 kind, range.param, sort, PAGE, offset,
                 (range as? RangeChoice.Custom)?.from?.toString(), (range as? RangeChoice.Custom)?.to?.toString(),
             )
@@ -82,7 +83,7 @@ fun TopListScreen(kind: String, nav: StatsNav) {
         }
         loading = false
     }
-    LaunchedEffect(sort) { load(true) }
+    LaunchedEffect(sort, stats) { load(true) }
 
     val title = when (kind) { "artists" -> "Top artists"; "songs" -> "Top songs"; "albums" -> "Top albums"; else -> "Top genres" }
     val shown = if (kind == "genres") genres.size else items.size

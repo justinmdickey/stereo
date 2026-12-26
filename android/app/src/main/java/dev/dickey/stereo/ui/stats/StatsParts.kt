@@ -23,6 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import dev.dickey.stereo.LocalContainer
+import dev.dickey.stereo.stats.StatsRepository
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -276,6 +281,14 @@ fun DecadeBars(decades: List<DecadeShare>) {
 @Composable
 fun NoteCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(modifier.fillMaxWidth().group(Raised).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
+}
+
+/** The stats as "Include Spotify history" is set: another object, with other numbers, once the setting changes. */
+@Composable
+fun currentStats(): StatsRepository {
+    val container = LocalContainer.current
+    val setting by container.statsPrefs.spotify.collectAsState()
+    return remember(setting, container.accountKey()) { container.stats }
 }
 
 /** Pill chip: accent when selected. [dim] for the offline-looking Time chip. */

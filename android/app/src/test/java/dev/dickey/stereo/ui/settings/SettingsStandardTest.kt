@@ -124,9 +124,9 @@ class SettingsStandardTest {
         val src = File("src/main/java/dev/dickey/stereo/ui/settings/SettingsScreen.kt").readText()
         val body = src.substringAfter("private fun SettingsRoot").substringBefore("// ---- sections ----")
         val calls = Regex("""^\s+(\w+Section)\(""", RegexOption.MULTILINE).findAll(body).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("ServersSection", "PlaybackSection", "DownloadsSection", "NotificationsSection", "AppearanceSection", "AboutSection", "AppUpdateSection"), calls)
+        assertEquals(listOf("ServersSection", "PlaybackSection", "DownloadsSection", "NotificationsSection", "StatsSection", "AppearanceSection", "AboutSection", "AppUpdateSection"), calls)
         val labels = Regex("""SettingsSection\("([^"]+)"\)""").findAll(src).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("Servers", "Playback", "Downloads", "Notifications", "Appearance", "About"), labels)
+        assertEquals(listOf("Servers", "Playback", "Downloads", "Notifications", "Stats", "Appearance", "About"), labels)
         // One About row set, and the version only under Update.
         assertFalse(src.substringAfter("private fun AboutSection").substringBefore("private fun AppUpdateSection").contains("Version"))
     }

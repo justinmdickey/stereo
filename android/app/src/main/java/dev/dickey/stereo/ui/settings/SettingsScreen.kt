@@ -48,7 +48,7 @@ const val SOURCE_URL = "https://github.com/justinmdickey/stereo"
 private enum class Page { Root, Navidrome, Radio, Ai, Licenses }
 
 /**
- * Settings, to the suite standard: Servers, Playback, Downloads, Notifications, Appearance, About, Update. Server screens and
+ * Settings, to the suite standard: Servers, Playback, Downloads, Notifications, Stats, Appearance, About, Update. Server screens and
  * Licenses are pages of this screen (back goes to the root first). Everything saves at once; the only buttons are
  * Connect on a Server screen and the ones in dialogs.
  */
@@ -75,6 +75,7 @@ private fun SettingsRoot(onBack: (() -> Unit)?, open: (Page) -> Unit) {
             PlaybackSection()
             DownloadsSection()
             NotificationsSection()
+            StatsSection()
             AppearanceSection()
             AboutSection(open)
             AppUpdateSection()
@@ -202,6 +203,21 @@ private fun NotificationsSection() {
                 // Android 13+: the permission is asked for when the setting is on.
                 if (!dev.dickey.stereo.requests.RequestAlerts.canNotify(context)) askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             }
+        }
+    }
+}
+
+/** Only there once the Spotify history is imported, on a stats service that can leave it out. */
+@Composable
+private fun StatsSection() {
+    val container = LocalContainer.current
+    val setting by container.statsPrefs.spotify.collectAsState()
+    LaunchedEffect(Unit) { container.stats.coverage() }
+    if (!setting.offered(container.accountKey())) return
+    SettingsSection("Stats") {
+        ToggleRow("Include Spotify history", setting.include) { on ->
+            container.statsPrefs.setSpotify(on)
+            container.uiScope.launch { container.stats.refreshDaily() } // so Home and Stats have numbers for it, also offline
         }
     }
 }

@@ -6,9 +6,11 @@ import dev.dickey.stereo.AppContainer
 import dev.dickey.stereo.stats.Coverage
 import dev.dickey.stereo.stats.RangeChoice
 import dev.dickey.stereo.stats.StatsOverlay
+import dev.dickey.stereo.stats.StatsRepository
 import dev.dickey.stereo.stats.Summary
 import dev.dickey.stereo.stats.WrappedList
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,46 +34,56 @@ data class StatsUi(
     val updatedAtSec: Long = 0,
     val overlay: StatsOverlay.Result = StatsOverlay.Result(0, 0, 0),
     val today: LocalDate = LocalDate.now(),
+    /** The Spotify history is switched off: these are only the plays Stereo counted itself. */
+    val ownOnly: Boolean = false,
 ) {
     enum class Phase { Loading, NeedsConnection, Ready }
 }
 
 /**
- * Cached bundle first, then the network: the page opens at once from `stats-bundle.json`, GETs bundle?have=<etag>, and
- * redraws when the answer is a new pack (a 304 keeps it). Custom ranges are fetched live.
+ * Cached bundle first, then the network: the page opens at once from [repo]'s file, GETs bundle?have=<etag>, and
+ * redraws when the answer is a new pack (a 304 keeps it). While that fails the page says "offline" and it is tried again
+ * soon. Custom ranges are fetched live.
  */
-class StatsViewModel(private val container: AppContainer) : ViewModel() {
-    private val repo = container.stats
+class StatsViewModel(private val container: AppContainer, private val repo: StatsRepository) : ViewModel() {
     private val prefs = container.statsPrefs
-    private val _ui = MutableStateFlow(StatsUi(range = prefs.range.value))
+    private val _ui = MutableStateFlow(StatsUi(range = prefs.range.value, ownOnly = repo.api.ownOnly))
     val ui: StateFlow<StatsUi> = _ui.asStateFlow()
     private val live = mutableMapOf<String, Summary>()
+    private var refreshing: Job? = null
 
     init { open() }
 
     private fun open() {
         _ui.update { it.copy(today = LocalDate.now()) }
         showCached()
-        viewModelScope.launch { refresh() }
+        startRefresh()
+    }
+
+    private fun startRefresh() {
+        refreshing?.cancel()
+        refreshing = viewModelScope.launch { StatsRepository.retrying { refresh() } }
     }
 
     fun retry() {
         _ui.update { it.copy(phase = if (it.summary == null) StatsUi.Phase.Loading else it.phase) }
-        viewModelScope.launch { refresh() }
+        startRefresh()
     }
 
     private suspend fun refresh() {
         try { container.playReporter.flush() } catch (e: CancellationException) { throw e } catch (_: Exception) {}
         val cov = viewModelScope.async { repo.coverage() }
         val list = viewModelScope.async { repo.wrappedList() }
-        var offline = false
+        var failure: Exception? = null
         try {
             repo.refreshBundle()
             live.clear()
-        } catch (e: CancellationException) { throw e } catch (_: Exception) { offline = true }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e }
+        val offline = failure != null
         _ui.update { it.copy(offline = offline, coverage = cov.await() ?: it.coverage, wrapped = list.await() ?: it.wrapped) }
         showCached()
         if (offline && repo.cache()?.bundle == null) _ui.update { it.copy(phase = StatsUi.Phase.NeedsConnection) }
+        failure?.let { throw it }
     }
 
     /** Draws the page for the current range from the cache (or a live custom fetch). */
@@ -99,8 +111,8 @@ class StatsViewModel(private val container: AppContainer) : ViewModel() {
     private suspend fun fetchLive(range: RangeChoice) {
         val s = try {
             when (range) {
-                is RangeChoice.Custom -> container.statsApi.summary("custom", range.from.toString(), range.to.toString())
-                else -> container.statsApi.summary(range.param)
+                is RangeChoice.Custom -> repo.summary("custom", range.from.toString(), range.to.toString())
+                else -> repo.summary(range.param)
             }
         } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
         if (_ui.value.range != range) return

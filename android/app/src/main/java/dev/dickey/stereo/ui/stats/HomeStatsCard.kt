@@ -27,29 +27,30 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.dickey.stereo.LocalContainer
 import dev.dickey.stereo.stats.StatsFormat
+import dev.dickey.stereo.stats.StatsRepository
 import dev.dickey.stereo.stats.Summary
 import dev.dickey.stereo.ui.theme.Raised
 import dev.dickey.stereo.ui.theme.TextMuted
 import dev.dickey.stereo.ui.theme.TextPrimary
 import dev.dickey.stereo.ui.theme.TextSecondary
-import kotlinx.coroutines.CancellationException
 import java.time.LocalDate
 
 /** Home's "Your week" card. Hidden until the cached bundle's all-time range has at least one counted play. */
 @Composable
 fun HomeStatsCard(onOpen: () -> Unit, onWrapped: (String) -> Unit) {
     val container = LocalContainer.current
+    val stats = currentStats()
     var tick by remember { mutableStateOf(0) }
     // While the cache holds no plays the card tries again (at most every 5 minutes) when Home is shown.
-    LaunchedEffect(Unit) {
-        val c = container.stats.cache()
+    LaunchedEffect(stats) {
+        val c = stats.cache()
         val empty = c?.bundle?.ranges?.get("all")?.totals?.plays?.let { it == 0 } ?: true
         val last = c?.checkedAt ?: 0L
         if (empty && System.currentTimeMillis() - last > 5 * 60_000L) {
-            try { container.playReporter.flush(); container.stats.refreshBundle(); tick++ } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+            StatsRepository.retrying { container.playReporter.flush(); stats.refreshBundle(); tick++ }
         }
     }
-    val cache = remember(tick) { container.stats.cache() }
+    val cache = remember(tick, stats) { stats.cache() }
     val all = cache?.bundle?.ranges?.get("all")
     if (all == null || all.totals.plays < 1) return
     val week: Summary = cache.bundle.ranges["7d"] ?: return

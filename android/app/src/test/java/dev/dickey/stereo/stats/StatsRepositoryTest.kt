@@ -1,5 +1,8 @@
 package dev.dickey.stereo.stats
 
+import dev.dickey.stereo.ui.stats.beforeHistoryLine
+import dev.dickey.stereo.ui.stats.earlyLine
+import dev.dickey.stereo.ui.stats.importState
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -12,7 +15,9 @@ import org.junit.Test
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.util.concurrent.TimeUnit
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class StatsRepositoryTest {
     private fun bundleJson(etag: String, plays: Int = 80) = """
         {"etag":"$etag","generated_at":1796679000,"ranges":{
@@ -124,6 +129,137 @@ class StatsRepositoryTest {
         assertEquals("opening", repo.deck("2026")!!.cards[0].type)
         assertNull(repo.deck("2025"))
         assertTrue(file.readText().contains("decks"))
+    }
+
+    // ---- without the Spotify history ----
+
+    private fun own(server: MockWebServer, dir: File, offered: (String, Boolean) -> Unit = { _, _ -> }) = StatsRepository(
+        StatsApi(OkHttpClient(), { server.url("/").toString() }, { mapOf("u" to "alex") }, ownOnly = true),
+        File(dir, StatsRepository.OWN_FILE_NAME), account = { "acct" }, nowMs = { 1_000L }, switchOffered = offered,
+    )
+
+    private fun ownAnswer(body: String) = MockResponse().setHeader("X-Stereo-Spotify", "off").setBody(body)
+
+    @Test fun `every read without spotify asks for it, the plain ones never do`() = runTest {
+        val server = MockWebServer().also { it.start() }
+        try {
+            val dir = Files.createTempDirectory("sb").toFile()
+            for ((repo, expect) in listOf(own(server, dir) to "0", setup(server, File(dir, StatsRepository.FILE_NAME)) to null)) {
+                val calls: List<suspend () -> Any?> = listOf(
+                    { repo.refreshBundle() }, { repo.coverage() }, { repo.wrappedList() }, { repo.deck("2026") }, { repo.summary("30d") },
+                    { repo.top("artists", "30d", "plays", 50, 0) }, { repo.item("song", "1") },
+                )
+                for (call in calls) {
+                    server.enqueue(ownAnswer("{}"))
+                    runCatching { call() }
+                    val u = server.takeRequest().requestUrl!!
+                    assertEquals(u.encodedPath, expect, u.queryParameter("spotify"))
+                }
+            }
+        } finally { server.shutdown() }
+    }
+
+    @Test fun `the two settings keep their own numbers`() = runTest {
+        val server = MockWebServer().also { it.start() }
+        try {
+            val dir = Files.createTempDirectory("sb").toFile()
+            val all = setup(server, File(dir, StatsRepository.FILE_NAME))
+            val own = own(server, dir)
+            server.enqueue(MockResponse().setBody(bundleJson("e1", plays = 900)))
+            all.refreshBundle()
+            server.takeRequest()
+            assertNull(own.cache())
+            server.enqueue(ownAnswer(bundleJson("e2", plays = 80)))
+            own.refreshBundle()
+            assertNull("not the other etag", server.takeRequest().requestUrl!!.queryParameter("have"))
+            assertEquals(900, all.cache()!!.bundle!!.ranges["30d"]!!.totals.plays)
+            assertEquals(80, own.cache()!!.bundle!!.ranges["30d"]!!.totals.plays)
+        } finally { server.shutdown() }
+    }
+
+    @Test fun `a server that ignores the setting is noticed and its numbers are not kept`() = runTest {
+        val server = MockWebServer().also { it.start() }
+        try {
+            val said = mutableListOf<Boolean>()
+            val own = own(server, Files.createTempDirectory("sb").toFile()) { who, on -> assertEquals("acct", who); said += on }
+            server.enqueue(MockResponse().setBody(bundleJson("e1", plays = 900)))
+            assertTrue(runCatching { own.refreshBundle() }.exceptionOrNull() is SpotifySwitchMissing)
+            assertNull(own.cache())
+            assertEquals(listOf(false), said)
+        } finally { server.shutdown() }
+    }
+
+    @Test fun `the setting is offered when the history is imported and the server can leave it out`() = runTest {
+        val server = MockWebServer().also { it.start() }
+        try {
+            val said = mutableListOf<Boolean>()
+            val api = StatsApi(OkHttpClient(), { server.url("/").toString() }, { emptyMap() })
+            val repo = StatsRepository(api, File(Files.createTempDirectory("sb").toFile(), "f"), account = { "acct" }, switchOffered = { _, on -> said += on })
+            for (body in listOf("""{"spotify":"imported","spotify_switch":true}""", """{"spotify":"imported"}""", """{"spotify":"none","spotify_switch":true}""")) {
+                server.enqueue(MockResponse().setBody(body))
+                repo.coverage()
+            }
+            server.enqueue(MockResponse().setResponseCode(503))
+            repo.coverage()
+            assertEquals("no answer says nothing", listOf(true, false, false), said)
+        } finally { server.shutdown() }
+        assertTrue(SpotifySetting(include = false, switchFor = "acct").ownOnly("acct"))
+        assertEquals(false, SpotifySetting(include = false, switchFor = "acct").ownOnly("other"))
+        assertEquals(false, SpotifySetting(include = false).ownOnly("acct"))
+        assertEquals(false, SpotifySetting(switchFor = "acct").ownOnly("acct"))
+    }
+
+    @Test fun `the lines about the spotify history are true with and without it`() {
+        val none = Coverage(spotify = "none")
+        val imported = Coverage(spotify = "imported")
+        assertEquals("Spotify history: off", importState(imported, ownOnly = true))
+        assertEquals("Spotify history: imported", importState(imported, ownOnly = false))
+        assertEquals("Spotify history: waiting for the export", importState(none, ownOnly = false))
+        assertEquals("Stereo started counting on December 5.", beforeHistoryLine(imported, true, "December 5"))
+        assertEquals("Your history starts on August 15, 2013.", beforeHistoryLine(imported, false, "August 15, 2013"))
+        assertEquals("Stereo started counting on December 5. Older listening comes from the Spotify history.", beforeHistoryLine(none, false, "December 5"))
+        assertEquals("Stereo started counting then.", earlyLine(imported, true))
+        assertNull(earlyLine(imported, false))
+    }
+
+    // ---- a refresh that fails ----
+
+    @Test fun `a failed daily refresh is tried again soon`() = runTest {
+        val server = MockWebServer().also { it.start() }
+        try {
+            val repo = setup(server, File(Files.createTempDirectory("sb").toFile(), "stats-bundle.json"))
+            server.enqueue(MockResponse().setResponseCode(500))
+            server.enqueue(MockResponse().setResponseCode(503))
+            server.enqueue(MockResponse().setBody(bundleJson("e1")))
+            repo.refreshDaily()
+            assertEquals("e1", repo.cache()!!.bundle!!.etag)
+            assertEquals(80_000, testScheduler.currentTime)
+        } finally { server.shutdown() }
+    }
+
+    @Test fun `retrying gives up after four tries, and at once when it cannot help`() = runTest {
+        var tries = 0
+        StatsRepository.retrying { tries++; throw IOException() }
+        assertEquals(4, tries)
+        assertEquals(380_000, testScheduler.currentTime)
+        tries = 0
+        StatsRepository.retrying { tries++; throw StatsHttpException(401) }
+        StatsRepository.retrying { tries++; throw SpotifySwitchMissing() }
+        assertEquals(2, tries)
+    }
+
+    @Test fun `only the bundle may take longer than the usual timeout`() = runTest {
+        val server = MockWebServer().also { it.start() }
+        try {
+            val limits = mutableListOf<Int>()
+            val http = OkHttpClient.Builder().readTimeout(30, TimeUnit.SECONDS).addInterceptor { limits += it.readTimeoutMillis(); it.proceed(it.request()) }.build()
+            val api = StatsApi(http, { server.url("/").toString() }, { emptyMap() })
+            server.enqueue(MockResponse().setBody(bundleJson("e1")))
+            api.bundle(null)
+            server.enqueue(MockResponse().setBody("{}"))
+            api.coverage()
+            assertEquals(listOf(120_000, 30_000), limits)
+        } finally { server.shutdown() }
     }
 
     @Test fun `top parses genres in their own shape and ranked items with null previous rank`() {

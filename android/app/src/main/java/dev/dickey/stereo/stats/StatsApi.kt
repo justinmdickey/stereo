@@ -12,9 +12,13 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.concurrent.TimeUnit
 
 /** A non-2xx answer from the stats service. */
 class StatsHttpException(val code: Int, message: String = "HTTP $code") : Exception(message)
+
+/** The numbers were asked for without the Spotify history, and the server (an older one) put it in anyway. */
+class SpotifySwitchMissing : Exception("the stats service cannot leave out the Spotify history")
 
 /** The answer to a bundle request that carried `have=<etag>`. */
 sealed interface BundleResult {
@@ -32,18 +36,25 @@ class StatsApi(
     /** The Navidrome server URL; the stats base is this plus /stereo-stats. */
     private val serverUrl: () -> String?,
     private val auth: () -> Map<String, String>?,
+    /** Read only what Stereo counted itself, not the imported Spotify history. */
+    val ownOnly: Boolean = false,
 ) {
+    /** The offline pack covers the whole history: a slow server may need much longer for it than for anything else. */
+    private val patient by lazy { http.newBuilder().readTimeout(BUNDLE_TIMEOUT_S, TimeUnit.SECONDS).build() }
+
     private fun url(vararg segments: String, params: List<Pair<String, String>> = emptyList()): HttpUrl {
         val base = serverUrl()?.takeIf { it.isNotBlank() } ?: throw java.io.IOException("not signed in")
         val b = base.trimEnd('/').toHttpUrl().newBuilder().addPathSegment("stereo-stats")
         for (s in segments) b.addPathSegment(s)
         for ((k, v) in auth() ?: throw java.io.IOException("not signed in")) b.addQueryParameter(k, v)
         for ((k, v) in params) b.addQueryParameter(k, v)
+        if (ownOnly) b.addQueryParameter("spotify", "0")
         return b.build()
     }
 
-    private suspend fun <T> get(u: HttpUrl, notModified: T? = null, parse: (String) -> T): T = withContext(Dispatchers.IO) {
-        http.newCall(Request.Builder().url(u).build()).execute().use { r ->
+    private suspend fun <T> get(u: HttpUrl, notModified: T? = null, client: OkHttpClient = http, parse: (String) -> T): T = withContext(Dispatchers.IO) {
+        client.newCall(Request.Builder().url(u).build()).execute().use { r ->
+            if (ownOnly && (r.isSuccessful || r.code == 304) && r.header(SPOTIFY_HEADER) != "off") throw SpotifySwitchMissing()
             if (r.code == 304 && notModified != null) return@use notModified
             if (!r.isSuccessful) throw StatsHttpException(r.code)
             parse(r.body.string())
@@ -61,7 +72,7 @@ class StatsApi(
 
     /** The offline pack. With [have] (the cached etag) an unchanged pack answers 304. */
     suspend fun bundle(have: String?): BundleResult =
-        get(url("v1", "stats", "bundle", params = listOfNotNull(have?.takeIf { it.isNotEmpty() }?.let { "have" to it })), notModified = BundleResult.NotModified) {
+        get(url("v1", "stats", "bundle", params = listOfNotNull(have?.takeIf { it.isNotEmpty() }?.let { "have" to it })), notModified = BundleResult.NotModified, client = patient) {
             BundleResult.Fresh(StatsJson.decodeFromString(Bundle.serializer(), it))
         }
 
@@ -89,6 +100,10 @@ class StatsApi(
         get(url("v1", "wrapped", period)) { StatsJson.decodeFromString(WrappedDeck.serializer(), it) }
 
     companion object {
+        const val BUNDLE_TIMEOUT_S = 120L
+        /** "off" on every answer that leaves out the Spotify history. */
+        const val SPOTIFY_HEADER = "X-Stereo-Spotify"
+
         fun rangeParams(range: String, from: String?, to: String?): List<Pair<String, String>> =
             buildList {
                 add("range" to range)

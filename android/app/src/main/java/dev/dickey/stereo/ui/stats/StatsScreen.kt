@@ -64,7 +64,8 @@ class StatsNav(
 @Composable
 fun StatsScreen(nav: StatsNav) {
     val container = LocalContainer.current
-    val vm = viewModel<StatsViewModel>(key = "stats:${container.accountKey()}") { StatsViewModel(container) }
+    val stats = currentStats()
+    val vm = viewModel<StatsViewModel>(key = "stats:${container.accountKey()}:${stats.api.ownOnly}") { StatsViewModel(container, stats) }
     val ui by vm.ui.collectAsState()
     var sheet by remember { mutableStateOf(false) }
 
@@ -243,7 +244,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.statsSections(ui: Sta
         item { HowYouListenBlock(h) }
     }
     if (!early) wrappedRow(ui, nav)
-    item { SourceLine(ui.coverage, ui.today) }
+    item { SourceLine(ui) }
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.topRows(kind: String, items: List<dev.dickey.stereo.stats.RankedItem>, nav: StatsNav, range: RangeChoice) {
@@ -303,22 +304,37 @@ private fun EarlyNote(ui: StatsUi, s: Summary) {
     val start = s.historyStarts?.let { StatsFormat.dayName(it, ui.today) }
     NoteCard(Modifier.padding(top = 16.dp)) {
         Text("Your history starts on ${start ?: "today"}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-        Text("Stereo started counting then. Older listening comes from the Spotify history.", fontSize = 14.sp, color = TextSecondary)
-        Text(importState(ui.coverage), fontSize = 14.sp, color = TextMuted)
+        earlyLine(ui.coverage, ui.ownOnly)?.let { Text(it, fontSize = 14.sp, color = TextSecondary) }
+        Text(importState(ui.coverage, ui.ownOnly), fontSize = 14.sp, color = TextMuted)
     }
 }
 
-/** "Spotify history: waiting for the export" or "Spotify history: imported Dec 7, 2026". */
-fun importState(c: Coverage?): String {
+/** Under "Your history starts on ...": says who counted, unless the history is the imported one and its start was not Stereo's. */
+fun earlyLine(c: Coverage?, ownOnly: Boolean): String? = when {
+    ownOnly -> "Stereo started counting then."
+    c?.spotify == "imported" -> null
+    else -> "Stereo started counting then. Older listening comes from the Spotify history."
+}
+
+/** Why a range before [day], the first one with a play, is empty. */
+fun beforeHistoryLine(c: Coverage?, ownOnly: Boolean, day: String): String = when {
+    ownOnly -> "Stereo started counting on $day."
+    c?.spotify == "imported" -> "Your history starts on $day."
+    else -> "Stereo started counting on $day. Older listening comes from the Spotify history."
+}
+
+/** "Spotify history: off", "waiting for the export" or "imported Dec 7, 2026". */
+fun importState(c: Coverage?, ownOnly: Boolean): String {
+    if (ownOnly) return "Spotify history: off"
     if (c == null || c.spotify != "imported") return "Spotify history: waiting for the export"
     val d = c.spotifyLastRun?.let { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).toLocalDate() }
     return "Spotify history: imported" + (d?.let { " ${StatsFormat.dayName(it.toString(), null)}, ${it.year}" } ?: "")
 }
 
 @Composable
-private fun SourceLine(c: Coverage?, today: LocalDate) {
-    if (c == null) return
-    Caption(importState(c), Modifier.padding(top = 28.dp))
+private fun SourceLine(ui: StatsUi) {
+    if (ui.coverage == null) return
+    Caption(importState(ui.coverage, ui.ownOnly), Modifier.padding(top = 28.dp))
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.emptyRange(ui: StatsUi, s: Summary, vm: StatsViewModel, nav: StatsNav) {
@@ -330,8 +346,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.emptyRange(ui: StatsU
             if (beforeHistory) {
                 Text(StatsFormat.emptyTitle(ui.range, ui.today), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                 val day = StatsFormat.dayName(start!!, ui.today)
-                Text("Stereo started counting on $day. Older listening comes from the Spotify history.", fontSize = 15.sp, color = TextSecondary)
-                Text(importState(ui.coverage), fontSize = 14.sp, color = TextMuted)
+                Text(beforeHistoryLine(ui.coverage, ui.ownOnly, day), fontSize = 15.sp, color = TextSecondary)
+                Text(importState(ui.coverage, ui.ownOnly), fontSize = 14.sp, color = TextMuted)
             } else {
                 Text("No listening in this range.", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
             }

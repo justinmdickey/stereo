@@ -150,20 +150,25 @@ class AppContainer(val context: Context) {
     }
 
     /** The stats service under the server URL (`/stereo-stats`), signed in like Subsonic. */
-    val statsApi: dev.dickey.stereo.stats.StatsApi by lazy {
-        dev.dickey.stereo.stats.StatsApi(
-            http,
-            serverUrl = { (sessionState.value as? SessionState.SignedIn)?.credentials?.serverUrl },
-            auth = { client()?.authParams() },
-        )
-    }
+    val statsApi: dev.dickey.stereo.stats.StatsApi by lazy { statsApi(ownOnly = false) }
 
-    /** The offline bundle cache (`stats-bundle.json`) and the live fetches behind it. */
-    val stats: dev.dickey.stereo.stats.StatsRepository by lazy {
-        dev.dickey.stereo.stats.StatsRepository(statsApi, File(context.filesDir, dev.dickey.stereo.stats.StatsRepository.FILE_NAME), account = { accountKey() })
-    }
+    private fun statsApi(ownOnly: Boolean) = dev.dickey.stereo.stats.StatsApi(
+        http,
+        serverUrl = { (sessionState.value as? SessionState.SignedIn)?.credentials?.serverUrl },
+        auth = { client()?.authParams() },
+        ownOnly = ownOnly,
+    )
 
-    /** The range the Stats page shows, remembered per device. */
+    private fun statsRepository(api: dev.dickey.stereo.stats.StatsApi, file: String) =
+        dev.dickey.stereo.stats.StatsRepository(api, File(context.filesDir, file), account = { accountKey() }, switchOffered = statsPrefs::setSwitchOffered)
+
+    private val statsAll by lazy { statsRepository(statsApi, dev.dickey.stereo.stats.StatsRepository.FILE_NAME) }
+    private val statsOwn by lazy { statsRepository(statsApi(ownOnly = true), dev.dickey.stereo.stats.StatsRepository.OWN_FILE_NAME) }
+
+    /** The offline bundle cache and the live fetches behind it, as "Include Spotify history" is set right now. Screens use `currentStats()`. */
+    val stats: dev.dickey.stereo.stats.StatsRepository get() = if (statsPrefs.spotify.value.ownOnly(accountKey())) statsOwn else statsAll
+
+    /** The range the Stats page shows and the Spotify setting, remembered per device. */
     val statsPrefs: dev.dickey.stereo.stats.StatsPrefs by lazy { dev.dickey.stereo.stats.StatsPrefs(context.getSharedPreferences("stats", Context.MODE_PRIVATE)) }
 
     /** Radio station: prefs (own DataStore), API client, and the live session. */

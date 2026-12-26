@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.dickey.stereo.LocalContainer
 import dev.dickey.stereo.stats.ItemDetail
 import dev.dickey.stereo.stats.StatsFormat
 import dev.dickey.stereo.ui.components.StereoIconButton
@@ -37,13 +36,13 @@ import kotlinx.coroutines.CancellationException
 /** A small page for one artist, album or song: all-time plays and time, first and last play, plays by month. Needs a connection. */
 @Composable
 fun ItemStatsScreen(kind: String, ident: String, nav: StatsNav) {
-    val container = LocalContainer.current
+    val stats = currentStats()
     var detail by remember { mutableStateOf<ItemDetail?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(0) }
-    LaunchedEffect(kind, ident, attempt) {
+    LaunchedEffect(kind, ident, attempt, stats) {
         failed = false
-        try { detail = container.statsApi.item(kind, ident) } catch (e: CancellationException) { throw e } catch (_: Exception) { failed = true }
+        try { detail = stats.item(kind, ident) } catch (e: CancellationException) { throw e } catch (_: Exception) { failed = true }
     }
     Column(Modifier.fillMaxSize()) {
         StereoIconButton(StereoIcons.Back, "Back", nav.onBack, Modifier.padding(start = 8.dp, top = 4.dp))
